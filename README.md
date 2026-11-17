@@ -25,7 +25,7 @@ Repository: <https://github.com/esmini/esmini>
 
 User guide: https://esmini.github.io
 
-Pre-built demo packages are available [here](https://github.com/esmini/esmini/releases/latest). Unzip, navigate to "esmini\run\esmini" and run any of the example scripts. See more info below under [Binaries and demos](#binaries-and-demos).
+Pre-built demo packages are available [here](https://github.com/esmini/esmini/releases/latest). Unzip, navigate to "esmini-demo/run/esmini" and run any of the example scripts. See more info below under [Binaries and demos](#binaries-and-demos).
 
 esmini supports selected features from the (OpenX) standards OpenSCENARIO XML (v1.0-v1.4), OpenDRIVE (v1.4-v1.9) and OSI (3.5,3.8). Feature coverage is limited, see [osc_coverage.txt](https://github.com/esmini/esmini/blob/master/osc_coverage.txt) and [odr_coverage.txt](https://github.com/esmini/esmini/blob/master/odr_coverage.txt) for an indication (may not be fully up to date). Capabilities are added slowly but steadily, driven by need and contributions.
 
@@ -46,7 +46,7 @@ Windows, Linux and Mac supported
 
 Latest release including source, binaries and demo packages is found here: https://github.com/esmini/esmini/releases/latest
 
-Some example scenarios make use of pre-created 3D models, which are included in the demo packages. They are also available [here](https://dl.dropboxusercontent.com/s/5gk8bvgzqiaaoco/models.7z?dl=0). Unpack into esmini/resources. These assets works on all platforms.
+Some example scenarios make use of pre-created 3D models, which are included in the demo packages. They are also available [here](https://www.dropbox.com/scl/fi/3jwz3ie6xkgpga33cbyju/models_with_lights.7z?rlkey=9obptnofidldoagn4154iyntl&st=zxoupatb&dl=1). Unpack into esmini/resources (into a `models` subfolder). These assets work on all platforms.
 Environment models (roads, landscape, buildings...) have been created using [VIRES Road Network Editor](https://vires.mscsoftware.com/solutions/3d-environment-road-network).
 
 See [User Guide](https://esmini.github.io) for more information.
