@@ -9,18 +9,27 @@ import matplotlib.pyplot as plt
 
 
 PERMUTATION = re.compile(r"\bParameter permutation \d+/\d+\b", re.IGNORECASE)
+PARAMETERS = re.compile(r"\b\d+ parameters\b", re.IGNORECASE)
 PARAMETER = re.compile(
-    r"^(?:\[[^\]]*\][ \t]*)*(?:\t| {2,})([^:\s][^:]*):[ \t]*(.*?)\s*$"
+    r"^(?:\[[^\]]*\][ \t]*)*(?:\t| {2,})([^:=\s][^:=]*)[:=][ \t]*(.*?)\s*$"
 )
 
 
 def read_values(filename, parameter):
     values = []
     in_parameters = False
+    in_permutation = False
+    found_in_permutation = False
     with filename.open(encoding="utf-8") as logfile:
         for line_number, line in enumerate(logfile, 1):
             if PERMUTATION.search(line):
                 in_parameters = True
+                in_permutation = True
+                found_in_permutation = False
+                continue
+            if PARAMETERS.search(line):
+                in_parameters = not found_in_permutation
+                in_permutation = False
                 continue
             if not in_parameters:
                 continue
@@ -30,6 +39,8 @@ def read_values(filename, parameter):
                 continue
             if match.group(1).strip() != parameter:
                 continue
+            if in_permutation:
+                found_in_permutation = True
             try:
                 value = float(match.group(2))
             except ValueError:
@@ -84,7 +95,7 @@ def main():
             file_values = read_values(filename, args.param)
             if not file_values:
                 print(
-                    "Warning: {} not found in permutation blocks in {}".format(
+                    "Warning: {} not found in parameter blocks in {}".format(
                         args.param, filename
                     ),
                     file=sys.stderr,
