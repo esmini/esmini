@@ -828,24 +828,26 @@ void GetRgbMinMaxColor(const double* baseRgb, double* minRgb, double* maxRgb, si
 bool ArrayZeroToOne(double array[], size_t size);
 
 /**
- * Checks if a given string conforms to the ISO 8601 combined date and time representation format.
- * Specifically, the format is: YYYY-MM-DDTHH:MM:SS.mmm+ZZZZ or YYYY-MM-DDTHH:MM:SS.mmm-ZZZZ.
+ * Checks if a string is a valid XML dateTime. A missing timezone is treated as UTC.
  */
 bool IsValidDateTimeFormat(const std::string& dateTimeString);
 
 /**
- * Make (use IsValidDateTimeFormat funtion)sure that the given string is a valid date and time string in the ISO 8601 combined date and time
- * representation format. Extracts the number of seconds since midnight from a string in the ISO 8601 combined date and time representation format.
- * Specifically, the format is: YYYY-MM-DDTHH:MM:SS.mmm+ZZZZ or YYYY-MM-DDTHH:MM:SS.mmm-ZZZZ.
+ * Extracts local clock seconds since midnight from a valid XML dateTime, ignoring the timezone.
  */
 uint32_t GetSecondsSinceMidnight(const std::string& dateTimeString);
 
 /**
- * Make (use IsValidDateTimeFormat funtion)sure that the given string is a valid date and time string in the ISO 8601 combined date and time
- * representation format. Extracts the number of seconds that have elapsed since January 1, 1970 (midnight UTC/GMT [1]), not counting leap seconds [2]
- * Specifically, the format is: YYYY-MM-DDTHH:MM:SS.mmm+ZZZZ or YYYY-MM-DDTHH:MM:SS.mmm-ZZZZ.
+ * Returns whole Unix seconds for an XML dateTime, applying its timezone or assuming UTC if omitted.
+ * Returns -1 for invalid input; use ParseDateTimeToUTC to distinguish this from a valid timestamp of -1.
  */
 int64_t GetEpochTimeFromString(const std::string& datetime);
+
+/**
+ * Parse an XML dateTime into whole UTC Unix seconds, ignoring fractional seconds.
+ * A missing timezone is treated as UTC. Returns false for invalid values.
+ */
+bool ParseDateTimeToUTC(const std::string& datetime, int64_t& seconds);
 
 /**
  * Converts a time in seconds to a sun intensity factor.
@@ -986,8 +988,10 @@ std::string ToLower(const std::string in_str);
 std::string ToLower(const char* in_str);
 FILE*       FileOpen(const char* filename, const char* mode);
 
-int    strtoi(std::string s);
-double strtod(std::string s);
+int            strtoi(std::string s);
+unsigned int   strtoui(std::string s);
+unsigned short strtous(std::string s);
+double         strtod(std::string s);
 
 /**
         Copy string

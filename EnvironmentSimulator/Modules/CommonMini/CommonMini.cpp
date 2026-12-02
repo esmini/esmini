@@ -18,6 +18,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <cmath>
+#include <cstdlib>
 #include <iostream>
 #include <algorithm>
 #include <vector>
@@ -26,6 +27,7 @@
 #include <array>
 #include <regex>
 #include <chrono>
+#include <charconv>
 #include <iomanip>
 #include <string>
 
@@ -903,82 +905,8 @@ bool IsDoubleEqual(double a, double b)
 
 bool IsValidDateTimeFormat(const std::string& dateTimeString)
 {
-    std::regex datetimePattern(R"(^(\d{4})-(\d{1,2})-(\d{1,2})T(\d{1,2}):(\d{1,2}):(\d{1,2})(?:\.(\d{1,3}))?$)");
-    std::regex timezonePattern(R"(^[+-]\d{4}$)");
-
-    std::string datetimePart = dateTimeString;
-    std::string timezonePart;
-    auto        pos = dateTimeString.find_last_of("+-");
-    if (pos != std::string::npos && pos > dateTimeString.find("T"))
-    {
-        datetimePart = dateTimeString.substr(0, pos);
-        timezonePart = dateTimeString.substr(pos);
-    }
-
-    std::smatch m;
-    if (!std::regex_match(datetimePart, m, datetimePattern))
-    {
-        return false;  // Invalid format
-    }
-
-    /* 2026-02-02: Skipping this check for now, there's no clear pattern of input and timezone offset isn't used
-    if (!timezonePart.empty() && !std::regex_match(timezonePart, timezonePattern))
-    {
-        LOG_WARN("EnvironmentAction: Missing mandatory timezone offset, assuming +0000");
-        return false;
-    }
-    */
-
-    std::tm           timeStruct = {};
-    std::stringstream ss(datetimePart);
-    ss >> std::get_time(&timeStruct, "%Y-%m-%dT%H:%M:%S");
-
-    if (ss.fail())
-    {
-        return false;  // Failed to parse time
-    }
-
-    // Check for valid date/time components
-    if (timeStruct.tm_year < 0 || timeStruct.tm_year > 20000 || timeStruct.tm_mon < 0 || timeStruct.tm_mon > 11 || timeStruct.tm_mday < 1 ||
-        timeStruct.tm_mday > 31 || timeStruct.tm_hour < 0 || timeStruct.tm_hour > 23 || timeStruct.tm_min < 0 || timeStruct.tm_min > 59 ||
-        timeStruct.tm_sec < 0 || timeStruct.tm_sec > 59)
-    {
-        return false;  // Invalid date/time values
-    }
-
-    // Basic month day validation
-    if (timeStruct.tm_mon == 1 && timeStruct.tm_mday > 29)
-        return false;
-    if ((timeStruct.tm_mon == 3 || timeStruct.tm_mon == 5 || timeStruct.tm_mon == 8 || timeStruct.tm_mon == 10) && timeStruct.tm_mday > 30)
-        return false;
-
-    // Check Leap year for february
-    if (timeStruct.tm_mon == 1 && timeStruct.tm_mday == 29)
-    {
-        int year = timeStruct.tm_year + 1900;
-        if (year % 4 != 0)
-            return false;
-        if (year % 100 == 0 && year % 400 != 0)
-            return false;
-    }
-
-    // Check milliseconds
-    std::string millisecondsStr = (m[7].matched) ? std::string(m[7]) : "0";
-    try
-    {
-        int milliseconds = std::stoi(millisecondsStr);
-        if (milliseconds < 0 || milliseconds > 999)
-        {
-            return false;
-        }
-    }
-    catch (const std::invalid_argument& e)
-    {
-        LOG_ERROR("IsValidDateTimeFormat: {}", e.what());
-        return false;  // Invalid milliseconds
-    }
-
-    return true;  // Valid date and time
+    int64_t seconds = 0;
+    return ParseDateTimeToUTC(dateTimeString, seconds);
 }
 
 uint32_t GetSecondsSinceMidnight(const std::string& dateTimeString)
@@ -1011,36 +939,82 @@ uint32_t GetSecondsSinceMidnight(const std::string& dateTimeString)
     }
 
     // Ignore timezone
-    return static_cast<uint32_t>(timeStruct.tm_hour * 3600 + timeStruct.tm_min * 60 + timeStruct.tm_sec);
+    return static_cast<uint32_t>((timeStruct.tm_hour * 3600 + timeStruct.tm_min * 60 + timeStruct.tm_sec) % 86400);
 }
 
 int64_t GetEpochTimeFromString(const std::string& datetime)
 {
-    std::tm tm = {};
+    int64_t seconds = 0;
+    return ParseDateTimeToUTC(datetime, seconds) ? seconds : -1;
+}
 
-    std::istringstream ss(datetime);
-    ss >> std::get_time(&tm, "%Y-%m-%dT%H:%M:%S");
-
-    if (ss.peek() == '.')
+bool ParseDateTimeToUTC(const std::string& datetime, int64_t& seconds)
+{
+    static const std::regex pattern(
+        R"(^(-?)([0-9]{4,})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]+))?(Z|([+-])([0-9]{2}):([0-9]{2}))?$)");
+    const auto first = datetime.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos)
     {
-        int milliseconds = 0;
-        ss.ignore();
-        ss >> milliseconds;
+        return false;
     }
-    // We're ignoring tz info afterwards, if present
+    const std::string value = datetime.substr(first, datetime.find_last_not_of(" \t\r\n") - first + 1);
+    std::smatch       match;
+    if (!std::regex_match(value, match, pattern))
+    {
+        return false;
+    }
 
-    tm.tm_isdst = -1;  // To be proper, we tell mktime to ignore DST
+    const std::string year_text   = match[2].str();
+    uint64_t          year_number = 0;
+    const auto        year_result = std::from_chars(year_text.data(), year_text.data() + year_text.size(), year_number);
+    if ((year_text.size() > 4 && year_text[0] == '0') || year_result.ec != std::errc() || year_result.ptr != year_text.data() + year_text.size() ||
+        year_number == 0 || year_number > 999999999)
+    {
+        return false;
+    }
+    int64_t year = static_cast<int64_t>(year_number);
+    if (!match[1].str().empty())
+    {
+        year = 1 - year;
+    }
+    const int  month            = std::stoi(match[3].str());
+    const int  day              = std::stoi(match[4].str());
+    const int  hour             = std::stoi(match[5].str());
+    const int  minute           = std::stoi(match[6].str());
+    const int  second           = std::stoi(match[7].str());
+    const bool leap             = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    const int  days_in_month[]  = {31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    const bool nonzero_fraction = match[8].str().find_first_not_of('0') != std::string::npos;
+    if (month < 1 || month > 12 || day < 1 || day > days_in_month[month - 1] || hour > 24 || minute > 59 || second > 59 ||
+        (hour == 24 && (minute != 0 || second != 0 || nonzero_fraction)))
+    {
+        return false;
+    }
 
-#if defined(_WIN32)
-    std::time_t epoch = _mkgmtime(&tm);
-#elif defined(__unix__) || defined(__APPLE__)
-    std::time_t epoch = timegm(&tm);
-#else
-    // fallback if not available
-    std::time_t epoch = mktime(&tm);
-#endif
+    int timezone_seconds = 0;
+    if (match[10].matched)
+    {
+        const int timezone_hours   = std::stoi(match[11].str());
+        const int timezone_minutes = std::stoi(match[12].str());
+        if (timezone_hours > 14 || timezone_minutes > 59 || (timezone_hours == 14 && timezone_minutes != 0))
+        {
+            return false;
+        }
+        timezone_seconds = (timezone_hours * 60 + timezone_minutes) * 60;
+        if (match[10].str() == "-")
+        {
+            timezone_seconds = -timezone_seconds;
+        }
+    }
 
-    return epoch;
+    const int64_t adjusted_year  = year - (month <= 2 ? 1 : 0);
+    const int64_t era            = (adjusted_year >= 0 ? adjusted_year : adjusted_year - 399) / 400;
+    const int64_t year_of_era    = adjusted_year - era * 400;
+    const int     adjusted_month = month + (month > 2 ? -3 : 9);
+    const int64_t day_of_year    = (153 * adjusted_month + 2) / 5 + day - 1;
+    const int64_t day_of_era     = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+    seconds                      = (era * 146097 + day_of_era - 719468) * 86400 + hour * 3600 + minute * 60 + second - timezone_seconds;
+    return true;
 }
 
 double GetSecondsToFactor(int seconds)
@@ -1068,6 +1042,16 @@ double GetSecondsToFactor(int seconds)
 int strtoi(std::string s)
 {
     return atoi(s.c_str());
+}
+
+unsigned int strtoui(std::string s)
+{
+    return static_cast<unsigned int>(std::strtoull(s.c_str(), nullptr, 10));
+}
+
+unsigned short strtous(std::string s)
+{
+    return static_cast<unsigned short>(std::strtoull(s.c_str(), nullptr, 10));
 }
 
 double strtod(std::string s)

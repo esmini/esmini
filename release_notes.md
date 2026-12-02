@@ -30,6 +30,11 @@ Improvements and fixes:
   - resolved road position, from XY, will then be along route
 - Fix incorrect ghost restart speed after deactivating OverrideControllerAction
 - Add experimental Copilot instructions, skills and smoke-test agent
+New features:
+- Support dateTime, unsignedInt and unsignedShort parameters and variables.
+
+Improvements and fixes:
+- Validate TimeOfDay dateTimes consistently and account for timezone offsets in OSI Unix timestamps.
 
 ### 2026-11-25 Version 3.12.1
 

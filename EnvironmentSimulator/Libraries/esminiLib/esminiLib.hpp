@@ -160,13 +160,13 @@ typedef struct
 typedef struct
 {
     const char *name;   // Name of the parameter as defined in the OpenSCENARIO file
-    void       *value;  // Pointer to value which can be an integer, double, bool or string (const char*) as defined in the OpenSCENARIO file
+    void       *value;  // Pointer to int, double, const char*, bool, unsigned int, or unsigned short
 } SE_Parameter;
 
 typedef struct
 {
     const char *name;   // Name of the variable as defined in the OpenSCENARIO file
-    void       *value;  // Pointer to value which can be an integer, double, bool or string (const char*) as defined in the OpenSCENARIO file
+    void       *value;  // Pointer to int, double, const char*, bool, unsigned int, or unsigned short
 } SE_Variable;
 
 typedef struct
@@ -724,7 +724,7 @@ extern "C"
     /**
             Get the name of a named parameter
             @param index The index of the parameter, range [0:numberOfParameters-1]
-            @param Output parameter type 1=int, 2=double, 3=string (const char*), 4=bool, see OSCParameterDeclarations/ParameterType
+            @param Output parameter type 1=int, 2=double, 3=string, 4=bool, 5=dateTime, 6=unsignedInt, 7=unsignedShort
             @return name if found, else 0
     */
     SE_DLL_API const char *SE_GetParameterName(int index, int *type);
@@ -738,7 +738,7 @@ extern "C"
     /**
             Get the name of a named variable
             @param index The index of the variable, range [0:numberOfVariables-1]
-            @param Output variable type 1=int, 2=double, 3=string (const char*), 4=bool, see OSCParameterDeclarations/ParameterType
+            @param Output variable type 1=int, 2=double, 3=string, 4=bool, 5=dateTime, 6=unsignedInt, 7=unsignedShort
             @return name if found, else 0
     */
     SE_DLL_API const char *SE_GetVariableName(int index, int *type);
@@ -772,7 +772,9 @@ extern "C"
     SE_DLL_API int SE_SetParameter(SE_Parameter parameter);
 
     /**
-            Get value of parameter. name field is already filled in by caller, value will be filled in.
+            Get value of parameter. The caller must provide writable storage of the declared type in value.
+            For string and dateTime values, value points to a const char*; the returned string is owned by esmini
+            and may be invalidated when parameters change or the scenario is closed.
             @param parameter Pointer to parameter struct object, see SE_Parameter declaration.
             @return 0 if successful, -1 if not
     */
@@ -841,7 +843,9 @@ extern "C"
     SE_DLL_API int SE_SetVariable(SE_Variable variable);
 
     /**
-            Get value of named parameter. The value within the parameter struct will be filled in.
+            Get value of variable. The caller must provide writable storage of the declared type in value.
+            For string and dateTime values, value points to a const char*; the returned string is owned by esmini
+            and may be invalidated when variables change or the scenario is closed.
             @param parameter Pointer to parameter struct object, see SE_Parameter declaration.
             @return 0 if successful, -1 if not
     */

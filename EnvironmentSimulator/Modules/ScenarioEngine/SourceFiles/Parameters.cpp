@@ -14,8 +14,51 @@
 #include "ScenarioReader.hpp"
 #include "simple_expr.h"
 #include "logger.hpp"
+#include <cstdint>
 
 using namespace scenarioengine;
+
+static int SetParameterFromString(OSCParameterDeclarations::ParameterStruct& param, const std::string& value)
+{
+    switch (param.type)
+    {
+        case OSCParameterDeclarations::ParameterType::PARAM_TYPE_INTEGER:
+            param.value = strtoi(value);
+            break;
+        case OSCParameterDeclarations::ParameterType::PARAM_TYPE_DOUBLE:
+            param.value = strtod(value);
+            break;
+        case OSCParameterDeclarations::ParameterType::PARAM_TYPE_STRING:
+            param.value = value;
+            break;
+        case OSCParameterDeclarations::ParameterType::PARAM_TYPE_BOOL:
+            param.value = value == "true";
+            break;
+        case OSCParameterDeclarations::ParameterType::PARAM_TYPE_DATETIME:
+        {
+            int64_t seconds = 0;
+            if (!ParseDateTimeToUTC(value, seconds))
+            {
+                LOG_ERROR("Invalid dateTime value: {}", value);
+                return -1;
+            }
+            param.value = value;
+            break;
+        }
+        case OSCParameterDeclarations::ParameterType::PARAM_TYPE_UNSIGNED_INT:
+            param.value = strtoui(value);
+            break;
+        case OSCParameterDeclarations::ParameterType::PARAM_TYPE_UNSIGNED_SHORT:
+            param.value = strtous(value);
+            break;
+        default:
+            LOG_ERROR("Unexpected type: {}", param.type);
+            return -1;
+    }
+
+    param.str_value = value;
+    return 0;
+}
 
 void Parameters::addParameterDeclarations(pugi::xml_node xml_node)
 {
@@ -62,8 +105,7 @@ int Parameters::setParameter(std::string name, std::string value)
         if (PARAMETER_PREFIX + parameterDeclarations_.Parameter[i].name == name ||  // parameter names should not include prefix
             parameterDeclarations_.Parameter[i].name == name)                       // But support also parameter name including prefix
         {
-            parameterDeclarations_.Parameter[i].value._string = value;
-            return 0;
+            return SetParameterFromString(parameterDeclarations_.Parameter[i], value);
         }
     }
 
@@ -79,7 +121,7 @@ std::string Parameters::getParameter(std::string name)
         if (PARAMETER_PREFIX + parameters[i].name == name ||  // parameter names should not include prefix
             parameters[i].name == name)                       // But support also parameter name including prefix
         {
-            return parameters[i].value._string;
+            return parameters[i].str_value;
         }
     }
     LOG_ERROR_AND_QUIT("Failed to resolve parameter {}", name);
@@ -120,166 +162,6 @@ const char* Parameters::GetParameterName(int index, OSCParameterDeclarations::Pa
     return parameterDeclarations_.Parameter[static_cast<unsigned int>(index)].name.c_str();
 }
 
-int Parameters::setParameterValue(std::string name, const void* value)
-{
-    OSCParameterDeclarations::ParameterStruct* ps = getParameterEntry(name);
-
-    if (!ps)
-    {
-        return -1;
-    }
-
-    if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_INTEGER)
-    {
-        ps->value._int    = *(reinterpret_cast<const int*>(value));
-        ps->value._string = std::to_string(ps->value._int);
-    }
-    else if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_DOUBLE)
-    {
-        ps->value._double = *(reinterpret_cast<const double*>(value));
-        ps->value._string = std::to_string(ps->value._double);
-    }
-    else if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_STRING)
-    {
-        ps->value._string = *(reinterpret_cast<const std::string*>(value));
-    }
-    else if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_BOOL)
-    {
-        ps->value._bool   = *(reinterpret_cast<const bool*>(value));
-        ps->value._string = ps->value._bool == true ? "true" : "false";
-    }
-    else
-    {
-        LOG_ERROR("Unexpected type: {}", ps->type);
-        return -1;
-    }
-
-    ps->dirty = true;
-
-    return 0;
-}
-
-int Parameters::getParameterValue(std::string name, void* value)
-{
-    OSCParameterDeclarations::ParameterStruct* ps = getParameterEntry(name);
-
-    if (!ps)
-    {
-        return -1;
-    }
-
-    if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_INTEGER)
-    {
-        *(static_cast<int*>(value)) = ps->value._int;
-    }
-    else if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_DOUBLE)
-    {
-        *(static_cast<double*>(value)) = ps->value._double;
-    }
-    else if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_BOOL)
-    {
-        *(static_cast<bool*>(value)) = ps->value._bool;
-    }
-    else if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_STRING)
-    {
-        *(static_cast<std::string*>(value)) = ps->value._string;
-    }
-    else
-    {
-        LOG_ERROR("Unexpected type: {}", ps->type);
-        return -1;
-    }
-
-    return 0;
-}
-
-int Parameters::getParameterValueInt(std::string name, int& value)
-{
-    OSCParameterDeclarations::ParameterStruct* ps = getParameterEntry(name);
-
-    if (!ps || ps->type != OSCParameterDeclarations::ParameterType::PARAM_TYPE_INTEGER)
-    {
-        return -1;
-    }
-
-    value = ps->value._int;
-
-    return 0;
-}
-
-int Parameters::getParameterValueDouble(std::string name, double& value)
-{
-    OSCParameterDeclarations::ParameterStruct* ps = getParameterEntry(name);
-
-    if (!ps || ps->type != OSCParameterDeclarations::ParameterType::PARAM_TYPE_DOUBLE)
-    {
-        return -1;
-    }
-
-    value = ps->value._double;
-
-    return 0;
-}
-
-int Parameters::getParameterValueString(std::string name, const char*& value)
-{
-    OSCParameterDeclarations::ParameterStruct* ps = getParameterEntry(name);
-
-    if (!ps || ps->type != OSCParameterDeclarations::ParameterType::PARAM_TYPE_STRING)
-    {
-        return -1;
-    }
-
-    value = ps->value._string.c_str();
-
-    return 0;
-}
-
-int Parameters::getParameterValueBool(std::string name, bool& value)
-{
-    OSCParameterDeclarations::ParameterStruct* ps = getParameterEntry(name);
-
-    if (!ps || ps->type != OSCParameterDeclarations::ParameterType::PARAM_TYPE_BOOL)
-    {
-        return -1;
-    }
-
-    value = ps->value._bool;
-
-    return 0;
-}
-
-std::string Parameters::getParameterValueAsString(std::string name)
-{
-    OSCParameterDeclarations::ParameterStruct* ps = getParameterEntry(name);
-
-    if (!ps)
-    {
-        return "";
-    }
-
-    if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_STRING)
-    {
-        return ps->value._string;
-    }
-    else if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_INTEGER)
-    {
-        return std::to_string(ps->value._int);
-    }
-    else if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_DOUBLE)
-    {
-        return std::to_string(ps->value._double);
-    }
-    else if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_BOOL)
-    {
-        return ps->value._bool ? "true" : "false";
-    }
-    else
-    {
-        return "";
-    }
-}
-
 int Parameters::setParameterValueByString(std::string name, std::string value)
 {
     OSCParameterDeclarations::ParameterStruct* ps = getParameterEntry(name);
@@ -289,92 +171,12 @@ int Parameters::setParameterValueByString(std::string name, std::string value)
         return -1;
     }
 
-    // Always set string value
-    ps->value._string = value;
-
-    if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_INTEGER)
+    if (SetParameterFromString(*ps, value) != 0)
     {
-        ps->value._int = strtoi(value);
-    }
-    else if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_DOUBLE)
-    {
-        ps->value._double = strtod(value);
-    }
-    else if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_BOOL)
-    {
-        ps->value._bool = (value == "true" ? true : false);
-    }
-    else if (ps->type != OSCParameterDeclarations::ParameterType::PARAM_TYPE_STRING)
-    {
-        LOG_ERROR("Unexpected type: {}", ps->type);
         return -1;
     }
 
     ps->dirty = true;
-
-    return 0;
-}
-
-int Parameters::setParameterValue(std::string name, int value)
-{
-    OSCParameterDeclarations::ParameterStruct* ps = getParameterEntry(name);
-
-    if (!ps || ps->type != OSCParameterDeclarations::ParameterType::PARAM_TYPE_INTEGER)
-    {
-        return -1;
-    }
-
-    ps->value._int    = value;
-    ps->value._string = std::to_string(ps->value._int);
-    ps->dirty         = true;
-
-    return 0;
-}
-
-int Parameters::setParameterValue(std::string name, double value)
-{
-    OSCParameterDeclarations::ParameterStruct* ps = getParameterEntry(name);
-
-    if (!ps || ps->type != OSCParameterDeclarations::ParameterType::PARAM_TYPE_DOUBLE)
-    {
-        return -1;
-    }
-
-    ps->value._double = value;
-    ps->value._string = std::to_string(ps->value._double);
-    ps->dirty         = true;
-
-    return 0;
-}
-
-int Parameters::setParameterValue(std::string name, const char* value)
-{
-    OSCParameterDeclarations::ParameterStruct* ps = getParameterEntry(name);
-
-    if (!ps || ps->type != OSCParameterDeclarations::ParameterType::PARAM_TYPE_STRING)
-    {
-        return -1;
-    }
-
-    ps->value._string = value;
-    ps->dirty         = true;
-
-    return 0;
-}
-
-int Parameters::setParameterValue(std::string name, bool value)
-{
-    OSCParameterDeclarations::ParameterStruct* ps = getParameterEntry(name);
-
-    if (!ps || ps->type != OSCParameterDeclarations::ParameterType::PARAM_TYPE_BOOL)
-    {
-        return -1;
-    }
-
-    ps->value._bool   = value;
-    ps->value._string = ps->value._bool == true ? "true" : "false";
-    ps->dirty         = true;
-
     return 0;
 }
 
@@ -513,19 +315,20 @@ void Parameters::parseParameterDeclarations(pugi::xml_node declarationsNode, OSC
 
     for (pugi::xml_node pdChild = declarationsNode.first_child(); pdChild; pdChild = pdChild.next_sibling())
     {
-        OSCParameterDeclarations::ParameterStruct param = {"", OSCParameterDeclarations::ParameterType::PARAM_TYPE_STRING, {0, 0, "", false}};
+        OSCParameterDeclarations::ParameterStruct param;
 
         param.name     = pdChild.attribute("name").value();
         param.variable = is_variable;
+        param.type     = OSCParameterDeclarations::ParameterType::PARAM_TYPE_STRING;
 
         // Check for catalog parameter assignements, overriding default value
         // Start from end of parameter list, in case of duplicates we want the most recent
-        param.value._string = ReadAttribute(pdChild, "value");
+        param.str_value = ReadAttribute(pdChild, "value");
         for (int i = static_cast<int>(catalog_param_assignments.size()) - 1; i >= 0; i--)
         {
             if (param.name == catalog_param_assignments[static_cast<unsigned int>(i)].name)
             {
-                param.value._string = catalog_param_assignments[static_cast<unsigned int>(i)].value._string;
+                param.str_value = catalog_param_assignments[static_cast<unsigned int>(i)].str_value;
                 break;
             }
         }
@@ -546,13 +349,11 @@ void Parameters::parseParameterDeclarations(pugi::xml_node declarationsNode, OSC
 
         if (type_str == "integer" || type_str == "int")
         {
-            param.type       = OSCParameterDeclarations::ParameterType::PARAM_TYPE_INTEGER;
-            param.value._int = strtoi(param.value._string);
+            param.type = OSCParameterDeclarations::ParameterType::PARAM_TYPE_INTEGER;
         }
         else if (type_str == "double")
         {
-            param.type          = OSCParameterDeclarations::ParameterType::PARAM_TYPE_DOUBLE;
-            param.value._double = strtod(param.value._string);
+            param.type = OSCParameterDeclarations::ParameterType::PARAM_TYPE_DOUBLE;
         }
         else if (type_str == "boolean" || type_str == "bool")
         {
@@ -561,20 +362,32 @@ void Parameters::parseParameterDeclarations(pugi::xml_node declarationsNode, OSC
                 LOG_WARN("INFO: bool type should renamed into boolean - accepting bool this time.");
             }
 
-            param.type        = OSCParameterDeclarations::ParameterType::PARAM_TYPE_BOOL;
-            param.value._bool = param.value._string == "true" ? true : false;
+            param.type = OSCParameterDeclarations::ParameterType::PARAM_TYPE_BOOL;
         }
         else if (type_str == "string")
         {
             param.type = OSCParameterDeclarations::ParameterType::PARAM_TYPE_STRING;
         }
-        else if (type_str == "unsignedInt" || type_str == "unsignedShort" || type_str == "dateTime")
+        else if (type_str == "unsignedInt")
         {
-            LOG_ERROR("Type {} is not supported yet", type_str);
+            param.type = OSCParameterDeclarations::ParameterType::PARAM_TYPE_UNSIGNED_INT;
+        }
+        else if (type_str == "unsignedShort")
+        {
+            param.type = OSCParameterDeclarations::ParameterType::PARAM_TYPE_UNSIGNED_SHORT;
+        }
+        else if (type_str == "dateTime")
+        {
+            param.type = OSCParameterDeclarations::ParameterType::PARAM_TYPE_DATETIME;
         }
         else
         {
             LOG_ERROR_AND_QUIT("Unexpected Type: {}", type_str);
+        }
+
+        if (SetParameterFromString(param, param.str_value) != 0)
+        {
+            LOG_ERROR_AND_QUIT("Invalid value for parameter {}: {}", param.name, param.str_value);
         }
 
         auto pos = std::find_if(pd->Parameter.begin(), pd->Parameter.end(), [&param](const auto& p) { return p.name == param.name; });
@@ -582,12 +395,12 @@ void Parameters::parseParameterDeclarations(pugi::xml_node declarationsNode, OSC
         {
             if (pos->dirty)
             {
-                LOG_WARN("Parameter value {} updated from {} to {}", pos->name, param.value._string, pos->value._string);
+                LOG_WARN("Parameter value {} updated from {} to {}", pos->name, param.str_value, pos->str_value);
                 continue;
             }
             else
             {
-                LOG_WARN("Parameter {} redefined. Previous value {} will be shadowed by {}", pos->name, pos->value._string, param.value._string);
+                LOG_WARN("Parameter {} redefined. Previous value {} will be shadowed by {}", pos->name, pos->str_value, param.str_value);
             }
         }
 
@@ -611,7 +424,7 @@ void Parameters::Print(std::string typestr)
 
     for (size_t i = 0; i < parameterDeclarations_.Parameter.size(); i++)
     {
-        LOG_INFO("   {} = {}", parameterDeclarations_.Parameter[i].name, parameterDeclarations_.Parameter[i].value._string);
+        LOG_INFO("   {} = {}", parameterDeclarations_.Parameter[i].name, parameterDeclarations_.Parameter[i].str_value);
     }
 }
 

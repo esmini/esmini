@@ -1553,7 +1553,7 @@ Entry *ScenarioReader::ResolveCatalogReference(pugi::xml_node node)
         {
             param.name = param_n.attribute("parameterRef").value();
         }
-        param.value._string = parameters.ReadAttribute(param_n, "value");
+        param.str_value = parameters.ReadAttribute(param_n, "value");
         parameters.catalog_param_assignments.push_back(param);
     }
 

@@ -14,6 +14,25 @@ struct Coordinate2D
     double y;
 };
 
+TEST(DateTimeTest, ParseAndCompareUtc)
+{
+    int64_t seconds = 0;
+    ASSERT_TRUE(ParseDateTimeToUTC("1970-01-01T01:00:00.123400+01:00", seconds));
+    EXPECT_EQ(seconds, 0);
+    ASSERT_TRUE(ParseDateTimeToUTC("1969-12-31T23:59:59.5Z", seconds));
+    EXPECT_EQ(seconds, -1);
+
+    int64_t other = 0;
+    ASSERT_TRUE(ParseDateTimeToUTC("2025-01-01T10:00:00", seconds));
+    ASSERT_TRUE(ParseDateTimeToUTC("2025-01-01T11:00:00.999+01:00", other));
+    EXPECT_EQ(seconds, other);
+    ASSERT_TRUE(ParseDateTimeToUTC("2025-01-01T05:00:01.00000000001-05:00", other));
+    EXPECT_EQ(other, seconds + 1);
+    EXPECT_FALSE(ParseDateTimeToUTC("2025-02-29T10:00:00Z", seconds));
+    EXPECT_FALSE(ParseDateTimeToUTC("2025-01-01T10:00:00+14:01", seconds));
+    EXPECT_FALSE(ParseDateTimeToUTC("2025-01-01T24:00:00.001Z", seconds));
+}
+
 class Local2Global : public ::testing::TestWithParam<std::tuple<Coordinate2D, Coordinate2D, double, Coordinate2D>>
 {
 public:

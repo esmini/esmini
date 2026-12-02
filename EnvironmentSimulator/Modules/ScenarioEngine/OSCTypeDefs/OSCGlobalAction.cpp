@@ -20,6 +20,8 @@
 #include <algorithm>
 #include <numeric>
 #include <sstream>
+#include <cstdint>
+#include <limits>
 #include "VehiclePool.hpp"
 #include "ControllerACC.hpp"
 #include "ScenarioReader.hpp"
@@ -136,6 +138,29 @@ void VariableSetAction::Start(double simTime)
     OSCAction::Stop();
 }
 
+static void ModifyUnsignedVariable(Parameters& variables, OSCParameterDeclarations::ParameterStruct& parameter, double operand, bool multiply)
+{
+    const bool   is_short = parameter.type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_UNSIGNED_SHORT;
+    const double current =
+        is_short ? static_cast<double>(std::get<unsigned short>(parameter.value)) : static_cast<double>(std::get<unsigned int>(parameter.value));
+    const double maximum =
+        is_short ? static_cast<double>(std::numeric_limits<uint16_t>::max()) : static_cast<double>(std::numeric_limits<uint32_t>::max());
+    const double result = multiply ? std::trunc(current * operand) : current + std::trunc(operand);
+    if (!std::isfinite(result) || result < 0.0 || result > maximum)
+    {
+        LOG_ERROR("Unsigned variable {} modification out of range", parameter.name);
+        return;
+    }
+    if (is_short)
+    {
+        variables.setParameterValue(parameter.name, static_cast<unsigned short>(result));
+    }
+    else
+    {
+        variables.setParameterValue(parameter.name, static_cast<unsigned int>(result));
+    }
+}
+
 void VariableAddAction::Start(double simTime)
 {
     OSCParameterDeclarations::ParameterStruct* ps = variables_->getParameterEntry(name_);
@@ -148,7 +173,7 @@ void VariableAddAction::Start(double simTime)
     {
         LOG_INFO("Add variable {} += {:.0f}", name_, value_);
         int v = 0;
-        variables_->getParameterValueInt(name_, v);
+        variables_->getParameterValue(name_, v);
         v += static_cast<int>(value_);
         variables_->setParameterValue(name_, v);
     }
@@ -156,9 +181,14 @@ void VariableAddAction::Start(double simTime)
     {
         LOG_INFO("Add variable {} += {}", name_, value_);
         double v = 0.0;
-        variables_->getParameterValueDouble(name_, v);
+        variables_->getParameterValue(name_, v);
         v += value_;
         variables_->setParameterValue(name_, v);
+    }
+    else if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_UNSIGNED_INT ||
+             ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_UNSIGNED_SHORT)
+    {
+        ModifyUnsignedVariable(*variables_, *ps, value_, false);
     }
 
     OSCAction::Start(simTime);
@@ -177,16 +207,21 @@ void VariableMultiplyByAction::Start(double simTime)
     if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_INTEGER)
     {
         int v = 0;
-        variables_->getParameterValueInt(name_, v);
+        variables_->getParameterValue(name_, v);
         v = static_cast<int>(v * value_);
         variables_->setParameterValue(name_, v);
     }
     else if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_DOUBLE)
     {
         double v = 0.0;
-        variables_->getParameterValueDouble(name_, v);
+        variables_->getParameterValue(name_, v);
         v *= value_;
         variables_->setParameterValue(name_, v);
+    }
+    else if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_UNSIGNED_INT ||
+             ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_UNSIGNED_SHORT)
+    {
+        ModifyUnsignedVariable(*variables_, *ps, value_, true);
     }
 
     OSCAction::Start(simTime);

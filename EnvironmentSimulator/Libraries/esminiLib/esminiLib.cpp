@@ -889,7 +889,7 @@ extern "C"
 
     SE_DLL_API int SE_SetParameter(SE_Parameter parameter)
     {
-        return ScenarioReader::parameters.setParameterValue(parameter.name, parameter.value);
+        return ScenarioPlayer::SetParameterValueFromPointer(ScenarioReader::parameters, parameter.name, parameter.value);
     }
 
     SE_DLL_API int SE_GetParameter(SE_Parameter *parameter_ref)
@@ -898,27 +898,27 @@ extern "C"
         {
             return -1;
         }
-        return ScenarioReader::parameters.getParameterValue(parameter_ref->name, parameter_ref->value);
+        return ScenarioPlayer::GetParameterValueToPointer(ScenarioReader::parameters, parameter_ref->name, parameter_ref->value);
     }
 
     SE_DLL_API int SE_GetParameterInt(const char *parameterName, int *value)
     {
-        return ScenarioReader::parameters.getParameterValueInt(parameterName, *value);
+        return ScenarioReader::parameters.getParameterValue(parameterName, *value);
     }
 
     SE_DLL_API int SE_GetParameterDouble(const char *parameterName, double *value)
     {
-        return ScenarioReader::parameters.getParameterValueDouble(parameterName, *value);
+        return ScenarioReader::parameters.getParameterValue(parameterName, *value);
     }
 
     SE_DLL_API int SE_GetParameterString(const char *parameterName, const char **value)
     {
-        return ScenarioReader::parameters.getParameterValueString(parameterName, *value);
+        return ScenarioReader::parameters.getParameterValue(parameterName, *value);
     }
 
     SE_DLL_API int SE_GetParameterBool(const char *parameterName, bool *value)
     {
-        return ScenarioReader::parameters.getParameterValueBool(parameterName, *value);
+        return ScenarioReader::parameters.getParameterValue(parameterName, *value);
     }
 
     SE_DLL_API int SE_SetParameterInt(const char *parameterName, int value)
@@ -943,32 +943,32 @@ extern "C"
 
     SE_DLL_API int SE_SetVariable(SE_Variable variable)
     {
-        return ScenarioReader::variables.setParameterValue(variable.name, variable.value);
+        return ScenarioPlayer::SetParameterValueFromPointer(ScenarioReader::variables, variable.name, variable.value);
     }
 
     SE_DLL_API int SE_GetVariable(SE_Variable *variable)
     {
-        return ScenarioReader::variables.getParameterValue(variable->name, variable->value);
+        return variable ? ScenarioPlayer::GetParameterValueToPointer(ScenarioReader::variables, variable->name, variable->value) : -1;
     }
 
     SE_DLL_API int SE_GetVariableInt(const char *variableName, int *value)
     {
-        return ScenarioReader::variables.getParameterValueInt(variableName, *value);
+        return ScenarioReader::variables.getParameterValue(variableName, *value);
     }
 
     SE_DLL_API int SE_GetVariableDouble(const char *variableName, double *value)
     {
-        return ScenarioReader::variables.getParameterValueDouble(variableName, *value);
+        return ScenarioReader::variables.getParameterValue(variableName, *value);
     }
 
     SE_DLL_API int SE_GetVariableString(const char *variableName, const char **value)
     {
-        return ScenarioReader::variables.getParameterValueString(variableName, *value);
+        return ScenarioReader::variables.getParameterValue(variableName, *value);
     }
 
     SE_DLL_API int SE_GetVariableBool(const char *variableName, bool *value)
     {
-        return ScenarioReader::variables.getParameterValueBool(variableName, *value);
+        return ScenarioReader::variables.getParameterValue(variableName, *value);
     }
 
     SE_DLL_API int SE_SetVariableInt(const char *variableName, int value)
