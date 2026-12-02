@@ -2082,8 +2082,8 @@ std::string GetDefaultPath()
     char    path[MAX_PATH];
     HMODULE hModule = nullptr;
 
-    // Get the handle of the current module (Executable/Library)
-    if (!GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCTSTR)GetDefaultPath, &hModule))
+    // Get the handle of the current module (Executable/Library), without incrementing its reference count
+    if (!GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCTSTR)GetDefaultPath, &hModule))
     {
         LOG_ERROR("Failed to get Executable/Library handle.");
         return "";
