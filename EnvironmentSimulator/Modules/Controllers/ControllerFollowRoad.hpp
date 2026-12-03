@@ -50,6 +50,7 @@ namespace scenarioengine
         void Init();
         void Step(double timeStep);
         int  Activate(const ControlActivationMode (&mode)[static_cast<unsigned int>(ControlDomains::COUNT)]);
+        void DeactivateDomains(unsigned int domains);
         void ReportKeyEvent(int key, bool down);
         void SetSetSpeed(double setSpeed)
         {
@@ -67,6 +68,8 @@ namespace scenarioengine
         idx_t            speed_sensor_idx_            = IDX_UNDEFINED;
         double           acc_                         = 2.0;  // acceleration/deceleration for speed control
         DampedSpring     steering_filter_;
+        bool             snap_to_route_applied_ = false;  // true while controller has enabled snap-to-route on the object position
+        int              snap_to_route_backup_  = 0;      // snap-to-route position mode to restore on deactivation
     };
 
     Controller* InstantiateControllerFollowRoad(void* args);

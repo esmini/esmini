@@ -305,10 +305,30 @@ int ControllerFollowRoad::Activate(const ControlActivationMode (&mode)[static_ca
         set_speed_ = current_speed_ = vehicle_.speed_ = object_->GetSpeed();
         object_->SetJunctionSelectorStrategy(roadmanager::Junction::JunctionStrategyType::SELECTOR_ANGLE);
         object_->SetJunctionSelectorAngle(0.0);
+
+        // Map the position to the assigned route, if any, to make lookahead and position agree on road choices in junctions
+        if (!snap_to_route_applied_)
+        {
+            snap_to_route_backup_ =
+                object_->pos_.GetMode(roadmanager::Position::PosModeType::SET) & roadmanager::Position::PosMode::SNAP_TO_ROUTE_MASK;
+            object_->pos_.SetMode(roadmanager::Position::PosModeType::SET, roadmanager::Position::PosMode::SNAP_TO_ROUTE_ON);
+            snap_to_route_applied_ = true;
+        }
         player_->LookaheadSensorSetVisible(object_->GetId(), true);
     }
 
     return Controller::Activate(mode);
+}
+
+void ControllerFollowRoad::DeactivateDomains(unsigned int domains)
+{
+    Controller::DeactivateDomains(domains);
+
+    if (object_ && snap_to_route_applied_ && !IsActive())
+    {
+        object_->pos_.SetMode(roadmanager::Position::PosModeType::SET, snap_to_route_backup_);
+        snap_to_route_applied_ = false;
+    }
 }
 
 void ControllerFollowRoad::ReportKeyEvent(int key, bool down)
