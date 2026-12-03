@@ -1,0 +1,159 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenDRIVE>
+   <header name="" revMajor="1" revMinor="5" date="2025-01-31 15:00:00.000000" north="0.0" south="0.0" east="0.0" west="0.0"/>
+   <road name="1" rule="RHT" id="1" junction="-1" length="100">
+      <link>
+         <successor elementType="junction" elementId="100"/>
+      </link>
+      <type s="0" type="rural">
+         <speed unit="km/h" max="50"/>
+      </type>
+      <planView>
+         <geometry s="0" x="0" y="0" hdg="0" length="100">
+            <line/>
+         </geometry>
+      </planView>
+      <lanes>
+         <laneSection s="0">
+            <center>
+               <lane id="0" type="none" level="false"/>
+            </center>
+            <right>
+               <lane id="-1" type="driving" level="false">
+                  <width a="4" b="0.0" c="0" d="0" sOffset="0"/>
+               </lane>
+            </right>
+         </laneSection>
+      </lanes>
+   </road>
+   <road name="2" rule="RHT" id="2" junction="-1" length="100">
+      <link>
+         <predecessor elementType="junction" elementId="100"/>
+      </link>
+      <type s="0" type="rural">
+         <speed unit="km/h" max="50"/>
+      </type>
+      <planView>
+         <geometry s="0" x="120" y="0" hdg="0" length="100">
+            <line/>
+         </geometry>
+      </planView>
+      <lanes>
+         <laneSection s="0">
+            <center>
+               <lane id="0" type="none" level="false"/>
+            </center>
+            <right>
+               <lane id="-1" type="driving" level="false">
+                  <width a="4" b="0.0" c="0" d="0" sOffset="0"/>
+               </lane>
+            </right>
+         </laneSection>
+      </lanes>
+   </road>
+   <road name="3" rule="RHT" id="3" junction="-1" length="100">
+      <link>
+         <predecessor elementType="junction" elementId="100"/>
+      </link>
+      <type s="0" type="rural">
+         <speed unit="km/h" max="50"/>
+      </type>
+      <planView>
+         <geometry s="0" x="120" y="10" hdg="1.5707963267948966" length="100">
+            <line/>
+         </geometry>
+      </planView>
+      <lanes>
+         <laneSection s="0">
+            <center>
+               <lane id="0" type="none" level="false"/>
+            </center>
+            <right>
+               <lane id="-1" type="driving" level="false">
+                  <width a="4" b="0.0" c="0" d="0" sOffset="0"/>
+               </lane>
+            </right>
+         </laneSection>
+      </lanes>
+   </road>
+   <!-- Connecting road going straight. Road id and order in file is lower than the turning road -->
+   <road name="11" rule="RHT" id="11" junction="100" length="20">
+      <link>
+         <predecessor elementType="road" elementId="1" contactPoint="end"/>
+         <successor elementType="road" elementId="2" contactPoint="start"/>
+      </link>
+      <type s="0" type="rural">
+         <speed unit="km/h" max="50"/>
+      </type>
+      <planView>
+         <geometry s="0" x="100" y="0" hdg="0" length="20">
+            <line/>
+         </geometry>
+      </planView>
+      <lanes>
+         <laneSection s="0">
+            <center>
+               <lane id="0" type="none" level="false"/>
+            </center>
+            <right>
+               <lane id="-1" type="driving" level="false">
+                  <link>
+                     <predecessor id="-1"/>
+                     <successor id="-1"/>
+                  </link>
+                  <width a="4" b="0.0" c="0" d="0" sOffset="0"/>
+               </lane>
+            </right>
+         </laneSection>
+      </lanes>
+   </road>
+   <!-- Connecting road starting straight, overlapping road 11 for 10 m, then turning left 90 degrees.
+        Zero curvature at the connection point, but not a straight continuation -->
+   <road name="12" rule="RHT" id="12" junction="100" length="25.70796326794897">
+      <link>
+         <predecessor elementType="road" elementId="1" contactPoint="end"/>
+         <successor elementType="road" elementId="3" contactPoint="start"/>
+      </link>
+      <type s="0" type="rural">
+         <speed unit="km/h" max="50"/>
+      </type>
+      <planView>
+         <geometry s="0" x="100" y="0" hdg="0" length="10">
+            <line/>
+         </geometry>
+         <geometry s="10" x="110" y="0" hdg="0" length="15.70796326794897">
+            <arc curvature="0.1"/>
+         </geometry>
+      </planView>
+      <lanes>
+         <laneSection s="0">
+            <center>
+               <lane id="0" type="none" level="false"/>
+            </center>
+            <right>
+               <lane id="-1" type="driving" level="false">
+                  <link>
+                     <predecessor id="-1"/>
+                     <successor id="-1"/>
+                  </link>
+                  <width a="4" b="0.0" c="0" d="0" sOffset="0"/>
+               </lane>
+            </right>
+         </laneSection>
+      </lanes>
+   </road>
+   <junction name="junction" id="100">
+      <connection id="0" incomingRoad="1" connectingRoad="11" contactPoint="start">
+         <laneLink from="-1" to="-1"/>
+      </connection>
+      <connection id="1" incomingRoad="1" connectingRoad="12" contactPoint="start">
+         <laneLink from="-1" to="-1"/>
+      </connection>
+      <connection id="2" incomingRoad="2" connectingRoad="11" contactPoint="end">
+         <laneLink from="-1" to="-1"/>
+      </connection>
+      <connection id="3" incomingRoad="3" connectingRoad="12" contactPoint="end">
+         <laneLink from="-1" to="-1"/>
+      </connection>
+   </junction>
+</OpenDRIVE>

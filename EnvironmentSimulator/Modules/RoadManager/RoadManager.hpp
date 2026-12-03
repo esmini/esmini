@@ -3263,11 +3263,15 @@ namespace roadmanager
         /**
                 Check if specified road is directly connected, at least in one end of current one (this)
                 @param road Road to check if connected with current one
-                @param curvature Optional return parameter for curvature of checked road at connection point
+                @param heading_change Optional return parameter. Absolute heading change (radians, 0..PI) when
+                       moving from current road, in direction of travel, through the specified road: from the
+                       current road's tangent at the connecting end to the tangent of the specified road at its
+                       far end. For a connecting road in a junction this indicates how straight it goes. For
+                       other roads the tangent at the contact point is used, i.e. the value is ~0 for smooth links.
                 @param fromLaneId If not zero, a connection from this lane must exist on specified road
                 @return true if connection exist, else false
         */
-        bool IsDirectlyConnected(const Road *road, double *curvature = 0, int fromLaneId = 0) const;
+        bool IsDirectlyConnected(const Road *road, double *heading_change = 0, int fromLaneId = 0) const;
 
         /**
                 Check if specified road is directly connected as successor to current one (this)

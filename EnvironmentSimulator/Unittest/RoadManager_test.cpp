@@ -2459,6 +2459,30 @@ TEST(RoadPosTest, TestPrioStraightRoadInJunction)
     EXPECT_EQ(pos.GetTrackId(), 9);
 }
 
+TEST(RoadPosTest, TestPrioStraightestOverlappingConnectingRoad)
+{
+    ASSERT_EQ(Position::GetOpenDrive()->LoadOpenDriveFile("../../../EnvironmentSimulator/Unittest/xodr/junction_overlapping_straight_and_turn.xodr"),
+              true);
+    OpenDrive *odr = Position::GetOpenDrive();
+    ASSERT_NE(odr, nullptr);
+    EXPECT_EQ(odr->GetNumOfRoads(), 5);
+
+    Position pos;
+
+    // Connecting roads 11 (straight) and 12 (straight 10 m, then 90 degree left turn) both start with zero
+    // curvature and overlap for the first 10 m. Pick the one without heading change, i.e. road 11
+    pos.SetLanePos(1, -1, 95.0, 0.0);
+    pos.SetInertiaPos(105.0, -2.0, 0.0);
+    EXPECT_EQ(pos.GetTrackId(), 11);
+    EXPECT_EQ(pos.GetLaneId(), -1);
+    EXPECT_NEAR(pos.GetS(), 5.0, 1E-3);
+
+    // Beyond the overlap only the turning road matches, regardless of straight road preference
+    pos.SetLanePos(1, -1, 95.0, 0.0);
+    pos.SetInertiaPos(120.39, 4.0, 1.0);
+    EXPECT_EQ(pos.GetTrackId(), 12);
+}
+
 class StarRoadTestFixture : public testing::Test
 {
 public:

@@ -3601,37 +3601,57 @@ bool Road::IsPredecessor(const Road* road, ContactPointType* contact_point, int 
     return IsDirectlyConnected(road, LinkType::PREDECESSOR, contact_point, fromLaneId) != 0;
 }
 
-bool Road::IsDirectlyConnected(const Road* road, double* curvature, int fromLaneId) const
+bool Road::IsDirectlyConnected(const Road* road, double* heading_change, int fromLaneId) const
 {
-    ContactPointType contact_point;
+    ContactPointType contact_point = ContactPointType::CONTACT_POINT_UNDEFINED;
+    LinkType         link_type     = LinkType::SUCCESSOR;
 
     // Unspecified link, check both ends
-    if (IsSuccessor(road, &contact_point, fromLaneId) || IsPredecessor(road, &contact_point, fromLaneId))
+    if (!IsSuccessor(road, &contact_point, fromLaneId))
     {
-        // Find out curvature
-        if (contact_point == ContactPointType::CONTACT_POINT_START && road->geometry_.size() > 0)
+        link_type = LinkType::PREDECESSOR;
+        if (!IsPredecessor(road, &contact_point, fromLaneId))
         {
-            if (curvature)
-            {
-                *curvature = road->geometry_[0]->EvaluateCurvatureDS(0);
-            }
+            return false;
         }
-        else if (contact_point == ContactPointType::CONTACT_POINT_END && road->geometry_.size() > 0)
-        {
-            Geometry* geom = road->geometry_.back();
-            if (curvature)
-            {
-                *curvature = geom->EvaluateCurvatureDS(geom->GetLength());
-            }
-        }
-        else
-        {
-            LOG_ERROR("Unexpected contact type {} between roads {} and {}", contact_point, GetId(), road->GetId());
-        }
+    }
+
+    if (contact_point != ContactPointType::CONTACT_POINT_START && contact_point != ContactPointType::CONTACT_POINT_END)
+    {
+        LOG_ERROR("Unexpected contact type {} between roads {} and {}", contact_point, GetId(), road->GetId());
         return true;
     }
 
-    return false;
+    if (heading_change != nullptr && GetNumberOfGeometries() > 0 && road->GetNumberOfGeometries() > 0)
+    {
+        // Reference line heading (direction of increasing s) at start or end of a road
+        auto ref_heading = [](const Road* r, bool at_end)
+        {
+            const Geometry* geom = at_end ? r->GetGeometry(r->GetNumberOfGeometries() - 1) : r->GetGeometry(0);
+            double          x = 0.0, y = 0.0, h = geom->GetHdg();
+            if (at_end)
+            {
+                geom->EvaluateDS(geom->GetLength(), &x, &y, &h);
+            }
+            return h;
+        };
+
+        // Direction of travel when leaving current road at the linked end
+        const bool   leaving_at_end = link_type == LinkType::SUCCESSOR;
+        const double h_in           = ref_heading(this, leaving_at_end) + (leaving_at_end ? 0.0 : M_PI);
+
+        // Direction of travel along the connected road, entered at the contact point
+        const bool entered_at_start = contact_point == ContactPointType::CONTACT_POINT_START;
+
+        // For a junction connecting road use the exit end, for plain road links compare at the contact point
+        const bool   use_far_end = road->GetJunction() != ID_UNDEFINED;
+        const bool   sample_end  = (entered_at_start == use_far_end);
+        const double h_out       = ref_heading(road, sample_end) + (entered_at_start ? 0.0 : M_PI);
+
+        *heading_change = fabs(GetAngleDifference(h_out, h_in));
+    }
+
+    return true;
 }
 
 double Road::GetWidth(double s, int side, int laneTypeMask) const
@@ -9642,14 +9662,14 @@ Position::XYZ2TrackPos(double x3, double y3, double z3, int mode, bool connected
     Road*             roadMin           = nullptr;
     bool              directlyConnected = false;
     double            weight            = 0;  // Add some resistance to switch from current road, applying a stronger bound to current road
-    double            curvature         = 0;
+    double            headingChange     = 0;  // heading change through candidate road, 0 = straight
     bool              search_done       = false;
     double            closestS          = 0;
     idx_t             jMin = IDX_UNDEFINED, kMin = IDX_UNDEFINED;
     double            closestPointDist              = INFINITY;
     bool              closestPointInside            = false;
     bool              insideCurrentRoad             = false;  // current postion projects on current road
-    double            curvatureAbsMin               = INFINITY;
+    double            headingChangeMin              = INFINITY;
     bool              closestPointDirectlyConnected = false;
     std::vector<id_t> overlapping_roads_tmp;
 
@@ -9781,15 +9801,15 @@ Position::XYZ2TrackPos(double x3, double y3, double z3, int mode, bool connected
             }
         }
 
-        weight    = 0;
-        curvature = INFINITY;
+        weight        = 0;
+        headingChange = INFINITY;
 
         // Add resistance to leave current road or directly connected ones
         // actual weights are totally unscientific... up to tuning
         // but when looking only along route, disregard connectivity wrt current road
         if (!(along_route && route_ && route_->IsValid()) && road != current_road)
         {
-            if (current_road && current_road->IsDirectlyConnected(road, &curvature, lane_id_))
+            if (current_road && current_road->IsDirectlyConnected(road, &headingChange, lane_id_))
             {
                 directlyConnected = true;
             }
@@ -10040,10 +10060,11 @@ Position::XYZ2TrackPos(double x3, double y3, double z3, int mode, bool connected
                     if (directlyConnected && closestPointDirectlyConnected)
                     {
                         // For directly connected roads (junction), we might have options
-                        // among equally close ones, find the one which goes the most straight forward
+                        // among equally close ones, pick the one with least heading change from the
+                        // incoming road, i.e. the one going most straight forward
                         if (fabs(weightedDist - closestPointDist) < SMALL_NUMBER)
                         {
-                            if (abs(curvature) > curvatureAbsMin)
+                            if (headingChange > headingChangeMin)
                             {
                                 directlyConnectedCandidate = false;
                             }
@@ -10062,7 +10083,7 @@ Position::XYZ2TrackPos(double x3, double y3, double z3, int mode, bool connected
 
                         if (directlyConnected)
                         {
-                            curvatureAbsMin = abs(curvature);
+                            headingChangeMin = headingChange;
                         }
                     }
                 }
