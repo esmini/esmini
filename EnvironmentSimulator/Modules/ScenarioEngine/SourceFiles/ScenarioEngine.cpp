@@ -771,16 +771,6 @@ void ScenarioEngine::prepareGroundTruth(double dt)
                 }
             }
 
-            // store current values for next loop
-            obj->state_old.pos_x  = obj->pos_.GetX();
-            obj->state_old.pos_y  = obj->pos_.GetY();
-            obj->state_old.pos_z  = obj->pos_.GetZ();
-            obj->state_old.vel_x  = obj->pos_.GetVelX();
-            obj->state_old.vel_y  = obj->pos_.GetVelY();
-            obj->state_old.vel_z  = obj->pos_.GetVelZ();
-            obj->state_old.h      = obj->pos_.GetH();
-            obj->state_old.h_rate = obj->pos_.GetHRate();
-
             if (!(obj->IsGhost() && SE_Env::Inst().GetGhostMode() == GhostMode::RESTART))  // skip ghost sample during restart
             {
                 if (obj->trail_.GetNumberOfVertices() == 0 ||
@@ -817,6 +807,16 @@ void ScenarioEngine::prepareGroundTruth(double dt)
                 }
             }
         }
+
+        // Store current values for the next loop, even when kinematic updates were skipped.
+        obj->state_old.pos_x  = obj->pos_.GetX();
+        obj->state_old.pos_y  = obj->pos_.GetY();
+        obj->state_old.pos_z  = obj->pos_.GetZ();
+        obj->state_old.vel_x  = obj->pos_.GetVelX();
+        obj->state_old.vel_y  = obj->pos_.GetVelY();
+        obj->state_old.vel_z  = obj->pos_.GetVelZ();
+        obj->state_old.h      = obj->pos_.GetH();
+        obj->state_old.h_rate = obj->pos_.GetHRate();
 
         // Wheels (including friction) only needs updates for vehicles
         if (obj->type_ == Object::Type::VEHICLE)
