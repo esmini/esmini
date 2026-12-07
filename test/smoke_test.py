@@ -2795,6 +2795,124 @@ class TestSuite(unittest.TestCase):
         self.assertTrue(re.search('^19.100, 2, temp_layer_vehicle, 300.000, -4.625, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 4.915', csv, re.MULTILINE))
         self.assertTrue(re.search('^19.100, 3, permanent_layer_vehicle, 300.000, -8.375, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 4.915', csv, re.MULTILINE))
 
+    def test_constraints_mode_error(self):
+        scenario = os.path.join(ESMINI_PATH, 'resources/xosc/cut-in_parameter_set_stochastic.xosc')
+        permutations = get_num_permutations(scenario)
+        self.assertEqual(permutations, 5)
+
+        remove_permutation_files(permutations)
+        _, _, _, output = run_scenario(scenario, COMMON_ESMINI_ARGS + '--value_constraint_mode error', read_log=False)
+        self.assertTrue(re.search('Resampling permutation', output) is not None)
+
+        for i in range(1, permutations + 1):
+            basename = f"{i}_of_{permutations}"
+            log = read_permutation_log(i, permutations)
+
+            self.assertTrue(re.search('Using parameter distribution file: .*cut-in_parameter_set_stochastic.xosc', log) is not None)
+            self.assertTrue(re.search('Loading .*cut-in_environment.xosc', log) is not None)
+            self.assertEqual(len(re.findall(f'Parameter permutation {i}/{permutations}', log)), 1)
+            # 3 checks below should not be visible in logfile as we are clearing it between resamples
+            self.assertTrue(re.search(r'Running simulation after \d+/1000 resamples', log) is not None)
+            self.assertTrue(re.search('Value constraint violated for parameter', log) is None)
+            self.assertTrue(re.search('Resampling permutation', log) is None)
+
+            if platform == "linux" or platform == "linux2":
+                if i == 1:
+                    self.assertTrue(re.search(r"Value constraint violated for parameter EgoStartS \(value '52'\)", output) is not None)
+                    self.assertTrue(re.search(r"Value constraint violated for parameter EgoStartS \(value '46'\)", output) is not None)
+                    self.assertTrue(re.search(r"Value constraint violated for parameter TargetSpeedFactor \(value '1\.967\d+'\)", output) is not None)
+                    self.assertTrue(re.search('Resampling permutation 0 after constraint violation', output) is not None)
+                    self.assertTrue(re.search('Running simulation after 4/1000 resamples', log) is not None)
+                    self.assertTrue(re.search('HostVehicle: car_white', log) is not None)
+                    self.assertTrue(re.search('MorningTime: 2025-06-13T06:00:00.000', log) is not None)
+                    self.assertTrue(re.search('TargetSpeedFactor: 1.256', log) is not None)
+                    self.assertTrue(re.search('EgoStartS: 48', log) is not None)
+                    self.assertTrue(re.search('HeadwayTime_LaneChange: 0.432', log) is not None)
+                    self.assertTrue(re.search('HeadwayTime_Brake: 0.874', log) is not None)
+                    self.assertTrue(re.search('EgoSpeed: 101.737', log) is not None)
+
+                    csv = generate_csv(f"sim_{basename}.dat")
+                    # First and last sample of simulation
+                    self.assertTrue(re.search('^0.000, 0, Ego, 8.166, 47.970, -0.038, 1.567, 0.001, 0.000, 28.261, 0.000, 0.000', csv, re.MULTILINE))
+                    self.assertTrue(re.search('^21.000, 0, Ego, 27.194, 640.897, -0.838, 1.473, 0.001, 0.000, 28.261, -0.001, 5.455', csv, re.MULTILINE))
+                    self.assertTrue(re.search('^21.000, 1, OverTaker, 13.251, 429.551, -0.767, 1.536, 0.001, 0.000, 0.000, -0.001, 5.073', csv, re.MULTILINE))
+                elif i == 5:
+                    self.assertTrue(re.search('Running simulation after 6/1000 resamples', log) is not None)
+                    self.assertTrue(re.search('HostVehicle: car_yellow', log) is not None)
+                    self.assertTrue(re.search('MorningTime: 2025-06-13T06:00:00.000', log) is not None)
+                    self.assertTrue(re.search('TargetSpeedFactor: 1.422', log) is not None)
+                    self.assertTrue(re.search('EgoStartS: 48', log) is not None)
+                    self.assertTrue(re.search('HeadwayTime_LaneChange: 0.408', log) is not None)
+                    self.assertTrue(re.search('HeadwayTime_Brake: 0.843', log) is not None)
+                    self.assertTrue(re.search('EgoSpeed: 111.057', log) is not None)
+
+                    csv = generate_csv(f"sim_{basename}.dat")
+                    # First and last sample of simulation
+                    self.assertTrue(re.search('^0.000, 0, Ego, 8.166, 47.970, -0.038, 1.567, 0.001, 0.000, 30.849, 0.000, 0.000', csv, re.MULTILINE))
+                    self.assertTrue(re.search('^20.100, 0, Ego, 29.878, 667.362, -0.874, 1.466, 0.002, 0.000, 30.849, -0.001, 6.057', csv, re.MULTILINE))
+                    self.assertTrue(re.search('^20.100, 1, OverTaker, 13.624, 439.914, -0.782, 1.534, 0.001, 0.000, 0.000, -0.001, 2.424', csv, re.MULTILINE))
+        remove_permutation_files(permutations)
+
+    def test_constraints_mode_warn(self):
+        scenario = os.path.join(ESMINI_PATH, 'resources/xosc/cut-in_parameter_set_stochastic.xosc')
+        permutations = get_num_permutations(scenario)
+        self.assertEqual(permutations, 5)
+
+        remove_permutation_files(permutations)
+        _, _, _, output = run_scenario(scenario, COMMON_ESMINI_ARGS + '--value_constraint_mode warn', read_log=False)
+
+        for i in range(1, permutations + 1):
+            basename = f"{i}_of_{permutations}"
+            log = read_permutation_log(i, permutations)
+
+            self.assertTrue(re.search('Using parameter distribution file: .*cut-in_parameter_set_stochastic.xosc', log) is not None)
+            self.assertTrue(re.search('Loading .*cut-in_environment.xosc', log) is not None)
+            self.assertTrue(re.search('Running simulation after 0/1000 resamples', log) is not None)
+
+            if platform == "linux" or platform == "linux2":
+                if i == 1:
+                    self.assertTrue(re.search(r"Value constraint violated for parameter EgoStartS \(value '52'\), continuing anyway", log) is not None)
+                    self.assertTrue(re.search(r"Value constraint violated for parameter TargetSpeedFactor \(value '1\.745\d+'\), continuing anyway", log) is not None)
+                    self.assertTrue(re.search('EgoStartS = 52', log) is not None)
+                    self.assertTrue(re.search('TargetSpeedFactor = 1.745', log) is not None)
+                elif i == 2:
+                    self.assertTrue(re.search(r"Value constraint violated for parameter HostVehicle \(value 'car_blue'\), continuing anyway", log) is not None)
+                    self.assertTrue(re.search('HostVehicle = car_blue', log) is not None)
+
+        remove_permutation_files(permutations)
+
+    def test_constraints_mode_snap(self):
+        scenario = os.path.join(ESMINI_PATH, 'resources/xosc/cut-in_parameter_set_stochastic.xosc')
+        permutations = get_num_permutations(scenario)
+        self.assertEqual(permutations, 5)
+
+        remove_permutation_files(permutations)
+        _, _, _, output = run_scenario(scenario, COMMON_ESMINI_ARGS + '--value_constraint_mode snap', read_log=False)
+
+        capped_value_found = False
+        for i in range(1, permutations + 1):
+            log = read_permutation_log(i, permutations)
+
+            self.assertTrue(re.search('Using parameter distribution file: .*cut-in_parameter_set_stochastic.xosc', log) is not None)
+            self.assertTrue(re.search('Loading .*cut-in_environment.xosc', log) is not None)
+
+            if platform == "linux" or platform == "linux2":
+                if i == 1:
+                    self.assertTrue(re.search(r"Value constraint violated for parameter EgoStartS, snapped value '52' -> '51\.999'", log) is not None)
+                    self.assertTrue(re.search(r"Value constraint violated for parameter TargetSpeedFactor, snapped value '1\.745\d+' -> '1\.5'", log) is not None)
+                    self.assertTrue(re.search('EgoStartS = 51.999', log) is not None)
+                    self.assertTrue(re.search('TargetSpeedFactor = 1.5', log) is not None)
+                elif i == 2:
+                    # We have to resample HostVehicle, because there's no obvious 'snap' for 'not car_blue'
+                    self.assertTrue(re.search(r"Failed to snap parameter HostVehicle \(value 'car_blue'\)", output) is not None)
+                    self.assertTrue(re.search('Resampling permutation 1 after constraint violation', output) is not None)
+                    self.assertTrue(re.search('Running simulation after 2/1000 resamples', log) is not None)
+                    self.assertTrue(re.search(r"Value constraint violated for parameter MorningTime, snapped value "
+                                              r"'2025-06-13T05:00:00\.000\+00:00' -> '2025-06-13T06:00:00\.000\+00:00'", log) is not None)
+                    self.assertTrue(re.search('MorningTime = 2025-06-13T06:00:00.000', log) is not None)
+
+        remove_permutation_files(permutations)
+
     def test_distribution_stochastic(self):
         scenario = os.path.join(ESMINI_PATH, 'resources/xosc/cut-in_parameter_set_stochastic.xosc')
         # Just get number of permutations and make sure they are correct
@@ -2813,63 +2931,67 @@ class TestSuite(unittest.TestCase):
             if platform == "win32":
                 if i == 1:
                     self.assertTrue(re.search('HostVehicle: car_white', log) is not None)
-                    self.assertTrue(re.search('TargetSpeedFactor: 1.480', log) is not None)
-                    self.assertTrue(re.search('EgoStartS: 50', log) is not None)
-                    self.assertTrue(re.search('HeadwayTime_LaneChange: 0.445', log) is not None)
-                    self.assertTrue(re.search('HeadwayTime_Brake: 0.917', log) is not None)
-                    self.assertTrue(re.search('EgoSpeed: 101.567', log) is not None)
-                    self.assertTrue(re.search('Loaded OpenDRIVE: .*e6mini.xodr', log) is not None)
+                    self.assertTrue(re.search('MorningTime: 2025-06-13T06:00:00.000\\+00:00', log) is not None)
+                    self.assertTrue(re.search('TargetSpeedFactor: 1.256', log) is not None)
+                    self.assertTrue(re.search('EgoStartS: 51', log) is not None)
+                    self.assertTrue(re.search('HeadwayTime_LaneChange: 0.375', log) is not None)
+                    self.assertTrue(re.search('HeadwayTime_Brake: 0.843', log) is not None)
+                    self.assertTrue(re.search('EgoSpeed: 103.738', log) is not None)
+                    self.assertTrue(re.search('Loaded OpenDRIVE: ../resources/xodr/e6mini.xodr', log) is not None)
 
                     csv = generate_csv(f"sim_{basename}.dat")
                     # First and last sample of simulation
-                    self.assertTrue(re.search('^0.000, 0, Ego, 8.173, 49.970, -0.041, 1.567, 0.001, 0.000, 28.213, 0.000, 0.000', csv, re.MULTILINE))
-                    self.assertTrue(re.search('^19.600, 0, Ego, 23.636, 602.567, -0.826, 1.484, 6.283, 0.000, 28.213, -0.001, 2.853', csv, re.MULTILINE))
-                    self.assertTrue(re.search('^19.600, 1, OverTaker, 12.575, 408.769, -0.734, 1.540, 0.002, 0.000, 0.000, -0.001, 1.356', csv, re.MULTILINE))
+                    self.assertTrue(re.search('^0.000, 0, Ego, 8.177, 50.970, -0.042, 1.567, 0.002, 0.000, 28.816, 0.000, 0.000', csv, re.MULTILINE))
+                    self.assertTrue(re.search('^21.000, 0, Ego, 28.653, 655.496, -0.854, 1.469, 0.001, 0.000, 28.816, -0.001, 1.103', csv, re.MULTILINE))
+                    self.assertTrue(re.search('^21.000, 1, OverTaker, 14.068, 451.423, -0.797, 1.531, 0.001, 0.000, 0.000, -0.001, 5.005', csv, re.MULTILINE))
                 elif i == 5:
-                    self.assertTrue(re.search('HostVehicle: car_yellow', log) is not None)
-                    self.assertTrue(re.search('TargetSpeedFactor: 1.258', log) is not None)
-                    self.assertTrue(re.search('EgoStartS: 50', log) is not None)
-                    self.assertTrue(re.search('HeadwayTime_LaneChange: 0.546', log) is not None)
-                    self.assertTrue(re.search('HeadwayTime_Brake: 0.807', log) is not None)
-                    self.assertTrue(re.search('EgoSpeed: 104.781', log) is not None)
+                    self.assertTrue(re.search('HostVehicle: car_white', log) is not None)
+                    self.assertTrue(re.search('MorningTime: 2025-06-13T06:00:00.000\\+00:00', log) is not None)
+                    self.assertTrue(re.search('TargetSpeedFactor: 1.355', log) is not None)
+                    self.assertTrue(re.search('EgoStartS: 47', log) is not None)
+                    self.assertTrue(re.search('HeadwayTime_LaneChange: 0.394', log) is not None)
+                    self.assertTrue(re.search('HeadwayTime_Brake: 0.626', log) is not None)
+                    self.assertTrue(re.search('EgoSpeed: 105.099', log) is not None)
                     self.assertTrue(re.search('Reusing OpenDRIVE: .*e6mini.xodr', log) is not None)
 
                     csv = generate_csv(f"sim_{basename}.dat")
                     # First and last sample of simulation
-                    self.assertTrue(re.search('^0.000, 0, Ego, 8.173, 49.970, -0.041, 1.567, 0.001, 0.000, 29.106, 0.000, 0.000', csv, re.MULTILINE))
-                    self.assertTrue(re.search('^21.200, 0, Ego, 29.772, 666.344, -0.872, 1.467, 0.002, 0.000, 29.106, -0.001, 3.703', csv, re.MULTILINE))
-                    self.assertTrue(re.search('^21.200, 1, OverTaker, 13.795, 444.448, -0.788, 1.533, 0.001, 0.000, 0.000, -0.001, 2.910', csv, re.MULTILINE))
+                    self.assertTrue(re.search('^0.000, 0, Ego, 8.162, 46.971, -0.036, 1.567, 0.001, 0.000, 29.194, 0.000, 0.000', csv, re.MULTILINE))
+                    self.assertTrue(re.search('^19.200, 0, Ego, 24.035, 607.106, -0.826, 1.482, 6.283, 0.000, 29.194, -0.001, 5.594', csv, re.MULTILINE))
+                    self.assertTrue(re.search('^19.200, 1, OverTaker, 11.925, 385.685, -0.693, 1.545, 0.002, 0.000, 0.000, -0.001, 4.058', csv, re.MULTILINE))
+
             elif platform == "linux" or platform == "linux2":
                 if i == 1:
                     self.assertTrue(re.search('HostVehicle: car_white', log) is not None)
-                    self.assertTrue(re.search('TargetSpeedFactor: 1.480', log) is not None)
-                    self.assertTrue(re.search('EgoStartS: 49', log) is not None)
-                    self.assertTrue(re.search('HeadwayTime_LaneChange: 0.336', log) is not None)
-                    self.assertTrue(re.search('HeadwayTime_Brake: 0.904', log) is not None)
-                    self.assertTrue(re.search('EgoSpeed: 100.926', log) is not None)
+                    self.assertTrue(re.search('MorningTime: 2025-06-13T06:00:00.000\\+00:00', log) is not None)
+                    self.assertTrue(re.search('TargetSpeedFactor: 1.256', log) is not None)
+                    self.assertTrue(re.search('EgoStartS: 48', log) is not None)
+                    self.assertTrue(re.search('HeadwayTime_LaneChange: 0.432', log) is not None)
+                    self.assertTrue(re.search('HeadwayTime_Brake: 0.874', log) is not None)
+                    self.assertTrue(re.search('EgoSpeed: 101.737', log) is not None)
                     self.assertTrue(re.search('Loaded OpenDRIVE: .*e6mini.xodr', log) is not None)
 
                     csv = generate_csv(f"sim_{basename}.dat")
                     # First and last sample of simulation
-                    self.assertTrue(re.search('^0.000, 0, Ego, 8.170, 48.970, -0.039, 1.567, 0.001, 0.000, 28.035, 0.000, 0.000', csv, re.MULTILINE))
-                    self.assertTrue(re.search('^19.400, 0, Ego, 22.771, 592.507, -0.829, 1.487, 6.283, 0.000, 28.035, -0.001, 1.996', csv, re.MULTILINE))
-                    self.assertTrue(re.search('^19.400, 1, OverTaker, 12.339, 400.758, -0.720, 1.542, 0.002, 0.000, 0.000, -0.001, 3.810', csv, re.MULTILINE))
+                    self.assertTrue(re.search('^0.000, 0, Ego, 8.166, 47.970, -0.038, 1.567, 0.001, 0.000, 28.261, 0.000, 0.000', csv, re.MULTILINE))
+                    self.assertTrue(re.search('^21.000, 0, Ego, 27.194, 640.897, -0.838, 1.473, 0.001, 0.000, 28.261, -0.001, 5.455', csv, re.MULTILINE))
+                    self.assertTrue(re.search('^21.000, 1, OverTaker, 13.251, 429.551, -0.767, 1.536, 0.001, 0.000, 0.000, -0.001, 5.073', csv, re.MULTILINE))
                 elif i == 5:
                     self.assertTrue(re.search('HostVehicle: car_yellow', log) is not None)
-                    self.assertTrue(re.search('TargetSpeedFactor: 1.258', log) is not None)
-                    self.assertTrue(re.search('EgoStartS: 49', log) is not None)
-                    self.assertTrue(re.search('HeadwayTime_LaneChange: 0.228', log) is not None)
-                    self.assertTrue(re.search('HeadwayTime_Brake: 0.719', log) is not None)
-                    self.assertTrue(re.search('EgoSpeed: 103.109', log) is not None)
+                    self.assertTrue(re.search('MorningTime: 2025-06-13T06:00:00.000', log) is not None)
+                    self.assertTrue(re.search('TargetSpeedFactor: 1.422', log) is not None)
+                    self.assertTrue(re.search('EgoStartS: 48', log) is not None)
+                    self.assertTrue(re.search('HeadwayTime_LaneChange: 0.408', log) is not None)
+                    self.assertTrue(re.search('HeadwayTime_Brake: 0.843', log) is not None)
+                    self.assertTrue(re.search('EgoSpeed: 111.057', log) is not None)
                     self.assertTrue(re.search('Reusing OpenDRIVE: .*e6mini.xodr', log) is not None)
 
                     csv = generate_csv(f"sim_{basename}.dat")
                     # First and last sample of simulation
-                    self.assertTrue(re.search('^0.000, 0, Ego, 8.170, 48.970, -0.039, 1.567, 0.001, 0.000, 28.641, 0.000, 0.000', csv, re.MULTILINE))
-                    self.assertTrue(re.search('^20.700, 0, Ego, 27.234, 641.303, -0.838, 1.473, 0.001, 0.000, 28.641, -0.001, 3.763', csv, re.MULTILINE))
-                    self.assertTrue(re.search('^20.700, 1, OverTaker, 12.941, 420.372, -0.753, 1.538, 0.002, 0.000, 0.000, -0.001, 4.177', csv, re.MULTILINE))
+                    self.assertTrue(re.search('^0.000, 0, Ego, 8.166, 47.970, -0.038, 1.567, 0.001, 0.000, 30.849, 0.000, 0.000', csv, re.MULTILINE))
+                    self.assertTrue(re.search('^20.100, 0, Ego, 29.878, 667.362, -0.874, 1.466, 0.002, 0.000, 30.849, -0.001, 6.057', csv, re.MULTILINE))
+                    self.assertTrue(re.search('^20.100, 1, OverTaker, 13.624, 439.914, -0.782, 1.534, 0.001, 0.000, 0.000, -0.001, 2.424', csv, re.MULTILINE))
         remove_permutation_files(permutations)
-
 
 if __name__ == "__main__":
     # execute only if run as a script

@@ -13,7 +13,7 @@
                description="Basic cut-in"
                author="esmini-team"/>
    <ParameterDeclarations>
-      <ParameterDeclaration name="HostVehicle" parameterType="string" value="car_white"/>
+       <ParameterDeclaration name="HostVehicle" parameterType="string" value="car_white"/>
       <ParameterDeclaration name="TargetVehicle" parameterType="string" value="car_red"/>
       <ParameterDeclaration name="EgoStartS" parameterType="double" value="50"/>
       <ParameterDeclaration name="HeadwayTime_LaneChange" parameterType="double" value="0.4"/>

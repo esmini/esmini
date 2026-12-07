@@ -20,6 +20,40 @@ using namespace roadmanager;
 
 void (*OSCCondition::conditionCallback)(const char* name, double timestamp) = nullptr;
 
+Rule scenarioengine::ParseRule(std::string rule)
+{
+    if (rule == "greaterThan")
+    {
+        return Rule::GREATER_THAN;
+    }
+    else if (rule == "greaterOrEqual")
+    {
+        return Rule::GREATER_OR_EQUAL;
+    }
+    else if (rule == "lessThan")
+    {
+        return Rule::LESS_THAN;
+    }
+    else if (rule == "lessOrEqual")
+    {
+        return Rule::LESS_OR_EQUAL;
+    }
+    else if (rule == "equalTo")
+    {
+        return Rule::EQUAL_TO;
+    }
+    else if (rule == "notEqualTo")
+    {
+        return Rule::NOT_EQUAL_TO;
+    }
+    else
+    {
+        LOG_ERROR("Invalid or missing rule {}", rule);
+    }
+
+    return Rule::UNDEFINED_RULE;
+}
+
 std::string Rule2Str(Rule rule)
 {
     if (rule == Rule::GREATER_THAN)
@@ -53,34 +87,33 @@ std::string Rule2Str(Rule rule)
     return "unknown";
 }
 
-static bool EvaluateDateTimeRule(const std::string& lhs, const std::string& rhs, Rule rule)
+bool EvaluateDateTimeRule(const std::string& lhs, const std::string& rhs, Rule rule)
 {
-    int64_t lhs_seconds = 0;
-    int64_t rhs_seconds = 0;
-    if (!ParseDateTimeToUTC(lhs, lhs_seconds) || !ParseDateTimeToUTC(rhs, rhs_seconds))
+    int comparison = 0;
+    if (!CompareDateTimes(lhs, rhs, comparison))
     {
         return false;
     }
     switch (rule)
     {
         case Rule::GREATER_THAN:
-            return lhs_seconds > rhs_seconds;
+            return comparison > 0;
         case Rule::GREATER_OR_EQUAL:
-            return lhs_seconds >= rhs_seconds;
+            return comparison >= 0;
         case Rule::LESS_THAN:
-            return lhs_seconds < rhs_seconds;
+            return comparison < 0;
         case Rule::LESS_OR_EQUAL:
-            return lhs_seconds <= rhs_seconds;
+            return comparison <= 0;
         case Rule::EQUAL_TO:
-            return lhs_seconds == rhs_seconds;
+            return comparison == 0;
         case Rule::NOT_EQUAL_TO:
-            return lhs_seconds != rhs_seconds;
+            return comparison != 0;
         default:
             return false;
     }
 }
 
-bool EvaluateRule(double a, double b, Rule rule)
+bool scenarioengine::EvaluateRule(double a, double b, Rule rule)
 {
     if (rule == Rule::GREATER_THAN)
     {
@@ -113,7 +146,7 @@ bool EvaluateRule(double a, double b, Rule rule)
     return false;
 }
 
-bool EvaluateRule(int a, int b, Rule rule)
+bool scenarioengine::EvaluateRule(int a, int b, Rule rule)
 {
     if (rule == Rule::GREATER_THAN)
     {
@@ -146,7 +179,7 @@ bool EvaluateRule(int a, int b, Rule rule)
     return false;
 }
 
-bool EvaluateRule(std::string a, std::string b, Rule rule)
+bool scenarioengine::EvaluateRule(std::string a, std::string b, Rule rule)
 {
     if (rule == Rule::GREATER_THAN)
     {
@@ -179,7 +212,7 @@ bool EvaluateRule(std::string a, std::string b, Rule rule)
     return false;
 }
 
-bool EvaluateRule(bool a, bool b, Rule rule)
+bool scenarioengine::EvaluateRule(bool a, bool b, Rule rule)
 {
     if (rule == Rule::GREATER_THAN)
     {
@@ -209,6 +242,41 @@ bool EvaluateRule(bool a, bool b, Rule rule)
     {
         LOG_ERROR("Undefined Rule: {}", rule);
     }
+    return false;
+}
+
+bool scenarioengine::EvaluateParameterRule(const OSCParameterDeclarations::ParameterStruct& parameter, const std::string& value, Rule rule)
+{
+    using Type = OSCParameterDeclarations::ParameterType;
+    if (parameter.type == Type::PARAM_TYPE_INTEGER)
+    {
+        return EvaluateRule(std::get<int>(parameter.value), strtoi(value), rule);
+    }
+    else if (parameter.type == Type::PARAM_TYPE_DOUBLE)
+    {
+        return EvaluateRule(std::get<double>(parameter.value), strtod(value), rule);
+    }
+    else if (parameter.type == Type::PARAM_TYPE_STRING)
+    {
+        return EvaluateRule(std::get<std::string>(parameter.value), value, rule);
+    }
+    else if (parameter.type == Type::PARAM_TYPE_BOOL)
+    {
+        return EvaluateRule(std::get<bool>(parameter.value), value == "true", rule);
+    }
+    else if (parameter.type == Type::PARAM_TYPE_UNSIGNED_INT)
+    {
+        return EvaluateRule(static_cast<double>(std::get<unsigned int>(parameter.value)), strtod(value), rule);
+    }
+    else if (parameter.type == Type::PARAM_TYPE_UNSIGNED_SHORT)
+    {
+        return EvaluateRule(static_cast<double>(std::get<unsigned short>(parameter.value)), strtod(value), rule);
+    }
+    else if (parameter.type == Type::PARAM_TYPE_DATETIME)
+    {
+        return EvaluateDateTimeRule(std::get<std::string>(parameter.value), value, rule);
+    }
+    LOG_ERROR("Unexpected {} type: {}", parameter.variable ? "variable" : "parameter", parameter.type);
     return false;
 }
 
@@ -630,7 +698,6 @@ std::string TrigBySimulationTime::GetAdditionalLogInfo()
 bool TrigByParameter::CheckCondition(double sim_time)
 {
     (void)sim_time;
-    bool result = false;
 
     OSCParameterDeclarations::ParameterStruct* pe = parameters_->getParameterEntry(parameterRef_);
     if (pe == 0)
@@ -639,43 +706,10 @@ bool TrigByParameter::CheckCondition(double sim_time)
         {
             LOG_ERROR("Parameter {} not found", parameterRef_);
         }
-        return result;
+        return false;
     }
 
-    if (pe->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_INTEGER)
-    {
-        result = EvaluateRule(std::get<int>(pe->value), strtoi(value_), rule_);
-    }
-    else if (pe->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_DOUBLE)
-    {
-        result = EvaluateRule(std::get<double>(pe->value), strtod(value_), rule_);
-    }
-    else if (pe->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_STRING)
-    {
-        result = EvaluateRule(std::get<std::string>(pe->value), value_, rule_);
-    }
-    else if (pe->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_BOOL)
-    {
-        result = EvaluateRule(std::get<bool>(pe->value), value_ == "true" ? true : false, rule_);
-    }
-    else if (pe->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_UNSIGNED_INT)
-    {
-        result = EvaluateRule(static_cast<double>(std::get<unsigned int>(pe->value)), strtod(value_), rule_);
-    }
-    else if (pe->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_UNSIGNED_SHORT)
-    {
-        result = EvaluateRule(static_cast<double>(std::get<unsigned short>(pe->value)), strtod(value_), rule_);
-    }
-    else if (pe->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_DATETIME)
-    {
-        result = EvaluateDateTimeRule(std::get<std::string>(pe->value), value_, rule_);
-    }
-    else
-    {
-        LOG_ERROR("Unexpected parameter type: {}", pe->type);
-    }
-
-    return result;
+    return EvaluateParameterRule(*pe, value_, rule_);
 }
 
 std::string TrigByParameter::GetAdditionalLogInfo()
@@ -687,7 +721,6 @@ std::string TrigByParameter::GetAdditionalLogInfo()
 bool TrigByVariable::CheckCondition(double sim_time)
 {
     (void)sim_time;
-    bool result = false;
 
     OSCParameterDeclarations::ParameterStruct* pe = variables_->getParameterEntry(variableRef_);
     if (pe == 0)
@@ -696,43 +729,10 @@ bool TrigByVariable::CheckCondition(double sim_time)
         {
             LOG_WARN("Variable {} not found", variableRef_);
         }
-        return result;
+        return false;
     }
 
-    if (pe->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_INTEGER)
-    {
-        result = EvaluateRule(std::get<int>(pe->value), strtoi(value_), rule_);
-    }
-    else if (pe->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_DOUBLE)
-    {
-        result = EvaluateRule(std::get<double>(pe->value), strtod(value_), rule_);
-    }
-    else if (pe->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_STRING)
-    {
-        result = EvaluateRule(std::get<std::string>(pe->value), value_, rule_);
-    }
-    else if (pe->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_BOOL)
-    {
-        result = EvaluateRule(std::get<bool>(pe->value), value_ == "true" ? true : false, rule_);
-    }
-    else if (pe->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_UNSIGNED_INT)
-    {
-        result = EvaluateRule(static_cast<double>(std::get<unsigned int>(pe->value)), strtod(value_), rule_);
-    }
-    else if (pe->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_UNSIGNED_SHORT)
-    {
-        result = EvaluateRule(static_cast<double>(std::get<unsigned short>(pe->value)), strtod(value_), rule_);
-    }
-    else if (pe->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_DATETIME)
-    {
-        result = EvaluateDateTimeRule(std::get<std::string>(pe->value), value_, rule_);
-    }
-    else
-    {
-        LOG_ERROR("Unexpected variable type: {}", pe->type);
-    }
-
-    return result;
+    return EvaluateParameterRule(*pe, value_, rule_);
 }
 
 std::string TrigByVariable::GetAdditionalLogInfo()

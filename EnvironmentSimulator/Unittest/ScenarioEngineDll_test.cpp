@@ -4438,6 +4438,7 @@ TEST(ParameterTest, GetTypedParameterValues)
     param.name              = "DummyParameter3";
     param.value             = &val;
     ASSERT_EQ(SE_SetParameter(param), 0);
+    val = nullptr;
     ASSERT_EQ(SE_GetParameter(&param), 0);
     EXPECT_EQ(stringValue, std::string(val));
 
@@ -4514,6 +4515,112 @@ TEST(VariableTest, GetTypedVariableValues)
 
     EXPECT_EQ(SE_GetVariableString("DummyParameter4", &strVar), 0);
     EXPECT_STREQ(strVar, "lane_change_var5");
+
+    SE_Close();
+}
+
+TEST(ParameterTest, GenericAdditionalParameterAndVariableTypes)
+{
+    pugi::xml_document doc;
+    ASSERT_TRUE(doc.load_file("../../../EnvironmentSimulator/Unittest/xosc/lane_change_trig_by_variable.xosc"));
+    pugi::xml_node root                   = doc.child("OpenSCENARIO");
+    const char*    parameter_declarations = R"(
+        <ParameterDeclaration name="generic_integer" parameterType="integer" value="-42"/>
+        <ParameterDeclaration name="generic_uint" parameterType="unsignedInt" value="4000000000"/>
+        <ParameterDeclaration name="generic_ushort" parameterType="unsignedShort" value="65535"/>
+        <ParameterDeclaration name="generic_datetime" parameterType="dateTime" value="2025-01-01T10:00:00Z"/>)";
+    const char*    variable_declarations  = R"(
+        <VariableDeclaration name="generic_integer" variableType="integer" value="-42"/>
+        <VariableDeclaration name="generic_uint" variableType="unsignedInt" value="4000000000"/>
+        <VariableDeclaration name="generic_ushort" variableType="unsignedShort" value="65535"/>
+        <VariableDeclaration name="generic_datetime" variableType="dateTime" value="2025-01-01T10:00:00Z"/>)";
+    ASSERT_TRUE(root.child("ParameterDeclarations").append_buffer(parameter_declarations, strlen(parameter_declarations)));
+    ASSERT_TRUE(root.child("VariableDeclarations").append_buffer(variable_declarations, strlen(variable_declarations)));
+
+    std::ostringstream xml;
+    doc.save(xml);
+    ASSERT_EQ(SE_InitWithString(xml.str().c_str(), 0, 0, 0, 0), 0);
+
+    int            int_value    = 0;
+    unsigned int   uint_value   = 0;
+    unsigned short ushort_value = 0;
+    const char*    date_time    = nullptr;
+    SE_Parameter   param{"generic_integer", &int_value};
+
+    ASSERT_EQ(SE_GetParameter(&param), 0);
+    EXPECT_EQ(int_value, -42);
+    int_value = 17;
+    ASSERT_EQ(SE_SetParameter(param), 0);
+    int_value = 0;
+    ASSERT_EQ(SE_GetParameter(&param), 0);
+    EXPECT_EQ(int_value, 17);
+
+    param = {"generic_uint", &uint_value};
+    ASSERT_EQ(SE_GetParameter(&param), 0);
+    EXPECT_EQ(uint_value, 4000000000u);
+    uint_value = 42;
+    ASSERT_EQ(SE_SetParameter(param), 0);
+    uint_value = 0;
+    ASSERT_EQ(SE_GetParameter(&param), 0);
+    EXPECT_EQ(uint_value, 42u);
+
+    param = {"generic_ushort", &ushort_value};
+    ASSERT_EQ(SE_GetParameter(&param), 0);
+    EXPECT_EQ(ushort_value, 65535u);
+    ushort_value = 123;
+    ASSERT_EQ(SE_SetParameter(param), 0);
+    ushort_value = 0;
+    ASSERT_EQ(SE_GetParameter(&param), 0);
+    EXPECT_EQ(ushort_value, 123u);
+
+    param = {"generic_datetime", &date_time};
+    ASSERT_EQ(SE_GetParameter(&param), 0);
+    ASSERT_STREQ(date_time, "2025-01-01T10:00:00Z");
+    date_time = "2026-02-03T11:12:13.456+01:00";
+    ASSERT_EQ(SE_SetParameter(param), 0);
+    date_time = nullptr;
+    ASSERT_EQ(SE_GetParameter(&param), 0);
+    ASSERT_STREQ(date_time, "2026-02-03T11:12:13.456+01:00");
+
+    SE_Variable var{"generic_integer", &int_value};
+    int_value = 0;
+    ASSERT_EQ(SE_GetVariable(&var), 0);
+    EXPECT_EQ(int_value, -42);
+    int_value = 17;
+    ASSERT_EQ(SE_SetVariable(var), 0);
+    int_value = 0;
+    ASSERT_EQ(SE_GetVariable(&var), 0);
+    EXPECT_EQ(int_value, 17);
+
+    var        = {"generic_uint", &uint_value};
+    uint_value = 0;
+    ASSERT_EQ(SE_GetVariable(&var), 0);
+    EXPECT_EQ(uint_value, 4000000000u);
+    uint_value = 42;
+    ASSERT_EQ(SE_SetVariable(var), 0);
+    uint_value = 0;
+    ASSERT_EQ(SE_GetVariable(&var), 0);
+    EXPECT_EQ(uint_value, 42u);
+
+    var          = {"generic_ushort", &ushort_value};
+    ushort_value = 0;
+    ASSERT_EQ(SE_GetVariable(&var), 0);
+    EXPECT_EQ(ushort_value, 65535u);
+    ushort_value = 123;
+    ASSERT_EQ(SE_SetVariable(var), 0);
+    ushort_value = 0;
+    ASSERT_EQ(SE_GetVariable(&var), 0);
+    EXPECT_EQ(ushort_value, 123u);
+
+    var       = {"generic_datetime", &date_time};
+    date_time = nullptr;
+    ASSERT_EQ(SE_GetVariable(&var), 0);
+    ASSERT_STREQ(date_time, "2025-01-01T10:00:00Z");
+    date_time = "2026-02-03T11:12:13.456+01:00";
+    ASSERT_EQ(SE_SetVariable(var), 0);
+    date_time = nullptr;
+    ASSERT_EQ(SE_GetVariable(&var), 0);
+    ASSERT_STREQ(date_time, "2026-02-03T11:12:13.456+01:00");
 
     SE_Close();
 }

@@ -126,6 +126,8 @@ namespace esmini_options
         OSI_TC_FILE,                     // 114
         OSI_TC_FILE_SUFFIX,              // 115
         OSI_FILES,                       // 116
+        VALUE_CONSTRAINT_MODE,           // 117
+        RESAMPLING_COUNT,                // 118
         CONFIGS_COUNT                    // this must be the last enum value
     };
 
@@ -198,6 +200,7 @@ namespace esmini_options
         {"record", RECORD},
         {"road_features", ROAD_FEATURES},
         {"return_nr_permutations", RETURN_NR_PERMUTATIONS},
+        {"resampling_count", RESAMPLING_COUNT},
         {"save_generated_model", SAVE_GENERATED_MODEL},
         {"save_generated_model_visible", SAVE_GENERATED_MODEL_VISIBLE},
         {"save_xosc", SAVE_XOSC},
@@ -211,6 +214,7 @@ namespace esmini_options
         {"traj_filter", TRAJ_FILTER},
         {"tunnel_transparency", TUNNEL_TRANSPARENCY},
         {"use_signs_in_external_model", USE_SIGNS_IN_EXTERNAL_MODEL},
+        {"value_constraint_mode", VALUE_CONSTRAINT_MODE},
         {"vehicle_dynamics", VEHICLE_DYNAMICS},
         {"version", VERSION},
         {"odr", ODR_STR},

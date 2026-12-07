@@ -76,9 +76,10 @@ using idx_t = uint32_t;
 #define LOGICAL_OR(X, Y)              ((X || Y) && !(X && Y))
 #define MAX_INTENSITY_LUM             (12E+3)
 
-const std::string CONFIG_FILE_OPTION_NAME = "config_file_path";
-const std::string DEFAULT_CONFIG_FILE     = "config.yml";
-constexpr double  TwoPi                   = 2.0 * M_PI;
+const std::string      CONFIG_FILE_OPTION_NAME  = "config_file_path";
+const std::string      DEFAULT_CONFIG_FILE      = "config.yml";
+constexpr double       TwoPi                    = 2.0 * M_PI;
+constexpr unsigned int DEFAULT_RESAMPLING_COUNT = 1000;
 
 // Time functions
 __int64 SE_getSystemTimeMilliseconds();           // get systemtime in ms
@@ -833,21 +834,28 @@ bool ArrayZeroToOne(double array[], size_t size);
 bool IsValidDateTimeFormat(const std::string& dateTimeString);
 
 /**
- * Extracts local clock seconds since midnight from a valid XML dateTime, ignoring the timezone.
+ * Extracts seconds since midnight from a valid XML dateTime in ISO8601, ignoring the timezone.
  */
 uint32_t GetSecondsSinceMidnight(const std::string& dateTimeString);
-
-/**
- * Returns whole Unix seconds for an XML dateTime, applying its timezone or assuming UTC if omitted.
- * Returns -1 for invalid input; use ParseDateTimeToUTC to distinguish this from a valid timestamp of -1.
- */
-int64_t GetEpochTimeFromString(const std::string& datetime);
 
 /**
  * Parse an XML dateTime into whole UTC Unix seconds, ignoring fractional seconds.
  * A missing timezone is treated as UTC. Returns false for invalid values.
  */
 bool ParseDateTimeToUTC(const std::string& datetime, int64_t& seconds);
+
+/**
+ * Compare two XML dateTimes in UTC, including fractional seconds.
+ * On success, comparison is negative, zero, or positive when lhs is before, equal to, or after rhs.
+ * Returns false if either value is invalid. A missing timezone is treated as UTC.
+ */
+bool CompareDateTimes(const std::string& lhs, const std::string& rhs, int& comparison);
+
+/**
+ * Format whole UTC Unix seconds as an XML dateTime.
+ * The fractional seconds and timezone suffix (Z or +hh:mm/-hh:mm) are copied from reference, if it has none the result has none either.
+ */
+std::string FormatDateTimeFromUTC(int64_t seconds, const std::string& reference);
 
 /**
  * Converts a time in seconds to a sun intensity factor.
@@ -1460,9 +1468,9 @@ public:
     }
 
     // Preserve independent, reproducible streams for each run of a parameter set.
-    void SetSeedForRun(unsigned int seed, unsigned int index)
+    void SetSeedForRun(unsigned int seed, unsigned int index, unsigned int attempt = 0)
     {
-        std::seed_seq seq{seed, uint32_t{0}, index};
+        std::seed_seq seq{seed, attempt, index};
         uint32_t      run_seed;
         seq.generate(&run_seed, &run_seed + 1);
         SetSeed(run_seed);
@@ -1506,7 +1514,11 @@ public:
         return std::discrete_distribution<size_t>{weights.begin(), weights.end()}(gen_);
     }
 
-    double GetNormal(double expected_value, double variance, const DistributionRange& range, bool& clamped)
+    double GetNormal(double                   expected_value,
+                     double                   variance,
+                     const DistributionRange& range,
+                     bool&                    clamped,
+                     unsigned int             max_resamples = DEFAULT_RESAMPLING_COUNT)
     {
         clamped = false;
         if (variance < SMALL_NUMBER)
@@ -1514,11 +1526,15 @@ public:
             return expected_value;
         }
         std::normal_distribution<double> distribution(expected_value, sqrt(variance));
-        return SampleTruncated([&]() { return distribution(gen_); }, range, clamped);
+        return SampleTruncated([&]() { return distribution(gen_); }, range, clamped, max_resamples);
     }
 
     // Mean and variance describe the log-normal itself, not the underlying normal.
-    double GetLogNormal(double expected_value, double variance, const DistributionRange& range, bool& clamped)
+    double GetLogNormal(double                   expected_value,
+                        double                   variance,
+                        const DistributionRange& range,
+                        bool&                    clamped,
+                        unsigned int             max_resamples = DEFAULT_RESAMPLING_COUNT)
     {
         clamped = false;
         if (variance < SMALL_NUMBER)
@@ -1528,13 +1544,13 @@ public:
         double                              sigma2 = log1p(variance / (expected_value * expected_value));
         double                              mu     = log(expected_value) - 0.5 * sigma2;
         std::lognormal_distribution<double> distribution(mu, sqrt(sigma2));
-        return SampleTruncated([&]() { return distribution(gen_); }, range, clamped);
+        return SampleTruncated([&]() { return distribution(gen_); }, range, clamped, max_resamples);
     }
 
-    int GetPoisson(double expected_value, const DistributionRange& range, bool& clamped)
+    int GetPoisson(double expected_value, const DistributionRange& range, bool& clamped, unsigned int max_resamples = DEFAULT_RESAMPLING_COUNT)
     {
         std::poisson_distribution<int> distribution(expected_value);
-        return static_cast<int>(SampleTruncated([&]() { return static_cast<double>(distribution(gen_)); }, range, clamped));
+        return static_cast<int>(SampleTruncated([&]() { return static_cast<double>(distribution(gen_)); }, range, clamped, max_resamples));
     }
 
     double GetHistogram(const std::vector<HistogramBin>& bins)
@@ -1557,13 +1573,13 @@ public:
 private:
     // Rejection sampling preserves the truncated shape; report the clamp fallback to the caller.
     template <typename Draw>
-    double SampleTruncated(Draw draw, const DistributionRange& range, bool& clamped)
+    double SampleTruncated(Draw draw, const DistributionRange& range, bool& clamped, unsigned int max_resamples)
     {
         clamped      = false;
         double value = draw();
-        for (int i = 0; range.is_set && (value < range.lower_limit || value > range.upper_limit); i++)
+        for (unsigned int i = 0; range.is_set && (value < range.lower_limit || value > range.upper_limit); i++)
         {
-            if (i >= 1000)
+            if (i >= max_resamples)
             {
                 clamped = true;
                 return CLAMP(value, range.lower_limit, range.upper_limit);

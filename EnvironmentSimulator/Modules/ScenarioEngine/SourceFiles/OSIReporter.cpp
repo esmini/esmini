@@ -4160,12 +4160,25 @@ void OSIReporter::UpdateEnvironmentSun(const OSCEnvironment &environment)
 
 void OSIReporter::UpdateEnvironmentTimeOfDay(const OSCEnvironment &environment)
 {
-    if (!environment.GetTimeOfDay().animation)
+    const auto time_of_day = environment.GetTimeOfDay();
+    if (!environment_time_of_day_cache_.has_value() || environment_time_of_day_cache_->datetime != time_of_day.datetime)
+    {
+        int64_t epoch_time = 0;
+        if (!ParseDateTimeToUTC(time_of_day.datetime, epoch_time))
+        {
+            epoch_time = -1;
+        }
+
+        environment_time_of_day_cache_ = EnvironmentTimeOfDayCache{time_of_day.datetime, epoch_time, GetSecondsSinceMidnight(time_of_day.datetime)};
+    }
+
+    const auto &cached_time_of_day = *environment_time_of_day_cache_;
+    if (!time_of_day.animation)
     {
         obj_osi_external.gt->mutable_environmental_conditions()->mutable_time_of_day()->set_seconds_since_midnight(
-            GetSecondsSinceMidnight(environment.GetTimeOfDay().datetime));
+            cached_time_of_day.seconds_since_midnight);
 
-        obj_osi_external.gt->mutable_environmental_conditions()->set_unix_timestamp(GetEpochTimeFromString(environment.GetTimeOfDay().datetime));
+        obj_osi_external.gt->mutable_environmental_conditions()->set_unix_timestamp(cached_time_of_day.epoch_time);
     }
     else
     {
@@ -4176,12 +4189,10 @@ void OSIReporter::UpdateEnvironmentTimeOfDay(const OSCEnvironment &environment)
         }
 
         obj_osi_external.gt->mutable_environmental_conditions()->mutable_time_of_day()->set_seconds_since_midnight(
-            GetSecondsSinceMidnight(environment.GetTimeOfDay().datetime) +
-            static_cast<uint32_t>(dyn_gt_timestamp - environment_timestamp_offset_.value_or(0)));
+            cached_time_of_day.seconds_since_midnight + static_cast<uint32_t>(dyn_gt_timestamp - environment_timestamp_offset_.value_or(0)));
 
         obj_osi_external.gt->mutable_environmental_conditions()->set_unix_timestamp(
-            GetEpochTimeFromString(environment.GetTimeOfDay().datetime) + dyn_gt_timestamp -
-            environment_timestamp_offset_.value_or(0));  // plus simulation time, nanosec is wrong
+            cached_time_of_day.epoch_time + dyn_gt_timestamp - environment_timestamp_offset_.value_or(0));  // plus simulation time, nanosec is wrong
     }
 }
 

@@ -1630,6 +1630,7 @@ int ScenarioPlayer::Init()
 #endif
     opt.AddOption("pline_interpolation", "Interpolate orientation (\"segment\", \"corner\", \"off\")", "mode");
     opt.AddOption("record", "Record position data into a file for later replay", "filename", DAT_FILENAME);
+    opt.AddOption("resampling_count", "Maximum retries for parameter constraints and bounded distributions (default 1000)", "count");
     opt.AddOption("road_features", "Show OpenDRIVE road features. Modes: on, off. Toggle key 'o'", "mode", "on");
     opt.AddOption("return_nr_permutations", "Return number of permutations without executing the scenario (-1 = error)");
     opt.AddOption("save_generated_model", "Save generated 3D model (n/a when a scenegraph is loaded)");
@@ -1653,6 +1654,7 @@ int ScenarioPlayer::Init()
     opt.AddOption("traj_filter", "Simple filter merging close points. Set 0.0 to disable", "radius", "0.1", true);
     opt.AddOption("tunnel_transparency", "Set level of transparency for generated tunnels [0:1]", "transparency", "0.0");
     opt.AddOption("use_signs_in_external_model", "When external scenegraph 3D model is loaded, skip creating signs from OpenDRIVE");
+    opt.AddOption("value_constraint_mode", "Behavior on parameter constraint violation (\"warn\", \"error\", \"snap\")", "mode", "error", true);
     opt.AddOption("vehicle_dynamics", "Visualize simple vehicle dynamics", "<pitch,roll,tension>[,damping]", "2,5,25", false, false);
     opt.AddOption("version", "Show version and quit");
     opt.AddOption("view_mode",
@@ -1675,6 +1677,12 @@ int ScenarioPlayer::Init()
     {
         PrintUsage();
         return -2;
+    }
+
+    unsigned int max_resamples = DEFAULT_RESAMPLING_COUNT;
+    if (opt.IsOptionArgumentSet("resampling_count"))
+    {
+        max_resamples = static_cast<unsigned int>(std::stoull(opt.GetOptionValue("resampling_count")));
     }
 
     config.LogLoadedConfigFiles();
@@ -1711,6 +1719,8 @@ int ScenarioPlayer::Init()
     }
     txtLogger.SetLoggerVerbosity();
     OSCParameterDistribution& dist = OSCParameterDistribution::Inst();
+    dist.SetMaxResamples(max_resamples);
+    bool pending_resample = dist.HasPendingResample();  // Make sure to capture before its cleared in dist.SetIndex()
 
     if (dist.GetNumPermutations() > 0)
     {
@@ -1814,6 +1824,11 @@ int ScenarioPlayer::Init()
         opt.SetOptionValue("logfile_path", logFilePathOptionValue);
     }
 
+    // We reset logfile if we need to resample from the distribution
+    if (pending_resample && !opt.IsOptionArgumentSet("log_append"))
+    {
+        txtLogger.StopFileLogging();
+    }
     txtLogger.SetLogFilePath(logFilePathOptionValue);
     txtLogger.LogTimeOnly();
     LOG_INFO("Player options: {}", strAllSetOptions);
@@ -1916,6 +1931,7 @@ int ScenarioPlayer::Init()
             dist.SetStochasticSeed(SE_Env::Inst().GetRand().GetSeed());
         }
         LOG_INFO("Using parameter distribution seed {}", dist.GetStochastic().random_seed);
+        LOG_INFO("Running simulation after {}/{} resamples", dist.GetResampleCount(), dist.GetMaxResamples());
     }
 
     if (opt.GetOptionSet("collision"))
@@ -1977,7 +1993,12 @@ int ScenarioPlayer::Init()
     // register list of injected actions to the scenario engine
     scenarioEngine->SetInjectedActionsPtr(player_server_->GetInjectedActionsPtr());
 
-    if (scenarioEngine->GetInitStatus() != 0)
+    const int status = scenarioEngine->GetInitStatus();
+    if (status == CONSTRAINT_VIOLATION)
+    {
+        return status;
+    }
+    else if (status != 0)
     {
         return -1;
     }

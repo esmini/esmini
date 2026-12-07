@@ -2,7 +2,7 @@
 <OpenSCENARIO>
   <FileHeader revMajor="1" revMinor="4" date="2026-11-09T12:00:00" description="Stochastic Parameter values for scenario" author="esmini-team" />
   <ParameterValueDistribution>
-    <ScenarioFile filepath="cut-in.xosc" />
+    <ScenarioFile filepath="cut-in_environment.xosc" />
     <Stochastic numberOfTestRuns="5" randomSeed="2">
       <StochasticDistribution parameterName="HostVehicle">
         <ProbabilityDistributionSet>
@@ -10,6 +10,12 @@
           <Element value="car_blue" weight="3"/>
           <Element value="car_yellow" weight="5"/>
           <Element value="car_white" weight="10"/>
+        </ProbabilityDistributionSet>
+      </StochasticDistribution>
+      <StochasticDistribution parameterName="MorningTime">
+        <ProbabilityDistributionSet>
+          <Element value="2025-06-13T05:00:00.000+00:00" weight="1"/>
+          <Element value="2025-06-13T06:00:00.000+00:00" weight="2"/>
         </ProbabilityDistributionSet>
       </StochasticDistribution>
       <StochasticDistribution parameterName="TargetSpeedFactor">

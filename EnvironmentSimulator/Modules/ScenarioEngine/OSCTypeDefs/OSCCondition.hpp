@@ -29,6 +29,8 @@ namespace scenarioengine
     class StoryBoard;
     class StoryBoardElement;
 
+    bool EvaluateParameterRule(const OSCParameterDeclarations::ParameterStruct& parameter, const std::string& value, Rule rule);
+
     class ConditionDelay
     {
     public:

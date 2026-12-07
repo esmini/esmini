@@ -936,6 +936,48 @@ bash: +
 `echo $?` +
 `6`
 
+=== Parameter value constraints
+
+OpenSCENARIO https://publications.pages.asam.net/standards/ASAM_OpenSCENARIO/ASAM_OpenSCENARIO_XML/v1.4.0/generated/content/ValueConstraint.html[Value constraints] can restrict parameter values. Constraints within a `ConstraintGroup` must all be fulfilled (AND); if there are multiple groups, at least one must be fulfilled (OR).
+
+Example 1:
+
+[source,xml]
+----
+<ParameterDeclaration name="EgoStartS" parameterType="double" value="50">
+    <ConstraintGroup>
+        <ValueConstraint rule="greaterOrEqual" value="47"/>
+        <ValueConstraint rule="lessThan" value="52"/>
+    </ConstraintGroup>
+    <ConstraintGroup>
+        <ValueConstraint rule="greaterThan" value="70"/>
+    </ConstraintGroup>
+</ParameterDeclaration>
+----
+
+-- the EgoStartS value must be either `>= 47` AND `< 52`, OR `> 70`. In other words it must fall within the range `[47, 52)` or `(70, ∞)`.
+
+esmini checks parameter constraints when loading declarations, after startup overrides and catalog assignments have been applied. String and boolean parameters support `equalTo` and `notEqualTo`; numeric and `dateTime` parameters also support ordering rules.
+
+Use `--value_constraint_mode <mode>` to control what happens when a constraint is violated:
+
+* `error` (default): reject the run
+* `warn`: log a warning and continue with the original value (same behavior as prior to v3.13.0)
+* `snap`: replace the value with a valid alternative and log the change. If snapping fails, reject the run as in `error` mode
+
+[Note]
+====
+*Note*: For numeric values, `snap` chooses the closest valid value, preferring the lower value on a tie. For exclusive bounds (`lessThan`, `greaterThan`), it uses a step of 0.001 for doubles and 1 for integers and dateTimes (seconds). For example, `EgoStartS` above would snap from 52 to 51.999.
+
+For strings and booleans, an `equalTo` constraint identifies a value to snap to; if several valid alternatives are identified, one is chosen randomly. A boolean `notEqualTo` constraint identifies the opposite value, but a string constrained only by `notEqualTo` has no specific alternative to snap to.
+====
+
+If using mode `error` (or `snap`, and no alternative can be found) and running a stochastic parameter distribution, a rejected run is re-sampled with a new set of distributed parameter values. After 1000 retries by default, the permutation is skipped. Use `--resampling_count <count>` to change the limit. Deterministic permutations are not re-sampled, and a specific permutation selected with `--param_permutation` fails instead of being re-sampled.
+
+The stochastic distribution uses its `randomSeed` element if specified; otherwise it uses the global seed (`--seed`, or a generated seed). Each permutation and retry gets a reproducible stream derived from the distribution seed, permutation index and retry number. String and boolean snapping uses the `--seed` as well for repeatable snapping.
+
+For `unsignedInt` and `unsignedShort`, values are converted to unsigned types before constraint evaluation. Out-of-range values wrap around, so for example `-1` becomes the maximum unsigned value rather than zero. Unsigned variable add and multiply actions also wrap; fractional results are truncated. Take this into account when defining constraints and parameter distributions.
+
 === Trajectories
 
 Using OpenSCENARIO https://www.asam.net/static_downloads/ASAM_OpenSCENARIO_V1.2.0_Model_Documentation/modelDocumentation/content/FollowTrajectoryAction.html[FollowTrajectoryAction] you can define various types of trajectories for entities to follow.

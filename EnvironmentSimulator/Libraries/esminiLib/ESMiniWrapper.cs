@@ -365,7 +365,7 @@ namespace ESMini
     {
         /// <summary>Name of the parameter as defined in the OpenSCENARIO file</summary>
         public IntPtr name;
-        /// <summary>Pointer to value which can be an integer, double, bool or string (const char*) as defined in the OpenSCENARIO file</summary>
+        /// <summary>Pointer to int, double, bool, unsigned int, unsigned short or string (const char*) as defined int the OpenSCENARIO file</summary>
         public IntPtr value;
     }
 
@@ -374,7 +374,7 @@ namespace ESMini
     {
         /// <summary>Name of the variable as defined in the OpenSCENARIO file</summary>
         public IntPtr name;
-        /// <summary>Pointer to value which can be an integer, double, bool or string (const char*) as defined in the OpenSCENARIO file</summary>
+        /// <summary>Pointer to int, double, bool, unsigned int, unsigned short or string (const char*) as defined int the OpenSCENARIO file</summary>
         public IntPtr value;
     }
 
@@ -998,13 +998,13 @@ namespace ESMini
         /// <summary>
         /// Set value of named parameter
         /// </summary>
-        /// <param name="parameter">Name and pointer to value; for strings and dateTimes, value points to a C string pointer.</param>
+        /// <param name="parameter">Struct object including name of parameter and pointer to value, see SE_Parameter declaration</param>
         /// <returns>0 if successful, -1 if not</returns>
         [DllImport(NativeLibrary, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
         public static extern int SE_SetParameter(SE_Parameter parameter);
 
         /// <summary>
-        /// Get value of parameter. The caller supplies storage in value; strings and dateTimes return a borrowed C string pointer.
+        /// Get value of parameter. name field is already filled in by caller, value will be filled in.
         /// </summary>
         /// <param name="parameter">Pointer to parameter struct object, see SE_Parameter declaration.</param>
         /// <returns>0 if successful, -1 if not</returns>
@@ -1044,6 +1044,22 @@ namespace ESMini
         public static extern int SE_GetParameterBool(string parameterName, out bool value);
 
         /// <summary>
+        /// Get typed value of named parameter
+        /// @parameterName Name of the parameter
+        /// </summary>
+        /// <returns>0 if successful, -1 if not (e.g. wrong type)</returns>
+        [DllImport(NativeLibrary, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+        public static extern int SE_GetParameterUInt(string parameterName, out uint value);
+
+        /// <summary>
+        /// Get typed value of named parameter
+        /// @parameterName Name of the parameter
+        /// </summary>
+        /// <returns>0 if successful, -1 if not (e.g. wrong type)</returns>
+        [DllImport(NativeLibrary, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+        public static extern int SE_GetParameterUShort(string parameterName, out ushort value);
+
+        /// <summary>
         /// Set typed value of named parameter
         /// @parameterName Name of the parameter
         /// @value Value
@@ -1078,6 +1094,24 @@ namespace ESMini
         /// <returns>0 if successful, -1 if not</returns>
         [DllImport(NativeLibrary, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
         public static extern int SE_SetParameterBool(string parameterName, [MarshalAs(UnmanagedType.I1)] bool value);
+
+        /// <summary>
+        /// Set typed value of named parameter
+        /// @parameterName Name of the parameter
+        /// @value Value
+        /// </summary>
+        /// <returns>0 if successful, -1 if not</returns>
+        [DllImport(NativeLibrary, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+        public static extern int SE_SetParameterUInt(string parameterName, uint value);
+
+        /// <summary>
+        /// Set typed value of named parameter
+        /// @parameterName Name of the parameter
+        /// @value Value
+        /// </summary>
+        /// <returns>0 if successful, -1 if not</returns>
+        [DllImport(NativeLibrary, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+        public static extern int SE_SetParameterUShort(string parameterName, ushort value);
 
         [DllImport(NativeLibrary, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
         public static extern int SE_SetVariable(SE_Variable variable);
@@ -1123,6 +1157,22 @@ namespace ESMini
         public static extern int SE_GetVariableBool(string variableName, out bool value);
 
         /// <summary>
+        /// Get typed value of named variable
+        /// @variableName Name of the variable
+        /// </summary>
+        /// <returns>0 if successful, -1 if not (e.g. wrong type)</returns>
+        [DllImport(NativeLibrary, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+        public static extern int SE_GetVariableUInt(string variableName, out uint value);
+
+        /// <summary>
+        /// Get typed value of named variable
+        /// @variableName Name of the variable
+        /// </summary>
+        /// <returns>0 if successful, -1 if not (e.g. wrong type)</returns>
+        [DllImport(NativeLibrary, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+        public static extern int SE_GetVariableUShort(string variableName, out ushort value);
+
+        /// <summary>
         /// Set typed value of named variable
         /// @variableName Name of the variable
         /// @value Value
@@ -1157,6 +1207,24 @@ namespace ESMini
         /// <returns>0 if successful, -1 if not</returns>
         [DllImport(NativeLibrary, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
         public static extern int SE_SetVariableBool(string variableName, [MarshalAs(UnmanagedType.I1)] bool value);
+
+        /// <summary>
+        /// Set typed value of named variable
+        /// @variableName Name of the variable
+        /// @value Value
+        /// </summary>
+        /// <returns>0 if successful, -1 if not</returns>
+        [DllImport(NativeLibrary, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+        public static extern int SE_SetVariableUInt(string variableName, uint value);
+
+        /// <summary>
+        /// Set typed value of named variable
+        /// @variableName Name of the variable
+        /// @value Value
+        /// </summary>
+        /// <returns>0 if successful, -1 if not</returns>
+        [DllImport(NativeLibrary, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+        public static extern int SE_SetVariableUShort(string variableName, ushort value);
 
         [DllImport(NativeLibrary, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
         public static extern IntPtr SE_GetODRManager();

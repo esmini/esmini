@@ -20,7 +20,6 @@
 #include <algorithm>
 #include <numeric>
 #include <sstream>
-#include <cstdint>
 #include <limits>
 #include "VehiclePool.hpp"
 #include "ControllerACC.hpp"
@@ -143,21 +142,31 @@ static void ModifyUnsignedVariable(Parameters& variables, OSCParameterDeclaratio
     const bool   is_short = parameter.type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_UNSIGNED_SHORT;
     const double current =
         is_short ? static_cast<double>(std::get<unsigned short>(parameter.value)) : static_cast<double>(std::get<unsigned int>(parameter.value));
-    const double maximum =
-        is_short ? static_cast<double>(std::numeric_limits<uint16_t>::max()) : static_cast<double>(std::numeric_limits<uint32_t>::max());
-    const double result = multiply ? std::trunc(current * operand) : current + std::trunc(operand);
-    if (!std::isfinite(result) || result < 0.0 || result > maximum)
+    const double modulus = std::ldexp(1.0, is_short ? std::numeric_limits<unsigned short>::digits : std::numeric_limits<unsigned int>::digits);
+    if (!std::isfinite(operand))
     {
-        LOG_ERROR("Unsigned variable {} modification out of range", parameter.name);
+        LOG_ERROR("Unsigned variable {} modification is not finite", parameter.name);
         return;
+    }
+
+    const double result = multiply ? std::trunc(current * operand) : current + std::fmod(std::trunc(operand), modulus);
+    if (!std::isfinite(result))
+    {
+        LOG_ERROR("Unsigned variable {} modification is not finite", parameter.name);
+        return;
+    }
+    double wrapped = std::fmod(result, modulus);
+    if (wrapped < 0.0)
+    {
+        wrapped += modulus;
     }
     if (is_short)
     {
-        variables.setParameterValue(parameter.name, static_cast<unsigned short>(result));
+        variables.setParameterValue(parameter.name, static_cast<unsigned short>(wrapped));
     }
     else
     {
-        variables.setParameterValue(parameter.name, static_cast<unsigned int>(result));
+        variables.setParameterValue(parameter.name, static_cast<unsigned int>(wrapped));
     }
 }
 
@@ -188,7 +197,7 @@ void VariableAddAction::Start(double simTime)
     else if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_UNSIGNED_INT ||
              ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_UNSIGNED_SHORT)
     {
-        ModifyUnsignedVariable(*variables_, *ps, value_, false);
+        ModifyUnsignedVariable(*variables_, *ps, value_, false);  // Safe wrapping of unsigned variables
     }
 
     OSCAction::Start(simTime);
@@ -221,7 +230,7 @@ void VariableMultiplyByAction::Start(double simTime)
     else if (ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_UNSIGNED_INT ||
              ps->type == OSCParameterDeclarations::ParameterType::PARAM_TYPE_UNSIGNED_SHORT)
     {
-        ModifyUnsignedVariable(*variables_, *ps, value_, true);
+        ModifyUnsignedVariable(*variables_, *ps, value_, true);  // Safe wrapping of unsigned variables
     }
 
     OSCAction::Start(simTime);

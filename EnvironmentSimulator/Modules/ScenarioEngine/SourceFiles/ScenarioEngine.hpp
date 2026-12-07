@@ -27,6 +27,8 @@
 
 namespace scenarioengine
 {
+    constexpr int CONSTRAINT_VIOLATION = -4;  // Constraint violation return code
+
     typedef void (*ParamDeclCallbackFunc)(void *);
 
     struct CallBack

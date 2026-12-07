@@ -110,6 +110,10 @@ namespace scenarioengine
         {
             parameters.parseGlobalParameterDeclarations(osc_root_.child("ParameterDeclarations"));
         }
+        void validateGlobalParameterConstraints()
+        {
+            parameters.validateValueConstraints(osc_root_.child("ParameterDeclarations"));
+        }
         void parseGlobalVariableDeclarations()
         {
             variables.parseGlobalParameterDeclarations(osc_root_.child("VariableDeclarations"));
@@ -216,6 +220,13 @@ namespace scenarioengine
         int             ParseTransitionDynamics(pugi::xml_node node, OSCPrivateAction::TransitionDynamics& td);
         ConditionGroup* ParseConditionGroup(pugi::xml_node node);
         Object*         ResolveObjectReference(std::string name);
+    };
+
+    // For propagating of parameter violations when reading scenarios
+    class ConstraintViolation : public std::runtime_error
+    {
+    public:
+        using std::runtime_error::runtime_error;
     };
 
 }  // namespace scenarioengine

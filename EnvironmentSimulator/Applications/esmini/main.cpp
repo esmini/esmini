@@ -51,8 +51,19 @@ static int execute_scenario(int argc, char* argv[])
 
     try
     {
-        player = std::make_unique<ScenarioPlayer>(argc, argv);
-        if (player->Init() != 0)
+        player                           = std::make_unique<ScenarioPlayer>(argc, argv);
+        const int                 status = player->Init();
+        OSCParameterDistribution& dist   = OSCParameterDistribution::Inst();
+        if (status == CONSTRAINT_VIOLATION && dist.GetNumPermutations() > 0 && !opt.IsOptionArgumentSet("param_permutation"))
+        {
+            if (quit)
+            {
+                return -1;
+            }
+            dist.Resample();
+            return 0;
+        }
+        if (status != 0)
         {
             return -1;
         }
@@ -131,7 +142,8 @@ int main(int argc, char* argv[])
     {
         retval = execute_scenario(argc, argv);
 
-    } while (retval == 0 && dist.GetIndex() >= 0 && dist.GetIndex() < static_cast<int>(dist.GetNumPermutations() - 1) && !quit);
+    } while (retval == 0 && dist.GetIndex() >= 0 &&
+             (dist.HasPendingResample() || dist.GetIndex() < static_cast<int>(dist.GetNumPermutations() - 1)) && !quit);
 
     return retval;
 }

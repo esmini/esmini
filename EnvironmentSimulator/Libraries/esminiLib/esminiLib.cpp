@@ -921,6 +921,16 @@ extern "C"
         return ScenarioReader::parameters.getParameterValue(parameterName, *value);
     }
 
+    SE_DLL_API int SE_GetParameterUInt(const char *parameterName, unsigned int *value)
+    {
+        return ScenarioReader::parameters.getParameterValue(parameterName, *value);
+    }
+
+    SE_DLL_API int SE_GetParameterUShort(const char *parameterName, unsigned short *value)
+    {
+        return ScenarioReader::parameters.getParameterValue(parameterName, *value);
+    }
+
     SE_DLL_API int SE_SetParameterInt(const char *parameterName, int value)
     {
         return ScenarioReader::parameters.setParameterValue(parameterName, value);
@@ -937,6 +947,16 @@ extern "C"
     }
 
     SE_DLL_API int SE_SetParameterBool(const char *parameterName, bool value)
+    {
+        return ScenarioReader::parameters.setParameterValue(parameterName, value);
+    }
+
+    SE_DLL_API int SE_SetParameterUInt(const char *parameterName, unsigned int value)
+    {
+        return ScenarioReader::parameters.setParameterValue(parameterName, value);
+    }
+
+    SE_DLL_API int SE_SetParameterUShort(const char *parameterName, unsigned short value)
     {
         return ScenarioReader::parameters.setParameterValue(parameterName, value);
     }
@@ -971,6 +991,15 @@ extern "C"
         return ScenarioReader::variables.getParameterValue(variableName, *value);
     }
 
+    SE_DLL_API int SE_GetVariableUInt(const char *variableName, unsigned int *value)
+    {
+        return ScenarioReader::variables.getParameterValue(variableName, *value);
+    }
+    SE_DLL_API int SE_GetVariableUShort(const char *variableName, unsigned short *value)
+    {
+        return ScenarioReader::variables.getParameterValue(variableName, *value);
+    }
+
     SE_DLL_API int SE_SetVariableInt(const char *variableName, int value)
     {
         return ScenarioReader::variables.setParameterValue(variableName, value);
@@ -987,6 +1016,16 @@ extern "C"
     }
 
     SE_DLL_API int SE_SetVariableBool(const char *variableName, bool value)
+    {
+        return ScenarioReader::variables.setParameterValue(variableName, value);
+    }
+
+    SE_DLL_API int SE_SetVariableUInt(const char *variableName, unsigned int value)
+    {
+        return ScenarioReader::variables.setParameterValue(variableName, value);
+    }
+
+    SE_DLL_API int SE_SetVariableUShort(const char *variableName, unsigned short value)
     {
         return ScenarioReader::variables.setParameterValue(variableName, value);
     }

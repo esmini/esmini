@@ -4612,40 +4612,6 @@ static OSCCondition::ConditionEdge ParseConditionEdge(std::string edge)
     return OSCCondition::ConditionEdge::UNDEFINED;
 }
 
-static Rule ParseRule(std::string rule)
-{
-    if (rule == "greaterThan")
-    {
-        return Rule::GREATER_THAN;
-    }
-    else if (rule == "greaterOrEqual")
-    {
-        return Rule::GREATER_OR_EQUAL;
-    }
-    else if (rule == "lessThan")
-    {
-        return Rule::LESS_THAN;
-    }
-    else if (rule == "lessOrEqual")
-    {
-        return Rule::LESS_OR_EQUAL;
-    }
-    else if (rule == "equalTo")
-    {
-        return Rule::EQUAL_TO;
-    }
-    else if (rule == "notEqualTo")
-    {
-        return Rule::NOT_EQUAL_TO;
-    }
-    else
-    {
-        LOG_ERROR("Invalid or missing rule {}", rule);
-    }
-
-    return Rule::UNDEFINED_RULE;
-}
-
 static Direction ParseDirection(std::string direction)
 {
     if (direction == "longitudinal")

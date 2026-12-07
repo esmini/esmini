@@ -942,12 +942,6 @@ uint32_t GetSecondsSinceMidnight(const std::string& dateTimeString)
     return static_cast<uint32_t>((timeStruct.tm_hour * 3600 + timeStruct.tm_min * 60 + timeStruct.tm_sec) % 86400);
 }
 
-int64_t GetEpochTimeFromString(const std::string& datetime)
-{
-    int64_t seconds = 0;
-    return ParseDateTimeToUTC(datetime, seconds) ? seconds : -1;
-}
-
 bool ParseDateTimeToUTC(const std::string& datetime, int64_t& seconds)
 {
     static const std::regex pattern(
@@ -1015,6 +1009,80 @@ bool ParseDateTimeToUTC(const std::string& datetime, int64_t& seconds)
     const int64_t day_of_era     = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
     seconds                      = (era * 146097 + day_of_era - 719468) * 86400 + hour * 3600 + minute * 60 + second - timezone_seconds;
     return true;
+}
+
+static std::string DateTimeFraction(const std::string& value)
+{
+    const size_t dot = value.find('.');
+    if (dot == std::string::npos)
+    {
+        return "";
+    }
+    const size_t end      = value.find_first_not_of("0123456789", dot + 1);
+    std::string  fraction = value.substr(dot + 1, end - dot - 1);
+    const size_t last     = fraction.find_last_not_of('0');
+    return last == std::string::npos ? "" : fraction.substr(0, last + 1);
+}
+
+bool CompareDateTimes(const std::string& lhs, const std::string& rhs, int& comparison)
+{
+    int64_t lhs_seconds = 0;
+    int64_t rhs_seconds = 0;
+    if (!ParseDateTimeToUTC(lhs, lhs_seconds) || !ParseDateTimeToUTC(rhs, rhs_seconds))
+    {
+        return false;
+    }
+    comparison = lhs_seconds < rhs_seconds ? -1 : lhs_seconds > rhs_seconds ? 1 : 0;
+    if (comparison == 0)
+    {
+        comparison = DateTimeFraction(lhs).compare(DateTimeFraction(rhs));
+    }
+    return true;
+}
+
+std::string FormatDateTimeFromUTC(int64_t seconds, const std::string& reference)
+{
+    static const std::regex timezone_pattern(R"((Z|[+-][0-9]{2}:[0-9]{2})\s*$)");
+    std::smatch             match;
+    const std::string       timezone = std::regex_search(reference, match, timezone_pattern) ? match[1].str() : "";
+
+    // Keep the fractional seconds of the reference, they have no effect on the value but the user probably expects them
+    static const std::regex fraction_pattern(R"(T[0-9:]{8}(\.[0-9]+))");
+    const std::string       fraction = std::regex_search(reference, match, fraction_pattern) ? match[1].str() : "";
+
+    int offset_seconds = 0;
+    if (timezone.size() == 6)
+    {
+        offset_seconds = (std::stoi(timezone.substr(1, 2)) * 60 + std::stoi(timezone.substr(4, 2))) * 60;
+        offset_seconds = timezone[0] == '-' ? -offset_seconds : offset_seconds;
+    }
+
+    // Convert days since epoch to civil date, inverse of the calculation in ParseDateTimeToUTC
+    const int64_t local = seconds + offset_seconds;
+    const int64_t days  = (local >= 0 ? local : local - 86399) / 86400;
+    const int64_t secs  = local - days * 86400;
+
+    const int64_t z           = days + 719468;
+    const int64_t era         = (z >= 0 ? z : z - 146096) / 146097;
+    const int64_t day_of_era  = z - era * 146097;
+    const int64_t year_of_era = (day_of_era - day_of_era / 1460 + day_of_era / 36524 - day_of_era / 146096) / 365;
+    const int64_t day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    const int64_t month_shift = (5 * day_of_year + 2) / 153;
+    const int     day         = static_cast<int>(day_of_year - (153 * month_shift + 2) / 5 + 1);
+    const int     month       = static_cast<int>(month_shift < 10 ? month_shift + 3 : month_shift - 9);
+    const int64_t year        = year_of_era + era * 400 + (month <= 2 ? 1 : 0);
+
+    // Years before 1 are written with a minus sign, year 0 being -0001 as in ParseDateTimeToUTC
+    return fmt::format("{}{:04}-{:02}-{:02}T{:02}:{:02}:{:02}{}{}",
+                       year >= 1 ? "" : "-",
+                       year >= 1 ? year : 1 - year,
+                       month,
+                       day,
+                       secs / 3600,
+                       (secs / 60) % 60,
+                       secs % 60,
+                       fraction,
+                       timezone);
 }
 
 double GetSecondsToFactor(int seconds)

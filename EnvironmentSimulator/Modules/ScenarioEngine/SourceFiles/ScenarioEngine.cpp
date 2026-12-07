@@ -38,7 +38,15 @@ namespace scenarioengine
 
 ScenarioEngine::ScenarioEngine(std::string oscFilename, bool disable_controllers)
 {
-    init_status_ = InitScenario(oscFilename, disable_controllers);
+    try
+    {
+        init_status_ = InitScenario(oscFilename, disable_controllers);
+    }
+    catch (const ConstraintViolation& e)
+    {
+        LOG_ERROR("{}", e.what());
+        init_status_ = CONSTRAINT_VIOLATION;
+    }
     txtLogger.SetLoggerTime(GetSimulationTimePtr());
 }
 
@@ -486,6 +494,8 @@ int ScenarioEngine::parseScenario()
         EraseCleanVariables();
         ParseGlobalDeclarations();
     }
+
+    scenarioReader->validateGlobalParameterConstraints();
 
     scenarioReader->variables.Print("variables");  // All variables parsed at this point (not the case with parameters)
 

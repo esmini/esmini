@@ -8,6 +8,7 @@ import sys
 import matplotlib.pyplot as plt
 
 
+CONSTRAINT_VIOLATION = re.compile(r"\bValue constraint violated\b", re.IGNORECASE)
 PERMUTATION = re.compile(r"\bParameter permutation \d+/\d+\b", re.IGNORECASE)
 PARAMETERS = re.compile(r"\b\d+ parameters\b", re.IGNORECASE)
 PARAMETER = re.compile(
@@ -20,9 +21,15 @@ def read_values(filename, parameter):
     in_parameters = False
     in_permutation = False
     found_in_permutation = False
+    violated = False
     with filename.open(encoding="utf-8") as logfile:
         for line_number, line in enumerate(logfile, 1):
+            if CONSTRAINT_VIOLATION.search(line):
+                violated = True
+                continue
             if PERMUTATION.search(line):
+                values = []
+                violated = False
                 in_parameters = True
                 in_permutation = True
                 found_in_permutation = False
@@ -41,19 +48,21 @@ def read_values(filename, parameter):
                 continue
             if in_permutation:
                 found_in_permutation = True
-            try:
-                value = float(match.group(2))
-            except ValueError:
-                values.append(match.group(2))
-                continue
-            if not math.isfinite(value):
-                raise ValueError(
-                    "{}:{}: {} has a non-finite value".format(
-                        filename, line_number, parameter
-                    )
+            values.append((match.group(2), line_number))
+    if violated:
+        return None
+    for value, line_number in values:
+        try:
+            numeric_value = float(value)
+        except ValueError:
+            continue
+        if not math.isfinite(numeric_value):
+            raise ValueError(
+                "{}:{}: {} has a non-finite value".format(
+                    filename, line_number, parameter
                 )
-            values.append(match.group(2))
-    return values
+            )
+    return [value for value, _ in values]
 
 
 def main():
@@ -91,8 +100,12 @@ def main():
         if not files:
             parser.error("no matching .txt files in {}".format(args.dir))
         values = []
+        file_count = 0
         for filename in files:
             file_values = read_values(filename, args.param)
+            if file_values is None:
+                continue
+            file_count += 1
             if not file_values:
                 print(
                     "Warning: {} not found in parameter blocks in {}".format(
@@ -106,7 +119,7 @@ def main():
     if not values:
         parser.error("no values found for {}".format(args.param))
 
-    print("Plotting {} values from {} files".format(len(values), len(files)))
+    print("Plotting {} values from {} files".format(len(values), file_count))
     try:
         numeric_values = [float(value) for value in values]
     except ValueError:

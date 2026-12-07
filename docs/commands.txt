@@ -140,6 +140,8 @@ Options:
       Interpolate orientation ("segment", "corner", "off")
   --record [filename]  (default if value omitted: sim.dat)
       Record position data into a file for later replay
+  --resampling_count <count>
+      Maximum retries for parameter constraints and bounded distributions (default 1000)
   --road_features [mode]  (default if value omitted: on)
       Show OpenDRIVE road features. Modes: on, off. Toggle key 'o'
   --return_nr_permutations
@@ -170,6 +172,8 @@ Options:
       Set level of transparency for generated tunnels [0:1]
   --use_signs_in_external_model
       When external scenegraph 3D model is loaded, skip creating signs from OpenDRIVE
+  --value_constraint_mode [mode]  (default if option or value omitted: error)
+      Behavior on parameter constraint violation ("warn", "error", "snap")
   --vehicle_dynamics [<pitch,roll,tension>[,damping]]...  (default if value omitted: 2,5,25)
       Visualize simple vehicle dynamics
   --version

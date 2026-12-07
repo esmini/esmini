@@ -12,6 +12,8 @@
 
 #pragma once
 
+#include <string>
+
 namespace scenarioengine
 {
 
@@ -25,6 +27,12 @@ namespace scenarioengine
         NOT_EQUAL_TO,
         UNDEFINED_RULE
     } Rule;
+
+    Rule ParseRule(std::string rule);
+    bool EvaluateRule(double a, double b, Rule rule);
+    bool EvaluateRule(int a, int b, Rule rule);
+    bool EvaluateRule(std::string a, std::string b, Rule rule);
+    bool EvaluateRule(bool a, bool b, Rule rule);
 
     typedef enum
     {

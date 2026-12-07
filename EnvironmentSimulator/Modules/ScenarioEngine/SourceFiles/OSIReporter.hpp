@@ -341,6 +341,13 @@ public:
     int SetOSITimeStampExplicit(unsigned long long nanoseconds);
 
 private:
+    struct EnvironmentTimeOfDayCache
+    {
+        std::string datetime;
+        int64_t     epoch_time;
+        uint32_t    seconds_since_midnight;
+    };
+
     OSITraceWriter& GetTraceWriter(OSITraceMessage message)
     {
         return trace_writers_.at(static_cast<size_t>(message));
@@ -360,14 +367,15 @@ private:
     int                                                                     osi_freq_           = 0;
     std::string                                                             stationary_model_reference;
     void                                                                    CreateMovingObjectFromSensorData(const osi3::SensorData& sd, int obj_nr);
-    void                                CreateLaneBoundaryFromSensordata(const osi3::SensorData& sd, int lane_boundary_nr);
-    bool                                osi_updated_        = false;
-    bool                                osi_initialized_    = false;
-    bool                                report_ghost_       = true;
-    OSIStaticReportMode                 static_update_mode_ = OSIStaticReportMode::DEFAULT;
-    std::vector<std::pair<int, double>> osi_crop_           = {};       // id, radius
-    std::optional<int64_t>              environment_timestamp_offset_;  // Offset to apply to environment timestamp, in seconds
-    std::optional<double>               surface_water_film_;            // water film height currently applied to the OSI lanes, in mm
-    std::vector<uint8_t>                has_lightstate_action_ = {};
-    osi3::InterfaceVersion              current_osi_version_;
+    void                                     CreateLaneBoundaryFromSensordata(const osi3::SensorData& sd, int lane_boundary_nr);
+    bool                                     osi_updated_        = false;
+    bool                                     osi_initialized_    = false;
+    bool                                     report_ghost_       = true;
+    OSIStaticReportMode                      static_update_mode_ = OSIStaticReportMode::DEFAULT;
+    std::vector<std::pair<int, double>>      osi_crop_           = {};  // id, radius
+    std::optional<EnvironmentTimeOfDayCache> environment_time_of_day_cache_;
+    std::optional<int64_t>                   environment_timestamp_offset_;  // Offset to apply to environment timestamp, in seconds
+    std::optional<double>                    surface_water_film_;            // water film height currently applied to the OSI lanes, in mm
+    std::vector<uint8_t>                     has_lightstate_action_ = {};
+    osi3::InterfaceVersion                   current_osi_version_;
 };

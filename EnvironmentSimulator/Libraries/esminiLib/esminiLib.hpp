@@ -160,13 +160,14 @@ typedef struct
 typedef struct
 {
     const char *name;   // Name of the parameter as defined in the OpenSCENARIO file
-    void       *value;  // Pointer to int, double, const char*, bool, unsigned int, or unsigned short
+    void       *value;  // Pointer to int, double, bool, unsigned int, unsigned short or string (const char*) as defined int the OpenSCENARIO file
 } SE_Parameter;
 
 typedef struct
 {
     const char *name;   // Name of the variable as defined in the OpenSCENARIO file
-    void       *value;  // Pointer to int, double, const char*, bool, unsigned int, or unsigned short
+    void       *value;  // Pointer to int, double, bool, unsigned int, unsigned short or string (const char*) as defined int the OpenSCENARIO file
+
 } SE_Variable;
 
 typedef struct
@@ -772,9 +773,7 @@ extern "C"
     SE_DLL_API int SE_SetParameter(SE_Parameter parameter);
 
     /**
-            Get value of parameter. The caller must provide writable storage of the declared type in value.
-            For string and dateTime values, value points to a const char*; the returned string is owned by esmini
-            and may be invalidated when parameters change or the scenario is closed.
+            Get value of parameter. name field is already filled in by caller, value will be filled in.
             @param parameter Pointer to parameter struct object, see SE_Parameter declaration.
             @return 0 if successful, -1 if not
     */
@@ -795,57 +794,85 @@ extern "C"
     SE_DLL_API int SE_GetParameterDouble(const char *parameterName, double *value);
 
     /**
-    Get typed value of named parameter
-    @parameterName Name of the parameter
-    @return 0 if successful, -1 if not (e.g. wrong type)
+            Get typed value of named parameter
+            @parameterName Name of the parameter
+            @return 0 if successful, -1 if not (e.g. wrong type)
     */
     SE_DLL_API int SE_GetParameterString(const char *parameterName, const char **value);
 
     /**
-    Get typed value of named parameter
-    @parameterName Name of the parameter
-    @return 0 if successful, -1 if not (e.g. wrong type)
+            Get typed value of named parameter
+            @parameterName Name of the parameter
+            @return 0 if successful, -1 if not (e.g. wrong type)
     */
     SE_DLL_API int SE_GetParameterBool(const char *parameterName, bool *value);
 
     /**
-    Set typed value of named parameter
-    @parameterName Name of the parameter
-    @value Value
-    @return 0 if successful, -1 if not
+            Get typed value of named parameter
+            @parameterName Name of the parameter
+            @return 0 if successful, -1 if not (e.g. wrong type)
+    */
+    SE_DLL_API int SE_GetParameterUInt(const char *parameterName, unsigned int *value);
+
+    /**
+            Get typed value of named parameter
+            @parameterName Name of the parameter
+            @return 0 if successful, -1 if not (e.g. wrong type)
+    */
+    SE_DLL_API int SE_GetParameterUShort(const char *parameterName, unsigned short *value);
+
+    /**
+            Set typed value of named parameter
+            @parameterName Name of the parameter
+            @value Value
+            @return 0 if successful, -1 if not
     */
     SE_DLL_API int SE_SetParameterInt(const char *parameterName, int value);
 
     /**
-    Set typed value of named parameter
-    @parameterName Name of the parameter
-    @value Value
-    @return 0 if successful, -1 if not
+            Set typed value of named parameter
+            @parameterName Name of the parameter
+            @value Value
+            @return 0 if successful, -1 if not
     */
     SE_DLL_API int SE_SetParameterDouble(const char *parameterName, double value);
 
     /**
-    Set typed value of named parameter
-    @parameterName Name of the parameter
-    @value Value
-    @return 0 if successful, -1 if not
+            Set typed value of named parameter
+            @parameterName Name of the parameter
+            @value Value
+            @return 0 if successful, -1 if not
     */
     SE_DLL_API int SE_SetParameterString(const char *parameterName, const char *value);
 
     /**
-    Set typed value of named parameter
-    @parameterName Name of the parameter
-    @value Value
-    @return 0 if successful, -1 if not
+            Set typed value of named parameter
+            @parameterName Name of the parameter
+            @value Value
+            @return 0 if successful, -1 if not
     */
     SE_DLL_API int SE_SetParameterBool(const char *parameterName, bool value);
+
+    /**
+            Set typed value of named parameter
+            @parameterName Name of the parameter
+            @value Value
+            @return 0 if successful, -1 if not
+    */
+    SE_DLL_API int SE_SetParameterUInt(const char *parameterName, unsigned int value);
+
+    /**
+            Set typed value of named parameter
+            @parameterName Name of the parameter
+            @value Value
+            @return 0 if successful, -1 if not
+    */
+    SE_DLL_API int SE_SetParameterUShort(const char *parameterName, unsigned short value);
 
     SE_DLL_API int SE_SetVariable(SE_Variable variable);
 
     /**
-            Get value of variable. The caller must provide writable storage of the declared type in value.
-            For string and dateTime values, value points to a const char*; the returned string is owned by esmini
-            and may be invalidated when variables change or the scenario is closed.
+            Get value of named parameter. The value within the parameter struct will be filled in.
             @param parameter Pointer to parameter struct object, see SE_Parameter declaration.
             @return 0 if successful, -1 if not
     */
@@ -880,6 +907,21 @@ extern "C"
     SE_DLL_API int SE_GetVariableBool(const char *variableName, bool *value);
 
     /**
+    Get typed value of named variable
+    @variableName Name of the variable
+    @return 0 if successful, -1 if not (e.g. wrong type)
+    */
+
+    SE_DLL_API int SE_GetVariableUInt(const char *variableName, unsigned int *value);
+
+    /**
+    Get typed value of named variable
+    @variableName Name of the variable
+    @return 0 if successful, -1 if not (e.g. wrong type)
+    */
+    SE_DLL_API int SE_GetVariableUShort(const char *variableName, unsigned short *value);
+
+    /**
     Set typed value of named variable
     @variableName Name of the variable
     @value Value
@@ -910,6 +952,22 @@ extern "C"
     @return 0 if successful, -1 if not
     */
     SE_DLL_API int SE_SetVariableBool(const char *variableName, bool value);
+
+    /**
+    Set typed value of named variable
+    @variableName Name of the variable
+    @value Value
+    @return 0 if successful, -1 if not
+    */
+    SE_DLL_API int SE_SetVariableUInt(const char *variableName, unsigned int value);
+
+    /**
+    Set typed value of named variable
+    @variableName Name of the variable
+    @value Value
+    @return 0 if successful, -1 if not
+    */
+    SE_DLL_API int SE_SetVariableUShort(const char *variableName, unsigned short value);
 
     SE_DLL_API void *SE_GetODRManager();
 

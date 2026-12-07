@@ -32,6 +32,9 @@ Improvements and fixes:
 - Add experimental Copilot instructions, skills and smoke-test agent
 New features:
 - Support dateTime, unsignedInt and unsignedShort parameters and variables.
+- Validate parameter value constraint groups after startup overrides and catalog assignments; violations prevent scenario execution.
+  The `--value_constraint_mode` option currently supports `error` only.
+- Automatically resample stochastic distribution runs on constraint violations, up to 1000 retries per run.
 
 Improvements and fixes:
 - Validate TimeOfDay dateTimes consistently and account for timezone offsets in OSI Unix timestamps.

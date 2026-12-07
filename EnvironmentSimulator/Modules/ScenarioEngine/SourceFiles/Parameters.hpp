@@ -15,6 +15,9 @@
 #include <string.h>
 #include "pugixml.hpp"
 #include "OSCParameterDeclarations.hpp"
+#include "OSCCommon.hpp"
+#include <string>
+#include <utility>
 #include <vector>
 #include <stack>
 #include <type_traits>
@@ -22,6 +25,9 @@
 namespace scenarioengine
 {
 #define PARAMETER_PREFIX '$'
+
+    // Constraints of one ConstraintGroup, evaluated with AND: (rule, value) pairs
+    using ConstraintGroup = std::vector<std::pair<Rule, std::string>>;
 
     class Parameters
     {
@@ -71,8 +77,13 @@ namespace scenarioengine
         OSCParameterDeclarations     parameterDeclarations_;
 
         // ParameterDeclarations
-        void        parseGlobalParameterDeclarations(pugi::xml_node osc_root);
-        void        parseParameterDeclarations(pugi::xml_node declarationsNode, OSCParameterDeclarations* pd);
+        void parseGlobalParameterDeclarations(pugi::xml_node osc_root);
+        void parseParameterDeclarations(pugi::xml_node declarationsNode, OSCParameterDeclarations* pd);
+        void validateValueConstraints(pugi::xml_node declarationsNode);
+        bool NearestInGroup(const ConstraintGroup& group, double current, bool is_integer, double min_allowed, double& result);
+        bool SnapNumeric(const std::vector<ConstraintGroup>& groups, double current, bool is_integer, double min_allowed, double& result);
+        bool SnapDiscrete(const std::vector<ConstraintGroup>& groups, bool is_bool, std::string& result);
+
         std::string getParameter(std::string name);
 
         ParameterStruct* getParameterEntry(std::string name);

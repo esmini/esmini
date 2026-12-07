@@ -13,13 +13,31 @@
                description="Basic cut-in"
                author="esmini-team"/>
    <ParameterDeclarations>
-      <ParameterDeclaration name="HostVehicle" parameterType="string" value="car_white"/>
+      <ParameterDeclaration name="HostVehicle" parameterType="string" value="car_white">
+           <ConstraintGroup>
+                <ValueConstraint value="car_blue" rule="notEqualTo"/>
+           </ConstraintGroup>
+       </ParameterDeclaration>
       <ParameterDeclaration name="TargetVehicle" parameterType="string" value="car_red"/>
-      <ParameterDeclaration name="EgoStartS" parameterType="double" value="50"/>
+      <ParameterDeclaration name="EgoStartS" parameterType="double" value="50">
+        <ConstraintGroup>
+            <ValueConstraint value="47" rule="greaterOrEqual"/>
+            <ValueConstraint value="52" rule="lessThan"/>
+        </ConstraintGroup>
+      </ParameterDeclaration>
       <ParameterDeclaration name="HeadwayTime_LaneChange" parameterType="double" value="0.4"/>
       <ParameterDeclaration name="HeadwayTime_Brake" parameterType="double" value="0.7"/>
       <ParameterDeclaration name="EgoSpeed" parameterType="double" value="108"/>
-      <ParameterDeclaration name="TargetSpeedFactor" parameterType="double" value="1.2"/>
+      <ParameterDeclaration name="TargetSpeedFactor" parameterType="double" value="1.2">
+        <ConstraintGroup>
+            <ValueConstraint value="1.5" rule="lessOrEqual"/>
+        </ConstraintGroup>
+      </ParameterDeclaration>
+      <ParameterDeclaration name="MorningTime" parameterType="dateTime" value="2025-06-13T06:00:00.000+00:00">
+        <ConstraintGroup>
+            <ValueConstraint value="2025-06-13T06:00:00.000+00:00" rule="equalTo"/>
+        </ConstraintGroup>
+      </ParameterDeclaration>
    </ParameterDeclarations>
    <CatalogLocations>
       <VehicleCatalog>
@@ -109,7 +127,7 @@
                         <GlobalAction>
                            <EnvironmentAction>
                                  <Environment name="weather">
-                                    <TimeOfDay animation="true" dateTime="2025-06-13T06:00:00.000+00:00"/>
+                                    <TimeOfDay animation="true" dateTime="$MorningTime"/>
                                  </Environment>
                            </EnvironmentAction>
                         </GlobalAction>

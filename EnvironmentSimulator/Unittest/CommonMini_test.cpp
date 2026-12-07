@@ -33,6 +33,28 @@ TEST(DateTimeTest, ParseAndCompareUtc)
     EXPECT_FALSE(ParseDateTimeToUTC("2025-01-01T24:00:00.001Z", seconds));
 }
 
+TEST(DateTimeTest, ParseToEpoch)
+{
+    const auto expect_epoch = [](const std::string& date_time, int64_t expected)
+    {
+        int64_t seconds = 0;
+        ASSERT_TRUE(ParseDateTimeToUTC(date_time, seconds));
+        EXPECT_EQ(seconds, expected);
+    };
+
+    expect_epoch("2023-11-15T10:30:00.123+05:30", 1700024400);
+    expect_epoch("2023-11-15T00:00:00.123+05:30", 1699986600);
+    expect_epoch("2023-11-15T23:59:59.123+05:30", 1700072999);
+    expect_epoch("2023-11-15T12:00:00.000+05:30", 1700029800);
+    expect_epoch("2023-11-15T12:00:00.000-05:30", 1700069400);
+    expect_epoch("2023-11-15T12:00:00.000+00:00", 1700049600);
+    expect_epoch("2011-03-10T11:23:56.000+01:00", 1299752636);
+    expect_epoch("1969-12-31T23:59:59Z", -1);
+
+    int64_t seconds = 0;
+    EXPECT_FALSE(ParseDateTimeToUTC("invalid", seconds));
+}
+
 class Local2Global : public ::testing::TestWithParam<std::tuple<Coordinate2D, Coordinate2D, double, Coordinate2D>>
 {
 public:
