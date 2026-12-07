@@ -540,19 +540,19 @@ class TestSuite(unittest.TestCase):
         self.assertTrue(re.search('^1.000, 0, Car, 27.454, -1.614, 0.000, 5.835, 0.000, 0.000, 10.000, 0.324, 3.439', csv, re.MULTILINE))
         self.assertTrue(re.search('^3.300, 0, Car, 49.513, 1.797, 0.000, 0.243, 0.000, 0.000, 10.000, 0.000, 0.038', csv, re.MULTILINE))
         self.assertTrue(re.search('^3.400, 0, Car, 49.754, 1.894, 0.000, 0.243, 0.000, 0.000, 10.000, 0.000, 2.895', csv, re.MULTILINE))
-        self.assertTrue(re.search('^3.500, 0, Car, 49.754, 1.894, 0.000, 0.243, 0.000, 0.000, 10.000, 0.000, 5.752', csv, re.MULTILINE))
-        self.assertTrue(re.search('^3.600, 0, Car, 49.754, 1.894, 0.000, 0.243, 0.000, 0.000, 0.000, 0.000, 5.752', csv, re.MULTILINE))
-        self.assertTrue(re.search('^7.100, 0, Car, 27.703, 0.351, 0.000, 5.785, 0.000, 0.000, 10.000, 0.395, 3.502', csv, re.MULTILINE))
-        self.assertTrue(re.search('^8.700, 0, Car, 43.158, 2.421, 0.000, 0.232, 0.000, 0.000, 10.000, -0.019, 5.234', csv, re.MULTILINE))
-        self.assertTrue(re.search('^14.700, 0, Car, 20.436, -4.114, 0.000, 3.669, 0.000, 0.000, 10.000, -0.344, 2.427', csv, re.MULTILINE))
-        self.assertTrue(re.search('^16.800, 0, Car, -0.102, -8.263, 0.000, 3.287, 0.000, 0.000, 10.000, 0.000, 5.879', csv, re.MULTILINE))
-        self.assertTrue(re.search('^19.500, 0, Car, 29.889, -28.329, 0.000, 1.936, 0.000, 0.000, 10.000, -0.049, 1.340', csv, re.MULTILINE))
-        self.assertTrue(re.search('^23.300, 0, Car, 21.742, 8.758, 0.000, 1.753, 0.000, 0.000, 10.000, -0.000, 3.097', csv, re.MULTILINE))
-        self.assertTrue(re.search('^27.800, 0, Car, 16.505, -3.142, 0.000, 3.199, 0.000, 0.000, 10.000, 0.008, 6.005', csv, re.MULTILINE))
-        self.assertTrue(re.search('^35.400, 0, Car, 23.812, 1.251, 0.000, 5.235, 0.000, 0.000, 10.000, 0.339, 3.236', csv, re.MULTILINE))
-        self.assertTrue(re.search('^38.200, 0, Car, 49.939, 0.249, 0.000, 0.193, 0.000, 0.000, 10.000, 0.000, 1.555', csv, re.MULTILINE))
-        self.assertTrue(re.search('^38.300, 0, Car, 50.070, 0.275, 0.000, 0.193, 0.000, 0.000, 10.000, 0.000, 4.412', csv, re.MULTILINE))
-        self.assertTrue(re.search('^38.400, 0, Car, 50.070, 0.275, 0.000, 0.193, 0.000, 0.000, 10.000, 0.000, 0.986', csv, re.MULTILINE))
+        self.assertTrue(re.search('^3.500, 0, Car, 49.754, 1.894, 0.000, 0.243, 0.000, 0.000, 0.000, 0.000, 2.895', csv, re.MULTILINE))
+        self.assertTrue(re.search('^3.600, 0, Car, 49.754, 1.894, 0.000, 0.243, 0.000, 0.000, 0.000, 0.000, 2.895', csv, re.MULTILINE))
+        self.assertTrue(re.search('^7.100, 0, Car, 27.703, 0.351, 0.000, 5.785, 0.000, 0.000, 10.000, 0.395, 0.645', csv, re.MULTILINE))
+        self.assertTrue(re.search('^8.700, 0, Car, 43.158, 2.421, 0.000, 0.232, 0.000, 0.000, 10.000, -0.019, 2.377', csv, re.MULTILINE))
+        self.assertTrue(re.search('^14.700, 0, Car, 20.436, -4.114, 0.000, 3.669, 0.000, 0.000, 10.000, -0.344, 2.996', csv, re.MULTILINE))
+        self.assertTrue(re.search('^16.800, 0, Car, -0.102, -8.263, 0.000, 3.287, 0.000, 0.000, 10.000, 0.000, 0.164', csv, re.MULTILINE))
+        self.assertTrue(re.search('^19.500, 0, Car, 29.889, -28.329, 0.000, 1.936, 0.000, 0.000, 10.000, -0.049, 1.909', csv, re.MULTILINE))
+        self.assertTrue(re.search('^23.300, 0, Car, 21.742, 8.758, 0.000, 1.753, 0.000, 0.000, 10.000, -0.000, 3.666', csv, re.MULTILINE))
+        self.assertTrue(re.search('^27.800, 0, Car, 16.505, -3.142, 0.000, 3.199, 0.000, 0.000, 10.000, 0.008, 0.291', csv, re.MULTILINE))
+        self.assertTrue(re.search('^35.400, 0, Car, 23.812, 1.251, 0.000, 5.235, 0.000, 0.000, 10.000, 0.339, 3.805', csv, re.MULTILINE))
+        self.assertTrue(re.search('^38.200, 0, Car, 49.939, 0.249, 0.000, 0.193, 0.000, 0.000, 10.000, 0.000, 2.124', csv, re.MULTILINE))
+        self.assertTrue(re.search('^38.300, 0, Car, 50.070, 0.275, 0.000, 0.193, 0.000, 0.000, 10.000, 0.000, 4.981', csv, re.MULTILINE))
+        self.assertTrue(re.search('^38.400, 0, Car, 50.070, 0.275, 0.000, 0.193, 0.000, 0.000, 0.000, 0.000, 4.981', csv, re.MULTILINE))
 
 
     def test_drop_bike(self):
@@ -682,7 +682,7 @@ class TestSuite(unittest.TestCase):
         self.assertTrue(re.search('^7.100, 0, Car1, 148.056, -1.535, 0.000, 0.000, 0.000, 0.000, 19.444', csv, re.MULTILINE))
         self.assertTrue(re.search('^15.800, 0, Car1, 498.333, -1.535, 0.000, 0.000, 0.000, 0.000, 19.444', csv, re.MULTILINE))
         self.assertTrue(re.search('^15.900, 0, Car1, 500.000, -1.535, 0.000, 0.000, 0.000, 0.000, 19.444', csv, re.MULTILINE))
-        self.assertTrue(re.search('^16.000, 0, Car1, 500.000, -1.535, 0.000, 0.000, 0.000, 0.000, 19.444', csv, re.MULTILINE))
+        self.assertTrue(re.search('^16.000, 0, Car1, 500.000, -1.535, 0.000, 0.000, 0.000, 0.000, 0.000', csv, re.MULTILINE))
         self.assertTrue(re.search('^16.100, 0, Car1, 500.000, -1.535, 0.000, 0.000, 0.000, 0.000, 0.000', csv, re.MULTILINE))
 
     def test_multi_lane_changes(self):
@@ -2200,14 +2200,14 @@ class TestSuite(unittest.TestCase):
         # Check vehicle key positions
         csv = generate_csv()
         self.assertTrue(re.search('^20.000, 0, Ego, 427.438, 1.535, 0.000, 0.000, 0.000, 0.000, 25.000, 0.000, 1.896', csv, re.MULTILINE))
-        self.assertTrue(re.search('^43.000, 0, Ego, 101.859, 0.358, 0.000, 0.048, 0.000, 0.000, 24.987, -0.001, 2.668', csv, re.MULTILINE))
-        self.assertTrue(re.search('^100.000, 0, Ego, 595.746, 66.205, 0.000, 1.231, 0.000, 0.000, 25.000, 0.029, 0.418', csv, re.MULTILINE))
-        self.assertTrue(re.search('^107.000, 0, Ego, 601.535, 200.000, 0.000, 1.571, 0.000, 0.000, 0.000, 0.000, 3.717', csv, re.MULTILINE))
-        self.assertTrue(re.search('^111.000, 0, Ego, 10.000, -1.535, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 3.717', csv, re.MULTILINE))
-        self.assertTrue(re.search('^145.300, 0, Ego, 598.465, 197.738, 0.000, 1.571, 0.000, 0.000, 25.000, 0.000, 1.429', csv, re.MULTILINE))
-        self.assertTrue(re.search('^145.400, 0, Ego, 10.000, -1.535, 0.000, 0.000, 0.000, 0.000, 25.000, -1.080, 2.289', csv, re.MULTILINE))
-        self.assertTrue(re.search('^174.700, 0, Ego, 598.465, 187.740, 0.000, 1.571, 0.000, 0.000, 25.000, 0.000, 2.845', csv, re.MULTILINE))
-        self.assertTrue(re.search('^183.300, 0, Ego, 212.500, -1.535, 0.000, 0.000, 0.000, 0.000, 25.000, 0.000, 1.379', csv, re.MULTILINE))
+        self.assertTrue(re.search('^43.000, 0, Ego, 101.859, 0.358, 0.000, 0.048, 0.000, 0.000, 24.987, -0.001, 1.808', csv, re.MULTILINE))
+        self.assertTrue(re.search('^100.000, 0, Ego, 595.746, 66.205, 0.000, 1.231, 0.000, 0.000, 25.000, 0.029, 4.982', csv, re.MULTILINE))
+        self.assertTrue(re.search('^107.000, 0, Ego, 601.535, 200.000, 0.000, 1.571, 0.000, 0.000, 0.000, 0.000, 1.138', csv, re.MULTILINE))
+        self.assertTrue(re.search('^111.000, 0, Ego, 10.000, -1.535, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 1.138', csv, re.MULTILINE))
+        self.assertTrue(re.search('^145.300, 0, Ego, 598.465, 197.738, 0.000, 1.571, 0.000, 0.000, 25.000, 0.000, 5.133', csv, re.MULTILINE))
+        self.assertTrue(re.search('^145.400, 0, Ego, 10.000, -1.535, 0.000, 0.000, 0.000, 0.000, 25.000, -1.080, 5.993', csv, re.MULTILINE))
+        self.assertTrue(re.search('^174.700, 0, Ego, 598.465, 187.740, 0.000, 1.571, 0.000, 0.000, 25.000, 0.000, 0.266', csv, re.MULTILINE))
+        self.assertTrue(re.search('^183.300, 0, Ego, 212.500, -1.535, 0.000, 0.000, 0.000, 0.000, 25.000, 0.000, 5.083', csv, re.MULTILINE))
 
     def test_lat_dist_road_coordinates(self):
         log,  _, _, _ = run_scenario(os.path.join(ESMINI_PATH, 'EnvironmentSimulator/Unittest/xosc/lat_dist_road_test.xosc'), COMMON_ESMINI_ARGS)
@@ -2293,8 +2293,8 @@ class TestSuite(unittest.TestCase):
             # Check vehicle key positions
             csv = generate_csv()
 
-            self.assertTrue(re.search('^35.500, 0, Ego, 598.465, 200.000, 0.000, 1.571, 0.000, 0.000, 0.000, 0.000, 2.276', csv, re.MULTILINE))
-            self.assertTrue(re.search('^35.600, 0, Ego, 10.000, -1.535, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 2.276', csv, re.MULTILINE))
+            self.assertTrue(re.search('^35.500, 0, Ego, 598.465, 200.000, 0.000, 1.571, 0.000, 0.000, 0.000, 0.000, 1.416', csv, re.MULTILINE))
+            self.assertTrue(re.search('^35.600, 0, Ego, 10.000, -1.535, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 1.416', csv, re.MULTILINE))
         else:
             print("Skipping due to lacking OSI support ", end='', file=sys.stderr)
 
@@ -2771,8 +2771,8 @@ class TestSuite(unittest.TestCase):
         self.assertTrue(re.search('^16.500, 3, permanent_layer_vehicle, 264.000, -8.375, 0.000, 0.000, 0.000, 0.000, 16.000, 0.000, 0.303', csv, re.MULTILINE))
         self.assertTrue(re.search('^19.100, 0, Ego, 281.838, -8.375, 0.000, 0.000, 0.000, 0.000, 20.000, 0.000, 4.438', csv, re.MULTILINE))
         self.assertTrue(re.search('^19.100, 1, Lead, 216.471, -6.100, 0.000, 0.000, 0.000, 0.000, 15.000, 0.000, 1.757', csv, re.MULTILINE))
-        self.assertTrue(re.search('^19.100, 2, temp_layer_vehicle, 300.000, -4.625, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 3.204', csv, re.MULTILINE))
-        self.assertTrue(re.search('^19.100, 3, permanent_layer_vehicle, 300.000, -8.375, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 3.204', csv, re.MULTILINE))
+        self.assertTrue(re.search('^19.100, 2, temp_layer_vehicle, 300.000, -4.625, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 4.915', csv, re.MULTILINE))
+        self.assertTrue(re.search('^19.100, 3, permanent_layer_vehicle, 300.000, -8.375, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 4.915', csv, re.MULTILINE))
 
     def test_distribution_stochastic(self):
         scenario = os.path.join(ESMINI_PATH, 'resources/xosc/cut-in_parameter_set_stochastic.xosc')

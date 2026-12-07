@@ -1356,6 +1356,33 @@ TEST(TrajectoryTest, FollowTrajectoryReverse)
     delete se;
 }
 
+TEST(TrajectoryTest, PullAwayFromEndOfRoad)
+{
+    // Car stands still at end of road (before start of road), then pulls away along a trajectory
+    double          dt = 0.1;
+    ScenarioEngine* se = new ScenarioEngine("../../../EnvironmentSimulator/Unittest/xosc/trajectory_start_before_road.xosc");
+    ASSERT_NE(se, nullptr);
+    scenario_step(se, 0.0);
+    Object* obj = se->entities_.object_[0];
+
+    while (se->getSimulationTime() < 0.85)
+    {
+        scenario_step(se, dt);
+    }
+    EXPECT_TRUE(obj->IsEndOfRoad());
+    EXPECT_NEAR(obj->pos_.GetX(), -2.0, 1e-5);
+    EXPECT_NEAR(obj->GetSpeed(), 0.0, 1e-5);
+
+    while (se->getSimulationTime() < 1.95)
+    {
+        scenario_step(se, dt);
+    }
+    EXPECT_NEAR(obj->pos_.GetX(), 3.0, 1e-5);
+    EXPECT_NEAR(obj->GetSpeed(), 5.0, 1e-5);
+
+    delete se;
+}
+
 TEST(TrajectoryTest, TestIgnoreHeadingAndInterpolationByVehicleProperty)
 {
     ScenarioEngine* se = new ScenarioEngine("../../../EnvironmentSimulator/Unittest/xosc/traj_heading_and_interpolation.xosc");

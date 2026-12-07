@@ -238,23 +238,6 @@ int ScenarioEngine::step(double deltaSimTime)
                 obj->SetJunctionSelectorAngleRandom();
             }
         }
-
-        if (obj->pos_.GetStatusBitMask() & static_cast<int>(roadmanager::Position::PositionStatusMode::POS_STATUS_END_OF_ROAD))
-        {
-            if (!obj->IsEndOfRoad())
-            {
-                obj->SetEndOfRoad(true, simulationTime_);
-            }
-            else if (NEAR_ZERO(obj->pos_.GetVelX()) && NEAR_ZERO(obj->pos_.GetVelY()) && NEAR_ZERO(obj->pos_.GetVelZ()))
-            {
-                // object at end of road and not moving, enforce zero speed
-                obj->SetSpeed(0.0);
-            }
-        }
-        else
-        {
-            obj->SetEndOfRoad(false);
-        }
     }
 
     for (size_t i = 0; i < scenarioReader->controller_.size(); i++)
@@ -361,9 +344,32 @@ int ScenarioEngine::step(double deltaSimTime)
     }
 
     // Check some states and update odometers
+    // Note: Done after all movements (actions, default controller, controllers, trailers) but before triggers may start new actions
     for (size_t i = 0; i < entities_.object_.size(); i++)
     {
         Object* obj = entities_.object_[i];
+
+        double dx = obj->pos_.GetX() - obj->state_old.pos_x;
+        double dy = obj->pos_.GetY() - obj->state_old.pos_y;
+        double dz = obj->pos_.GetZ() - obj->state_old.pos_z;
+
+        // End of road?
+        if (obj->pos_.GetStatusBitMask() & static_cast<int>(roadmanager::Position::PositionStatusMode::POS_STATUS_END_OF_ROAD))
+        {
+            if (!obj->IsEndOfRoad())
+            {
+                obj->SetEndOfRoad(true, simulationTime_);
+            }
+            else if (NEAR_ZERO(dx) && NEAR_ZERO(dy) && NEAR_ZERO(dz))
+            {
+                // object at end of road and did not move this step, enforce zero speed
+                obj->SetSpeed(0.0);
+            }
+        }
+        else
+        {
+            obj->SetEndOfRoad(false);
+        }
 
         // Off road?
         if (obj->pos_.IsOffRoad())
@@ -393,8 +399,6 @@ int ScenarioEngine::step(double deltaSimTime)
 
         if (!obj->dirty_.Check(Object::DirtyBit::TELEPORT))  // do not update odometer if object has been teleported
         {
-            double dx = obj->pos_.GetX() - obj->state_old.pos_x;
-            double dy = obj->pos_.GetY() - obj->state_old.pos_y;
             obj->odometer_ += abs(sqrt(dx * dx + dy * dy));  // odometer always measure all movements as positive
         }
     }
