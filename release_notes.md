@@ -1,5 +1,26 @@
 ## esmini release notes
 
+### 2026-12-08 Version 3.12.2
+
+Improvements and fixes:
+
+- OSMP FMU updates ([PR 861](https://github.com/esmini/esmini/pull/861)):
+  - route esmini log through the FMI logger
+  - release esmini shared library on free
+  - fix model description
+- Fix bug in plot_distribution.py script
+- Documentation fixes and updates:
+  - correct some paths in [User guide - Getting started](https://esmini.github.io/getting-started.html) ([PR #858](https://github.com/esmini/esmini/pull/858))
+  - improve info on installation and demo package usage ([PR #856](https://github.com/esmini/esmini/pull/856))
+- Fix esminiLib DLL not unloaded [PR #863](https://github.com/esmini/esmini/pull/863)
+- Fix XY-to-road mapping in junctions ([PR #280](https://github.com/esmini/esmini/pull/280))
+  - now based on connecting-road outgoing heading, not start curvature
+- Fix trajectory bound entity stuck outside road ([issue #859](https://github.com/esmini/esmini/issues/859))
+- Enable position snap to route in followRoad controller
+  - resolved road position, from XY, will then be along route
+- Fix incorrect ghost restart speed after deactivating OverrideControllerAction
+- Add experimental Copilot instructions, skills and smoke-test agent
+
 ### 2026-11-25 Version 3.12.1
 
 Improvements and fixes:
