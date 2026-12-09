@@ -8,6 +8,7 @@
   - Throttle and BrakePercent maxRate independently ramp the applied pedal values (normalized [0..1] per second), starting from zero; omitted rates apply immediately.
   - Deactivating a pedal override clears its applied value.
   - BrakeForce and maxTorque are not modeled in this first step.
+- Split continuous OpenDRIVE repeat objects into adjoining OSI polygons with individual elevations instead of one flat polygon.
 
 - Support dateTime, unsignedInt and unsignedShort parameters and variables.
 - Validate parameter value constraint groups after startup overrides and catalog assignments; violations prevent scenario execution.

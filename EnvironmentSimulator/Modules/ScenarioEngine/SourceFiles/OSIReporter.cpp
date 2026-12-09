@@ -932,7 +932,8 @@ int OSIReporter::UpdateOSIStationaryObjectODR(roadmanager::RMObject *object, roa
     // source reference are the same for every instance; the position, orientation and dimension are
     // instance specific. The first instance keeps the object's reserved global id, additional repeated
     // instances get fresh global ids.
-    auto emit_instance = [&](const roadmanager::RepeatInstance &ri, bool first_instance)
+    bool first_instance = true;
+    auto emit_instance  = [&](const roadmanager::RepeatInstance &ri)
     {
         obj_osi_internal.sobj = obj_osi_internal.static_gt->add_stationary_object();
 
@@ -943,6 +944,7 @@ int OSIReporter::UpdateOSIStationaryObjectODR(roadmanager::RMObject *object, roa
 
         // Set OSI Stationary Object Mutable ID (unique per emitted instance)
         obj_osi_internal.sobj->mutable_id()->set_value(first_instance ? object->GetGlobalId() : GetNewGlobalId());
+        first_instance = false;
 
         // Set OSI Stationary Object Type and Classification
         auto obj_type = object->GetType();
@@ -1060,12 +1062,71 @@ int OSIReporter::UpdateOSIStationaryObjectODR(roadmanager::RMObject *object, roa
         }
     };
 
-    // One OSI stationary object per resolved instance (single object, or one per repeat copy). The
-    // instance placement is computed once in RoadManager so the viewer and OSI stay in sync.
-    const std::vector<roadmanager::RepeatInstance> instances = object->GetRepeatInstances(road);
-    for (size_t i = 0; i < instances.size(); i++)
+    // For OSI we need to handle each repeat instance separately so that any road elevation changes can be considered as each
+    // polygon is flat and have its own elevation. I.e. the continuous object is approximated by multiple ones at individual z level
+    std::vector<roadmanager::RepeatInstance> instances = object->GetRepeatInstances(road);
+    for (roadmanager::RepeatInstance &ri : instances)
     {
-        emit_instance(instances[i], i == 0);
+        bool has_remaining_outline = false;
+        bool has_segmented_outline = false;
+        for (unsigned int k = 0; k < ri.outline_corners.size(); k++)
+        {
+            std::vector<roadmanager::ResolvedOutlineCorner> &corners = ri.outline_corners[k];
+            const roadmanager::Outline                      *outline = object->GetOutline(k);
+            if (object->GetNumberOfRepeats() == 0 || outline == nullptr ||
+                outline->GetCountourType() != roadmanager::Outline::ContourType::CONTOUR_TYPE_QUAD_STRIP || corners.size() < 4 ||
+                corners.size() % 2 != 0)
+            {
+                has_remaining_outline = has_remaining_outline || !corners.empty();
+                continue;
+            }
+            has_segmented_outline = true;
+
+            // Continuous repeats store one side forwards and the other backwards. Reuse the same
+            // edge vertices for neighboring OSI polygons, but give each segment its own elevation.
+            roadmanager::RepeatInstance segment;
+            segment.h = ri.h;
+            segment.outline_corners.resize(k + 1);
+            std::vector<roadmanager::ResolvedOutlineCorner> &polygon = segment.outline_corners[k];
+            const double                                     ch      = cos(ri.h);
+            const double                                     sh      = sin(ri.h);
+            for (size_t j = 0; j + 1 < corners.size() / 2; j++)
+            {
+                polygon      = {corners[j], corners[j + 1], corners[corners.size() - 2 - j], corners[corners.size() - 1 - j]};
+                double min_x = polygon.front().x;
+                double max_x = min_x;
+                double min_y = polygon.front().y;
+                double max_y = min_y;
+                for (const roadmanager::ResolvedOutlineCorner &corner : polygon)
+                {
+                    min_x = std::min(min_x, corner.x);
+                    max_x = std::max(max_x, corner.x);
+                    min_y = std::min(min_y, corner.y);
+                    max_y = std::max(max_y, corner.y);
+                }
+
+                const double center_x = (min_x + max_x) / 2.0;
+                const double center_y = (min_y + max_y) / 2.0;
+                segment.x             = ri.x + center_x * ch - center_y * sh;
+                segment.y             = ri.y + center_x * sh + center_y * ch;
+                segment.inst_len      = max_x - min_x;
+                segment.inst_wid      = max_y - min_y;
+                for (roadmanager::ResolvedOutlineCorner &corner : polygon)
+                {
+                    corner.x -= center_x;
+                    corner.y -= center_y;
+                }
+
+                // Keep pitch/roll zero: tilting a flat OSI polygon would move its shared XY edges.
+                emit_instance(segment);
+            }
+            corners.clear();
+        }
+
+        if (!has_segmented_outline || has_remaining_outline)
+        {
+            emit_instance(ri);
+        }
     }
 
     return 0;
