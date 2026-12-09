@@ -1796,7 +1796,8 @@ TEST(OSI, TestStationaryObjects)
     EXPECT_NEAR(osi_gt_ptr->stationary_object(0).base().dimension().height(), 2.0, 1e-3);
     EXPECT_NEAR(osi_gt_ptr->stationary_object(0).base().position().x(), 20.9076, 1e-3);
     EXPECT_NEAR(osi_gt_ptr->stationary_object(0).base().position().y(), 3.4454, 1e-3);
-    EXPECT_NEAR(osi_gt_ptr->stationary_object(0).base().position().z(), 4.0, 1e-3);
+    // zOffset 3.0 + cornerLocal z -0.5 + height 2.0 / 2
+    EXPECT_NEAR(osi_gt_ptr->stationary_object(0).base().position().z(), 3.5, 1e-3);
     EXPECT_NEAR(osi_gt_ptr->stationary_object(0).base().orientation().yaw(), 0.7, 1e-3);
     EXPECT_NEAR(osi_gt_ptr->stationary_object(0).base().orientation().pitch(), 0.0, 1e-3);
     EXPECT_NEAR(osi_gt_ptr->stationary_object(0).base().orientation().roll(), 0.0, 1e-3);
@@ -1818,7 +1819,8 @@ TEST(OSI, TestStationaryObjects)
     EXPECT_NEAR(osi_gt_ptr->stationary_object(1).base().dimension().height(), 2.0, 1e-3);
     EXPECT_NEAR(osi_gt_ptr->stationary_object(1).base().position().x(), 20.9076, 1e-3);
     EXPECT_NEAR(osi_gt_ptr->stationary_object(1).base().position().y(), 3.4454, 1e-3);
-    EXPECT_NEAR(osi_gt_ptr->stationary_object(1).base().position().z(), 4.0, 1e-3);
+    // cornerRoad dz 0.5 (relative road reference line, i.e. zOffset not applied) + height 2.0 / 2
+    EXPECT_NEAR(osi_gt_ptr->stationary_object(1).base().position().z(), 1.5, 1e-3);
     EXPECT_NEAR(osi_gt_ptr->stationary_object(1).base().orientation().yaw(), 1.7, 1e-3);
     EXPECT_NEAR(osi_gt_ptr->stationary_object(1).base().orientation().pitch(), 0.0, 1e-3);
     EXPECT_NEAR(osi_gt_ptr->stationary_object(1).base().orientation().roll(), 0.0, 1e-3);
@@ -2104,6 +2106,24 @@ TEST_F(OSITunnelTestFixture, TestOSITunnelBoundary)
     EXPECT_EQ(lane_boundary->id().value(), 4);
     EXPECT_EQ(lane_boundary->classification().type(), osi3::LaneBoundary_Classification_Type::LaneBoundary_Classification_Type_TYPE_STRUCTURE);
     EXPECT_EQ(lane_boundary->boundary_line_size(), 23);
+}
+
+TEST_F(OSITunnelTestFixture, TestOSITunnelRoofZ)
+{
+    // tunnel 1 is represented by two walls followed by the roof, which is raised by the corner z offset (tunnel height)
+    ASSERT_GE(osi_gt_ptr->stationary_object_size(), 6);
+    const osi3::StationaryObject& wall = osi_gt_ptr->stationary_object(3);
+    const osi3::StationaryObject& roof = osi_gt_ptr->stationary_object(5);
+    EXPECT_EQ(wall.id().value(), 46);
+    EXPECT_EQ(roof.id().value(), 48);
+    EXPECT_NEAR(wall.base().dimension().height(), 4.5, 1e-3);
+    EXPECT_NEAR(wall.base().position().z(), 13.611, 1e-3);
+    EXPECT_NEAR(roof.base().dimension().height(), 2.0, 1e-3);
+    EXPECT_NEAR(roof.base().position().z(), 16.861, 1e-3);
+    // roof bottom at wall top
+    EXPECT_NEAR(roof.base().position().z() - roof.base().dimension().height() / 2.0,
+                wall.base().position().z() + wall.base().dimension().height() / 2.0,
+                1e-3);
 }
 
 #else
