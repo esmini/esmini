@@ -5689,6 +5689,8 @@ bool OpenDrive::ParseOpenDriveXML(const pugi::xml_document& doc)
                 // Read any repeat elements
 
                 std::vector<Repeat*> Repeats;
+                bool                 has_continuous_repeat = false;
+                bool                 has_discrete_repeat   = false;
                 for (pugi::xml_node repeat_node = object.child("repeat"); repeat_node; repeat_node = repeat_node.next_sibling("repeat"))
                 {
                     std::string rattr;
@@ -5741,7 +5743,8 @@ bool OpenDrive::ParseOpenDriveXML(const pugi::xml_document& doc)
 
                     if (rdistance < SMALL_NUMBER)
                     {
-                        Outline* outline = CreateContinuousRepeatOutline(r,
+                        has_continuous_repeat = true;
+                        Outline* outline      = CreateContinuousRepeatOutline(r,
                                                                          ids,
                                                                          s,
                                                                          t,
@@ -5758,6 +5761,10 @@ bool OpenDrive::ParseOpenDriveXML(const pugi::xml_document& doc)
                                                                          rzOffsetStart,
                                                                          rzOffsetEnd);
                         obj->AddOutline(outline);
+                    }
+                    else
+                    {
+                        has_discrete_repeat = true;
                     }
 
                     // Always add the repeat object, even if treated as outline - in case 3D model should be used in visualization
@@ -5818,7 +5825,10 @@ bool OpenDrive::ParseOpenDriveXML(const pugi::xml_document& doc)
                 }
 
                 pugi::xml_node outlines_node = object.child("outlines");
-                if (outlines_node != NULL)
+                // A zero-distance repeat is already represented by its generated continuous outline.
+                // Keep source outlines only when discrete copies need them as their template.
+                const bool only_continuous_repeats = has_continuous_repeat && !has_discrete_repeat;
+                if (outlines_node != NULL && !only_continuous_repeats)
                 {
                     for (pugi::xml_node outline_node = outlines_node.child("outline"); outline_node; outline_node = outline_node.next_sibling())
                     {
