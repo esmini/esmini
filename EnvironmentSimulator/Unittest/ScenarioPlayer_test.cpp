@@ -3,6 +3,9 @@
 #include <gmock/gmock.h>
 #include <vector>
 #include <stdexcept>
+#include <algorithm>
+#include <cmath>
+#include <set>
 
 #include "playerbase.hpp"
 
@@ -2111,11 +2114,13 @@ TEST_F(OSITunnelTestFixture, TestOSITunnelBoundary)
 TEST_F(OSITunnelTestFixture, TestOSITunnelRoofZ)
 {
     // tunnel 1 is represented by two walls followed by the roof, which is raised by the corner z offset (tunnel height)
-    ASSERT_GE(osi_gt_ptr->stationary_object_size(), 6);
-    const osi3::StationaryObject& wall = osi_gt_ptr->stationary_object(3);
-    const osi3::StationaryObject& roof = osi_gt_ptr->stationary_object(5);
-    EXPECT_EQ(wall.id().value(), 46);
-    EXPECT_EQ(roof.id().value(), 48);
+    const auto& objects = osi_gt_ptr->stationary_object();
+    const auto wall_it = std::find_if(objects.begin(), objects.end(), [](const osi3::StationaryObject& object) { return object.id().value() == 46; });
+    const auto roof_it = std::find_if(objects.begin(), objects.end(), [](const osi3::StationaryObject& object) { return object.id().value() == 48; });
+    ASSERT_NE(wall_it, objects.end());
+    ASSERT_NE(roof_it, objects.end());
+    const osi3::StationaryObject& wall = *wall_it;
+    const osi3::StationaryObject& roof = *roof_it;
     EXPECT_NEAR(wall.base().dimension().height(), 4.5, 1e-3);
     EXPECT_NEAR(wall.base().position().z(), 13.611, 1e-3);
     EXPECT_NEAR(roof.base().dimension().height(), 2.0, 1e-3);
@@ -2124,6 +2129,67 @@ TEST_F(OSITunnelTestFixture, TestOSITunnelRoofZ)
     EXPECT_NEAR(roof.base().position().z() - roof.base().dimension().height() / 2.0,
                 wall.base().position().z() + wall.base().dimension().height() / 2.0,
                 1e-3);
+}
+
+TEST_F(OSITunnelTestFixture, TestContinuousRepeatSegments)
+{
+    Road* road = Position::GetOpenDrive()->GetRoadById(1);
+    ASSERT_NE(road, nullptr);
+    std::set<uint64_t> ids;
+    int                instance_index = 0;
+    for (unsigned int object_index = 0; object_index < 3; object_index++)
+    {
+        RMObject* object = road->GetRoadObject(object_index);
+        ASSERT_NE(object, nullptr);
+        ASSERT_EQ(object->GetNumberOfRepeats(), 1u);
+        ASSERT_EQ(object->GetRepeat()->GetDistance(), 0.0);
+        ASSERT_EQ(object->GetNumberOfOutlines(), 1u);
+        const Outline* outline       = object->GetOutline(0);
+        const size_t   segment_count = outline->corner_.size() / 2 - 1;
+        ASSERT_GT(segment_count, 1u);
+        ASSERT_GE(osi_gt_ptr->stationary_object_size(), instance_index + static_cast<int>(segment_count));
+        const int first_index = instance_index;
+
+        for (size_t j = 0; j < segment_count; j++, instance_index++)
+        {
+            SCOPED_TRACE(::testing::Message() << "object " << object->GetId() << ", segment " << j);
+            const osi3::StationaryObject& segment = osi_gt_ptr->stationary_object(instance_index);
+            const osi3::BaseStationary&   base    = segment.base();
+            EXPECT_TRUE(ids.insert(segment.id().value()).second);
+            if (j == 0)
+            {
+                EXPECT_EQ(segment.id().value(), object->GetGlobalId());
+            }
+            ASSERT_EQ(segment.source_reference_size(), 1);
+            EXPECT_THAT(segment.source_reference(0).identifier(), ::testing::Contains("object_id:" + std::to_string(object->GetId())));
+            EXPECT_EQ(segment.classification().type(), osi3::StationaryObject_Classification_Type_TYPE_BARRIER);
+            ASSERT_EQ(base.base_polygon_size(), 4);
+            EXPECT_DOUBLE_EQ(base.orientation().pitch(), 0.0);
+            EXPECT_DOUBLE_EQ(base.orientation().roll(), 0.0);
+
+            const size_t indices[]  = {j, j + 1, outline->corner_.size() - 2 - j, outline->corner_.size() - 1 - j};
+            double       z_sum      = 0.0;
+            double       height_sum = 0.0;
+            for (int corner_index = 0; corner_index < 4; corner_index++)
+            {
+                OutlineCorner* corner = outline->corner_[indices[corner_index]];
+                double         x, y, z;
+                corner->GetPos(x, y, z);
+                const osi3::Vector2d& vertex = base.base_polygon(corner_index);
+                const double          ch     = cos(base.orientation().yaw());
+                const double          sh     = sin(base.orientation().yaw());
+                EXPECT_NEAR(base.position().x() + vertex.x() * ch - vertex.y() * sh, x, 1e-9);
+                EXPECT_NEAR(base.position().y() + vertex.x() * sh + vertex.y() * ch, y, 1e-9);
+                z_sum += z;
+                height_sum += corner->GetHeight();
+            }
+            EXPECT_NEAR(base.dimension().height(), height_sum / 4.0, 1e-9);
+            EXPECT_NEAR(base.position().z() - base.dimension().height() / 2.0, z_sum / 4.0, 1e-9);
+        }
+        EXPECT_GT(std::abs(osi_gt_ptr->stationary_object(first_index).base().position().z() -
+                           osi_gt_ptr->stationary_object(instance_index - 1).base().position().z()),
+                  1.0);
+    }
 }
 
 #else

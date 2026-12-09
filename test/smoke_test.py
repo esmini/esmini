@@ -1,4 +1,5 @@
 import re
+import math
 import sys
 from sys import platform
 from test_common import *
@@ -34,6 +35,48 @@ class TestSuite(unittest.TestCase):
         self.assertTrue(re.search('\\n.8.300.* BrakeCondition_HWT_0.7: true, delay: 0.00, HWT: 0.70 > 0.70, edge rising', log)  is not None)
         self.assertTrue(re.search('\\n.17.300.* StopCondition: true, delay: 5.00, CutInManeuver, COMPLETE / END_TRANSITION == END_TRANSITION, edge: rising\\n', log)  is not None)
         self.assertTrue(re.search('\\n.22.300.* StopCondition: true\\n', log)  is not None)
+
+    def test_continuous_repeat_objects(self):
+        if not check_config_bool_true("RUN_OSI_TESTS"):
+            self.skipTest("OSI support required")
+
+        from osi2csv import OSIFile
+
+        run_scenario(os.path.join(ESMINI_PATH, 'resources/xosc/tunnels.xosc'),
+                     COMMON_ESMINI_ARGS + '--duration 0.2 --osi_file ground_truth.osi')
+        osi = OSIFile(OSI_FILENAME)
+        try:
+            self.assertTrue(osi.read_next_message())
+            objects = list(osi.osi_msg.stationary_object)
+        finally:
+            osi.close()
+
+        def world_vertex(base, index):
+            vertex = base.base_polygon[index]
+            ch = math.cos(base.orientation.yaw)
+            sh = math.sin(base.orientation.yaw)
+            return (base.position.x + vertex.x * ch - vertex.y * sh,
+                    base.position.y + vertex.x * sh + vertex.y * ch)
+
+        # Three continuous objects, each covering 150 m in fifteen adjoining segments.
+        self.assertGreaterEqual(len(objects), 45)
+        self.assertEqual(len({obj.id.value for obj in objects}), len(objects))
+        for start, object_id, height in ((0, 2, 5.0), (15, 3, 5.0), (30, 4, 2.0)):
+            segments = objects[start:start + 15]
+            elevations = []
+            for index, obj in enumerate(segments):
+                with self.subTest(object_id=object_id, segment=index):
+                    self.assertIn(f"object_id:{object_id}", obj.source_reference[0].identifier)
+                    self.assertEqual(len(obj.base.base_polygon), 4)
+                    self.assertAlmostEqual(obj.base.dimension.height, height)
+                    elevations.append(obj.base.position.z)
+                    if index > 0:
+                        for previous_corner, current_corner in ((1, 0), (2, 3)):
+                            previous = world_vertex(segments[index - 1].base, previous_corner)
+                            current = world_vertex(obj.base, current_corner)
+                            self.assertAlmostEqual(previous[0], current[0])
+                            self.assertAlmostEqual(previous[1], current[1])
+            self.assertGreater(max(elevations) - min(elevations), 1.0)
 
     def test_ltap_od(self):
         log, _, _, _ = run_scenario(os.path.join(ESMINI_PATH, 'resources/xosc/ltap-od.xosc'), COMMON_ESMINI_ARGS \
@@ -2726,9 +2769,9 @@ class TestSuite(unittest.TestCase):
                 num_cols = len(line.split(","))
                 self.assertTrue(num_cols == expected_cols, f"csv line {line_num}: Expected {expected_cols} columns, found {num_cols}.")
 
-            # check values of a few random rows
-            self.assertTrue(lines[132] == '0.000000, 166, misc_obj166, 2, 0, 7.887475, 516.040382, -0.571041, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, -1.630025, 0.000201, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000')
-            self.assertTrue(lines[938] == '7.000000, 37, obj37, 1, MEDIUM_CAR, 6.315084, 274.827883, 0.269692, 0.761141, 35.992651, -0.065520, 2.035548, -0.031802, -0.004935, 1.552224, 0.001827, -0.000010, -0.056813, 0.000000, 0.000000, -0.543809, 0.000000, 0.000000, 36.000698, -0.004703, 0.000000')
+            # Check exact row values once
+            self.assertEqual(lines[132], '0.000000, 166, misc_obj166, 2, 0, 7.887475, 516.040382, -0.571041, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, -1.630025, 0.000201, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000')
+            self.assertEqual(lines[1228], '7.000000, 37, obj37, 1, MEDIUM_CAR, 6.315084, 274.827883, 0.269692, 0.761141, 35.992651, -0.065520, 2.035548, -0.031802, -0.004935, 1.552224, 0.001827, -0.000010, -0.056813, 0.000000, 0.000000, -0.543809, 0.000000, 0.000000, 36.000698, -0.004703, 0.000000')
 
     def test_lane_layer(self):
         log, _, _, _ = run_scenario(os.path.join(ESMINI_PATH, 'EnvironmentSimulator/Unittest/xosc/roadworks_temporary_lane_layer.xosc'), COMMON_ESMINI_ARGS)

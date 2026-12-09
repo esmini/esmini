@@ -1,5 +1,9 @@
 ## esmini release notes
 
+### DRAFT
+
+- Split continuous OpenDRIVE repeat objects into adjoining OSI polygons with individual elevations instead of one flat polygon.
+
 ### 2026-12-08 Version 3.12.2
 
 Improvements and fixes:
