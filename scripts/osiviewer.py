@@ -648,10 +648,15 @@ class View:
                 if type == 2:
                     color = '#DDDDDD'  # light gray for NO_LINE
                     no_line_type = True
+                elif type == 6:
+                    color = "#0000BB"  # red for ROAD_EDGE
                 elif type == 13:
                     color = '#FF5555'  # red for STRUCTURE
+                elif type == 14:
+                    color = '#BBBB55'  # orange for BARRIER
                 else:
                     color = '#FF9999'  # light red as default for various unsupported line types
+                    print('Unsupported lane boundary type: {}/{} plotted with light red color'.format(type, self.rmtype2string(type)))
                     unknown_line_type = True
 
             while i < len(l.boundary_line):
@@ -705,8 +710,6 @@ class View:
 
         if no_line_type:
             print('Boundary type {} plotted with light gray color'.format(self.rmtype2string(type)))
-        if unknown_line_type:
-            print('Unsupported lane boundary type: {} plotted with light red color'.format(self.rmtype2string(type)))
 
         # road markings
         for i, rm in enumerate(gt.road_marking):
