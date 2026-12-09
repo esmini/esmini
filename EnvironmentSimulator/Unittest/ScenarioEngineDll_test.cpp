@@ -975,12 +975,12 @@ TEST(GetOSIRoadLaneTest, lane_no_obj)
 
     SE_FlushOSIFile();
     ASSERT_EQ(stat("gt.osi", &fileStatus), 0);
-    EXPECT_EQ(fileStatus.st_size, 185939);  // initial OSI size, including static content
+    EXPECT_EQ(fileStatus.st_size, 237885);  // initial OSI size, including static content
 
     SE_StepDT(0.001);
     SE_FlushOSIFile();
     ASSERT_EQ(stat("gt.osi", &fileStatus), 0);
-    EXPECT_EQ(fileStatus.st_size, 187269);  // slight growth due to only dynamic updates
+    EXPECT_EQ(fileStatus.st_size, 239215);  // slight growth due to only dynamic updates
 
     int road_lane_size;
 
@@ -992,12 +992,12 @@ TEST(GetOSIRoadLaneTest, lane_no_obj)
     SE_StepDT(0.001);  // Step for write another frame to osi file
     SE_FlushOSIFile();
     ASSERT_EQ(stat("gt.osi", &fileStatus), 0);
-    EXPECT_EQ(fileStatus.st_size, 188726);  // slight growth due to only dynamic updates
+    EXPECT_EQ(fileStatus.st_size, 240672);  // slight growth due to only dynamic updates
 
     SE_StepDT(0.001);  // Step for write another frame to osi file
     SE_FlushOSIFile();
     ASSERT_EQ(stat("gt.osi", &fileStatus), 0);
-    EXPECT_EQ(fileStatus.st_size, 190184);  // slight growth due to only dynamic updates
+    EXPECT_EQ(fileStatus.st_size, 242130);  // slight growth due to only dynamic updates
 
     SE_DisableOSIFile();
     SE_Close();
@@ -2344,9 +2344,10 @@ TEST(GroundTruthTests, StationaryObjectSubtypeMapping)
 
     osi_gt_ptr = reinterpret_cast<const osi3::GroundTruth*>(SE_GetOSIGroundTruthRaw());
 
-    EXPECT_EQ(osi_gt_ptr->stationary_object_size(), 10);
+    ASSERT_EQ(osi_gt_ptr->stationary_object_size(), 33);
 
-    EXPECT_EQ(osi_gt_ptr->stationary_object(9).classification().type(),
+    EXPECT_EQ(osi_gt_ptr->stationary_object(32).source_reference(0).identifier(1), "object_id:9");
+    EXPECT_EQ(osi_gt_ptr->stationary_object(32).classification().type(),
               osi3::StationaryObject_Classification_Type::StationaryObject_Classification_Type_TYPE_DELINEATOR);
 
     SE_Close();
