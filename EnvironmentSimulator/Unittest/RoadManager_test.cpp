@@ -4841,6 +4841,85 @@ TEST(RoadObjectRepeatTest, RepeatParametersParkingDemo)
     odr->Clear();
 }
 
+TEST(RoadObjectRepeatTest, ContinuousRepeatUsesGeneratedOutlineOnly)
+{
+    const char *xodr = R"xml(
+<OpenDRIVE>
+    <header name="continuous repeat test" revMajor="1" revMinor="6" date="2026-12-09" north="0" south="0" east="0" west="0" />
+    <road rule="RHT" id="1" junction="-1" length="20">
+        <link />
+        <planView>
+            <geometry s="0" x="0" y="0" hdg="0" length="20">
+                <line />
+            </geometry>
+        </planView>
+        <lanes>
+            <laneSection s="0">
+                <left />
+                <center>
+                    <lane id="0" type="none" level="false" />
+                </center>
+                <right />
+            </laneSection>
+        </lanes>
+        <objects>
+            <object id="1" name="guardrail" s="1" t="0" zOffset="0" hdg="0" roll="0" pitch="0" orientation="-" type="barrier" subtype="guardRail" height="1" width="0.2" length="4" validLength="0" dynamic="no">
+                <repeat s="1" length="17.9" distance="0" tStart="-2" tEnd="-2" heightStart="1" heightEnd="1" zOffsetStart="0" zOffsetEnd="0" widthStart="0.2" widthEnd="0.2" />
+                <outlines>
+                    <outline id="1" outer="true" closed="false">
+                        <cornerRoad s="1" t="0" dz="0" height="1" />
+                        <cornerRoad s="5" t="0" dz="0" height="1" />
+                    </outline>
+                </outlines>
+            </object>
+            <object id="2" name="discrete guardrail" s="1" t="0" zOffset="0" hdg="0" roll="0" pitch="0" orientation="-" type="barrier" subtype="guardRail" height="1" width="0.2" length="4" validLength="0" dynamic="no">
+                <repeat s="1" length="8" distance="4" tStart="-2" tEnd="-2" heightStart="1" heightEnd="1" zOffsetStart="0" zOffsetEnd="0" widthStart="0.2" widthEnd="0.2" />
+                <outlines>
+                    <outline id="1" outer="true" closed="false">
+                        <cornerRoad s="1" t="0" dz="0" height="1" />
+                        <cornerRoad s="5" t="0" dz="0" height="1" />
+                    </outline>
+                </outlines>
+            </object>
+        </objects>
+    </road>
+</OpenDRIVE>)xml";
+
+    ASSERT_TRUE(Position::LoadOpenDriveFromXMLString(xodr));
+    OpenDrive *odr = Position::GetOpenDrive();
+    ASSERT_NE(odr, nullptr);
+
+    Road *road = odr->GetRoadById(1);
+    ASSERT_NE(road, nullptr);
+    RMObject *guardrail = FindRoadObjectById(road, 1);
+    ASSERT_NE(guardrail, nullptr);
+    ASSERT_EQ(guardrail->GetNumberOfOutlines(), 1u);
+
+    Outline *outline = guardrail->GetOutline(0);
+    ASSERT_NE(outline, nullptr);
+    ASSERT_GT(outline->corner_.size(), 2u);
+    for (OutlineCorner *corner : outline->corner_)
+    {
+        OutlineCornerRoad *corner_road = dynamic_cast<OutlineCornerRoad *>(corner);
+        ASSERT_NE(corner_road, nullptr);
+        EXPECT_NEAR(corner_road->t_, -2.0, 0.11);
+    }
+
+    RMObject *discrete_guardrail = FindRoadObjectById(road, 2);
+    ASSERT_NE(discrete_guardrail, nullptr);
+    ASSERT_EQ(discrete_guardrail->GetNumberOfOutlines(), 1u);
+    Outline *discrete_outline = discrete_guardrail->GetOutline(0);
+    ASSERT_NE(discrete_outline, nullptr);
+    for (OutlineCorner *corner : discrete_outline->corner_)
+    {
+        OutlineCornerRoad *corner_road = dynamic_cast<OutlineCornerRoad *>(corner);
+        ASSERT_NE(corner_road, nullptr);
+        EXPECT_DOUBLE_EQ(corner_road->t_, 0.0);
+    }
+
+    odr->Clear();
+}
+
 TEST(UserDataTest, CheckSomeUserDataEntries)
 {
     ASSERT_EQ(Position::LoadOpenDrive("../../../resources/xodr/crest-curve.xodr"), true);
