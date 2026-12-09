@@ -873,14 +873,16 @@ int OSIReporter::UpdateOSIDynamicGroundTruth(const std::vector<scenarioengine::O
 int OSIReporter::UpdateOSIStationaryObjectODR(roadmanager::RMObject *object, roadmanager::Road *road)
 {
     // Build the OSI base polygon (object local 2D frame) into 'base' and return the average corner
-    // height. The polygon is reported relative to the instance position/orientation (base.position /
+    // height. The average corner base z (world, incl. any corner z offset) is returned in 'base_z'.
+    // The polygon is reported relative to the instance position/orientation (base.position /
     // base.orientation). The corner positions were resolved once in RMObject::GetRepeatInstances and are
     // stored on the instance in the local frame, so here they are copied straight into base_polygon (and
     // shared with the viewer). cornerRoad corners follow the road curvature (and therefore differ between
     // repeat instances on a curve); cornerLocal corners keep a fixed local shape.
-    auto build_outline_polygon = [&](osi3::BaseStationary *base, const roadmanager::RepeatInstance &ri) -> double
+    auto build_outline_polygon = [&](osi3::BaseStationary *base, const roadmanager::RepeatInstance &ri, double &base_z) -> double
     {
         double       height_sum   = 0.0;
+        double       z_sum        = 0.0;
         unsigned int corner_count = 0;
 
         for (unsigned int k = 0; k < ri.outline_corners.size(); k++)
@@ -896,6 +898,7 @@ int OSIReporter::UpdateOSIStationaryObjectODR(roadmanager::RMObject *object, roa
                 vec->set_x(corner.x);
                 vec->set_y(corner.y);
                 height_sum += corner.height;
+                z_sum += corner.z;
                 corner_count++;
             }
 
@@ -915,7 +918,14 @@ int OSIReporter::UpdateOSIStationaryObjectODR(roadmanager::RMObject *object, roa
             }
         }
 
-        return corner_count > 0 ? height_sum / static_cast<double>(corner_count) : 0.0;
+        if (corner_count == 0)
+        {
+            base_z = ri.z;
+            return 0.0;
+        }
+
+        base_z = z_sum / static_cast<double>(corner_count);
+        return height_sum / static_cast<double>(corner_count);
     };
 
     // Emit a single OSI stationary object for one instance of the road object. The classification and
@@ -1024,11 +1034,13 @@ int OSIReporter::UpdateOSIStationaryObjectODR(roadmanager::RMObject *object, roa
         obj_osi_internal.sobj->mutable_base()->mutable_orientation()->set_yaw(GetAngleInIntervalMinusPIPlusPI(ri.h));
 
         // Outline based objects report their footprint as the OSI base polygon and derive the height
-        // from the (scaled) average outline corner height; other objects use the bounding box height.
+        // from the (scaled) average outline corner height and their base z from the average corner z
+        // (which includes any corner z offset, e.g. a tunnel roof); other objects use the bounding box.
         double height = ri.inst_hgt;
+        double base_z = ri.z;
         if (object->GetNumberOfOutlines() > 0)
         {
-            height = build_outline_polygon(obj_osi_internal.sobj->mutable_base(), ri);
+            height = build_outline_polygon(obj_osi_internal.sobj->mutable_base(), ri, base_z);
         }
 
         // Set OSI Stationary Object Boundingbox
@@ -1039,7 +1051,7 @@ int OSIReporter::UpdateOSIStationaryObjectODR(roadmanager::RMObject *object, roa
         // Set OSI Stationary Object Position (OSI origin is the center of the bounding box)
         obj_osi_internal.sobj->mutable_base()->mutable_position()->set_x(ri.x);
         obj_osi_internal.sobj->mutable_base()->mutable_position()->set_y(ri.y);
-        obj_osi_internal.sobj->mutable_base()->mutable_position()->set_z(ri.z + height / 2.0);
+        obj_osi_internal.sobj->mutable_base()->mutable_position()->set_z(base_z + height / 2.0);
 
         if (!object->GetModel3DFullPath().empty())
         {
