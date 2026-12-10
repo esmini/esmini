@@ -629,6 +629,8 @@ namespace roadgeom
         odrManager_ = odr;
         root_       = new osg::Group;
         root_->setName("esmini_generated_road_model");
+        signal_bounding_boxes_ = new osg::Group;
+        signal_bounding_boxes_->setName("odr_signal_bounding_boxes");
 
         if (generate_road_surface)
         {
@@ -1517,20 +1519,22 @@ namespace roadgeom
                 osg::ref_ptr<osg::Group> signGroup = new osg::Group;
                 tx                                 = nullptr;
                 roadmanager::Signal* signal        = road->GetSignal(s);
+                const bool           is_stop_line  = signal->GetType() == "294" && signal->GetName() == "stopline";
+                const float          min_height    = 0.001f;
+                const float          signal_height = MAX(min_height, static_cast<float>(signal->GetHeight()));
                 SetNodeName(*signGroup, prefix_road_signal, s, signal->GetName());
 
                 // create a bounding for the sign
                 osg::ref_ptr<osg::PositionAttitudeTransform> tx_bb = new osg::PositionAttitudeTransform;
-                signGroup->addChild(tx_bb);
+                signal_bounding_boxes_->addChild(tx_bb);
 
-                // avoid zero width, length and width - set to a minimum value of 0.05m
-                osg::ref_ptr<osg::ShapeDrawable> shape =
-                    new osg::ShapeDrawable(new osg::Box(osg::Vec3(0.0f, 0.0f, 0.5f * MAX(0.05f, static_cast<float>(signal->GetHeight()))),
-                                                        MAX(0.05f, static_cast<float>(signal->GetDepth())),
-                                                        MAX(0.05f, static_cast<float>(signal->GetWidth())),
-                                                        MAX(0.05f, static_cast<float>(signal->GetHeight()))));
+                // Avoid zero dimensions; render stop lines at their authored 5 mm height.
+                osg::ref_ptr<osg::ShapeDrawable> shape = new osg::ShapeDrawable(new osg::Box(osg::Vec3(0.0f, 0.0f, 0.5f * signal_height),
+                                                                                             MAX(0.05f, static_cast<float>(signal->GetDepth())),
+                                                                                             MAX(0.05f, static_cast<float>(signal->GetWidth())),
+                                                                                             signal_height));
 
-                shape->setColor(osg::Vec4(0.8f, 0.8f, 0.8f, 1.0f));
+                shape->setColor(is_stop_line ? osg::Vec4(1.0f, 1.0f, 1.0f, 1.0f) : osg::Vec4(0.8f, 0.8f, 0.8f, 1.0f));
                 tx_bb->addChild(shape);
                 tx_bb->setPosition(osg::Vec3(static_cast<float>(signal->GetX() - origin[0]),
                                              static_cast<float>(signal->GetY() - origin[1]),
