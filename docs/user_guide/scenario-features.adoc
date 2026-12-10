@@ -533,10 +533,10 @@ The `distance` attribute decides the repetition mode:
 
 When the repeated object also has an `<outline>`, the corner type again determines the result of the repetition:
 
-- *cornerRoad outline* - each instance resolves its corners against the road reference line at that instance's `s`. The repeated shapes therefore *bend with the road* and stay aligned to it.
+- *cornerRoad outline* - authored `(s, t)` coordinates are absolute road positions and are not offset by the object's `s`/`t` or by the repeat's initial `s`/`tStart`. Subsequent instances add the longitudinal repeat advancement and the change in the interpolated lateral position from `tStart`. Each corner is resolved against the road reference line, so the repeated shapes *bend with the road*.
 - *cornerLocal outline* - each instance keeps the *rigid* local shape; only its placement (position + heading) changes along the road. The shape itself is not distorted by curvature.
 
-If a dimension grows along the repeat (e.g. an interpolated `width`), both cornerRoad and cornerLocal outlines are scaled accordingly, while authored marking widths are preserved. Scaling is relative to the repeat's start dimension when provided, otherwise to the object's dimension, about the object reference point. Corner base offsets and extrusion heights are scaled with height; the placement elevation is not. Outline scaling and zero-gap outline repetition are intentional compatibility behaviors; see link:known-deviations.html#deviations-opendrive[Known deviations / OpenDRIVE].
+If a dimension grows along the repeat (e.g. an interpolated `width`), both cornerRoad and cornerLocal outlines are scaled accordingly, while authored marking widths are preserved. Scaling is relative to the repeat's start dimension when provided, otherwise to the object's dimension. A cornerLocal outline scales about its local origin; a repeated cornerRoad outline scales its road-coordinate offsets from the repeat's initial `(s, tStart)`. Corner base offsets and extrusion heights are scaled with height; the placement elevation is not. Outline scaling and zero-gap outline repetition are intentional compatibility behaviors; see link:known-deviations.html#deviations-opendrive[Known deviations / OpenDRIVE].
 
 [NOTE]
 ====

@@ -164,10 +164,10 @@
             <object type="crosswalk" id="3" s="152.0" t="0.0" hdg="1.5707964" zOffset="0.0">
                 <outlines>
                     <outline id="0" closed="true">
-                        <cornerLocal u="-3.2" v="-2.0" z="0.0" height="4.0" id="0" />
-                        <cornerLocal u="3.2" v="-2.0" z="0.0" height="4.0" id="1" />
-                        <cornerLocal u="3.2" v="2.0" z="0.0" height="4.0" id="2" />
-                        <cornerLocal u="-3.2" v="2.0" z="0.0" height="4.0" id="3" />
+                        <cornerLocal u="-3.2" v="-2.0" z="0.0" height="0.0" id="0" />
+                        <cornerLocal u="3.2" v="-2.0" z="0.0" height="0.0" id="1" />
+                        <cornerLocal u="3.2" v="2.0" z="0.0" height="0.0" id="2" />
+                        <cornerLocal u="-3.2" v="2.0" z="0.0" height="0.0" id="3" />
                     </outline>
                 </outlines>
                 <markings>
@@ -185,7 +185,7 @@
                     </marking>
                 </markings>
             </object>
-            <object type="parkingSpace" name="parkingSpace" id="4" s="2.5" t="0.0" zOffset="0.0">
+            <object type="parkingSpace" name="parkingSpace" id="4" s="20.5" t="3.25" zOffset="0.0">
                 <repeat distance="3.53" tStart="3.25" tEnd="3.25" length="45" s="20.5"
                     heightStart="4.0"
                     heightEnd="4.0" zOffsetEnd="0.0" zOffsetStart="0.0" />
@@ -235,10 +235,10 @@
                     zOffsetStart="0.0" tStart="3.25" tEnd="3.25" length="45" s="90" />
                 <outlines>
                     <outline id="0" closed="true">
-                        <cornerRoad s="0" t="3.25" dz="0.0" height="4.0" id="0" />
-                        <cornerRoad s="2.5" t="3.25" dz="0.0" height="4.0" id="1" />
-                        <cornerRoad s="2.5" t="8.25" dz="0.0" height="4.0" id="2" />
-                        <cornerRoad s="0" t="8.25" dz="0.0" height="4.0" id="3" />
+                        <cornerRoad s="90" t="3.25" dz="0.0" height="4.0" id="0" />
+                        <cornerRoad s="92.5" t="3.25" dz="0.0" height="4.0" id="1" />
+                        <cornerRoad s="92.5" t="8.25" dz="0.0" height="4.0" id="2" />
+                        <cornerRoad s="90" t="8.25" dz="0.0" height="4.0" id="3" />
                     </outline>
                 </outlines>
                 <markings>
@@ -279,10 +279,10 @@
                     tEnd="4.5" length="18" s="172.5" />
                 <outlines>
                     <outline id="0" closed="true">
-                        <cornerRoad s="0.0" t="-1.25" dz="0.0" height="4.0" id="0" />
-                        <cornerRoad s="5.0" t="-1.25" dz="0.0" height="4.0" id="1" />
-                        <cornerRoad s="5.0" t="1.25" dz="0.0" height="4.0" id="2" />
-                        <cornerRoad s="0.0" t="1.25" dz="0.0" height="4.0" id="3" />
+                        <cornerRoad s="170.0" t="3.75" dz="0.0" height="4.0" id="0" />
+                        <cornerRoad s="175.0" t="3.75" dz="0.0" height="4.0" id="1" />
+                        <cornerRoad s="175.0" t="5.75" dz="0.0" height="4.0" id="2" />
+                        <cornerRoad s="170.0" t="5.75" dz="0.0" height="4.0" id="3" />
                     </outline>
                 </outlines>
                 <markings>

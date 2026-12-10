@@ -6265,7 +6265,7 @@ std::vector<RepeatInstance> RMObject::GetRepeatInstances(Road* road) const
     // they follow the road curvature; cornerLocal corners keep a fixed local shape. The result is stored
     // in the instance local frame so OSI can use it directly for base_polygon, while the viewer rotates
     // and translates it by the instance pose to obtain world coordinates.
-    auto resolve_corners = [this, road](RepeatInstance& ri)
+    auto resolve_corners = [this, road, rep, repeated](RepeatInstance& ri)
     {
         const double ch = cos(ri.h);
         const double sh = sin(ri.h);
@@ -6275,17 +6275,20 @@ std::vector<RepeatInstance> RMObject::GetRepeatInstances(Road* road) const
         // and a unit extrusion offset (z_unit) that is multiplied by scale_hgt, so the caller can form
         // both the scaled outline z (z_base + z_unit * scale_hgt) and the marking floor z (z_base +
         // z_unit), which only differ in height scaling.
-        auto resolve_one = [this,
-                            road,
+        auto resolve_one = [road,
+                            rep,
+                            repeated,
                             &ri,
                             ch,
                             sh](OutlineCorner* corner, double scale_len, double scale_wid, double& wx, double& wy, double& z_base, double& z_unit)
         {
             if (OutlineCornerRoad* cr = dynamic_cast<OutlineCornerRoad*>(corner))
             {
-                // cornerRoad: re-evaluate on the road at the instance position (curvature aware)
-                const double corner_s = ri.s + (cr->s_ - cr->center_s_) * scale_len;
-                const double corner_t = ri.t + (cr->t_ - cr->center_t_) * scale_wid;
+                // Authored road coordinates override the initial placement; repeats add only their progression.
+                const double center_s = repeated ? rep->GetS() : cr->center_s_;
+                const double center_t = repeated ? rep->GetTStart() : cr->center_t_;
+                const double corner_s = ri.s + (cr->s_ - center_s) * scale_len;
+                const double corner_t = ri.t + (cr->t_ - center_t) * scale_wid;
                 Position     cp;
                 cp.SetTrackPos(road != nullptr ? road->GetId() : cr->roadId_, corner_s, corner_t);
                 wx     = cp.GetX();
@@ -6414,7 +6417,7 @@ std::vector<RepeatInstance> RMObject::GetRepeatInstances(Road* road) const
                     double offset;
                     if (const auto* cr = dynamic_cast<OutlineCornerRoad*>(corner))
                     {
-                        offset = (cr->s_ - cr->center_s_) * ri.scale_len;
+                        offset = (cr->s_ - rep->GetS()) * ri.scale_len;
                     }
                     else
                     {
