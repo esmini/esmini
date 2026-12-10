@@ -1643,9 +1643,20 @@ namespace roadgeom
 
             for (unsigned int o = 0; o < road->GetNumberOfObjects(); o++)
             {
-                roadmanager::RMObject*       object  = road->GetRoadObject(o);
-                osg::ref_ptr<osg::Texture2D> texture = nullptr;
-                osg::Vec4                    color;
+                roadmanager::RMObject*                   object  = road->GetRoadObject(o);
+                osg::ref_ptr<osg::Texture2D>             texture = nullptr;
+                osg::Vec4                                color;
+                std::vector<roadmanager::RepeatInstance> instances;
+                bool                                     instances_resolved = false;
+                auto                                     get_instances      = [&]() -> const std::vector<roadmanager::RepeatInstance>&
+                {
+                    if (!instances_resolved)
+                    {
+                        instances          = object->GetRepeatInstances(road);
+                        instances_resolved = true;
+                    }
+                    return instances;
+                };
                 tx                   = nullptr;
                 std::string obj_type = prefix_road_object;  // road object is default
                 switch (object->GetTunnelComponentType())
@@ -1704,7 +1715,7 @@ namespace roadgeom
                 {
                     // Repeated object (separate copies) with outline(s): create curvature-aware geometry
                     // per instance so cornerRoad outlines follow the road (e.g. distorted in curves).
-                    CreateRepeatedOutlineObjects(object, road, color, origin, objGroup.get(), obj_type, texture);
+                    CreateRepeatedOutlineObjects(object, get_instances(), color, origin, objGroup.get(), obj_type, texture);
                     LOG_INFO("Created repeated outline geometry for object {}.", object->GetName());
                 }
                 else
@@ -1774,11 +1785,11 @@ namespace roadgeom
                                         objGroup->addChild(olgroup);
                                     }
                                 }
-                                CreateObjectBoundingBoxes(object, road, color, origin, objGroup.get());
+                                CreateObjectBoundingBoxes(object, road, instances, color, origin, objGroup.get());
 
                                 if (has_markings)
                                 {
-                                    osg::ref_ptr<osg::Group> markings_group = CreateObjectMarkings(object, road, origin);
+                                    osg::ref_ptr<osg::Group> markings_group = CreateObjectMarkings(object, get_instances(), origin);
                                     if (markings_group != nullptr && markings_group->getNumChildren() > 0)
                                     {
                                         SetNodeName(*markings_group,
@@ -1968,27 +1979,21 @@ namespace roadgeom
                         else  // repeated objects (separate or continuous)
                         {
                             double factor  = cur_s / rep->GetLength();
-                            double t       = rep->GetTStart() + factor * (rep->GetTEnd() - rep->GetTStart());
                             s              = rep->GetS() + cur_s;
-                            double zOffset = rep->GetZOffsetStart() + factor * (rep->GetZOffsetEnd() - rep->GetZOffsetStart());
+                            double zOffset = rep->GetZOffsetAt(factor);
 
                             // position mode relative for aligning to road heading
-                            pos.SetTrackPosMode(road->GetId(),
-                                                s,
-                                                t,
-                                                roadmanager::Position::PosMode::H_REL | roadmanager::Position::PosMode::Z_REL |
-                                                    roadmanager::Position::PosMode::P_REL | roadmanager::Position::PosMode::R_REL);
+                            rep->ResolvePosition(road, cur_s, pos);
 
                             // Find angle based on delta t
-                            double h_offset = atan2(rep->GetTEnd() - rep->GetTStart(), rep->GetLength());
-                            pos.SetHeadingRelative(h_offset);
+                            double h_offset = rep->GetHeadingOffset();
 
                             if (tx == nullptr && rep->GetDistance() < SMALL_NUMBER)  // one single continuous object to be created
                             {
                                 // add two vertices at this s-value
                                 double x   = 0.0;
-                                double y   = rep->GetWidthStart() + factor * (rep->GetWidthEnd() - rep->GetWidthStart());
-                                double z   = rep->GetHeightStart() + factor * (rep->GetHeightEnd() - rep->GetHeightStart());
+                                double y   = rep->GetWidthAt(factor);
+                                double z   = rep->GetHeightAt(factor);
                                 double p0x = 0.0;
                                 double p0y = 0.0;
                                 double p1x = 0.0;
@@ -2011,8 +2016,7 @@ namespace roadgeom
                             {
                                 if (rep->GetLengthStart() > SMALL_NUMBER || rep->GetLengthEnd() > SMALL_NUMBER)
                                 {
-                                    scale_x =
-                                        ((rep->GetLengthStart() + factor * (rep->GetLengthEnd() - rep->GetLengthStart())) / cos(h_offset)) / dim_x;
+                                    scale_x = (rep->GetLengthAt(factor) / cos(h_offset)) / dim_x;
                                 }
                                 else
                                 {
@@ -2020,11 +2024,11 @@ namespace roadgeom
                                 }
                                 if (rep->GetWidthStart() > SMALL_NUMBER || rep->GetWidthEnd() > SMALL_NUMBER)
                                 {
-                                    scale_y = (rep->GetWidthStart() + factor * (rep->GetWidthEnd() - rep->GetWidthStart())) / dim_y;
+                                    scale_y = rep->GetWidthAt(factor) / dim_y;
                                 }
                                 if (rep->GetHeightStart() > SMALL_NUMBER || rep->GetHeightEnd() > SMALL_NUMBER)
                                 {
-                                    scale_z = (rep->GetHeightStart() + factor * (rep->GetHeightEnd() - rep->GetHeightStart())) / dim_z;
+                                    scale_z = rep->GetHeightAt(factor) / dim_z;
                                 }
                                 if (rep->GetRadiusStart() > SMALL_NUMBER || rep->GetRadiusEnd() > SMALL_NUMBER)
                                 {
@@ -2150,12 +2154,12 @@ namespace roadgeom
                 }
 
                 // Wireframe and solid bounding box representations (toggle with the same view modes).
-                CreateObjectBoundingBoxes(object, road, color, origin, objGroup.get());
+                CreateObjectBoundingBoxes(object, road, object->IsRepeatDiscrete() ? get_instances() : instances, color, origin, objGroup.get());
 
                 // Object markings (e.g. parking space lines, crosswalk stripes)
                 if (object->GetNumberOfMarkings() > 0)
                 {
-                    osg::ref_ptr<osg::Group> markings_group = CreateObjectMarkings(object, road, origin);
+                    osg::ref_ptr<osg::Group> markings_group = CreateObjectMarkings(object, get_instances(), origin);
                     if (markings_group != nullptr && markings_group->getNumChildren() > 0)
                     {
                         SetNodeName(*markings_group,
@@ -2212,25 +2216,18 @@ namespace roadgeom
     // The corner is matched by its index within the outline (outline corner ids are not guaranteed to be
     // unique - e.g. tree crown outlines omit ids, so they all default to 0 - hence an id based lookup
     // would collapse the whole outline onto a single corner).
-    static std::function<void(roadmanager::OutlineCorner*, double&, double&, double&)>
-    MakeInstanceOutlineCornerPosFn(const roadmanager::RepeatInstance& ri, roadmanager::Outline* outline, unsigned int outline_index)
+    static std::function<void(size_t, double&, double&, double&)> MakeInstanceOutlineCornerPosFn(const roadmanager::RepeatInstance& ri,
+                                                                                                 roadmanager::Outline*              outline,
+                                                                                                 unsigned int                       outline_index)
     {
         const double ch = cos(ri.h);
         const double sh = sin(ri.h);
-        return [ri, outline, outline_index, ch, sh](roadmanager::OutlineCorner* corner, double& x, double& y, double& z)
+        return [&ri, outline, outline_index, ch, sh](size_t index, double& x, double& y, double& z)
         {
             const roadmanager::ResolvedOutlineCorner* rc = nullptr;
-            if (outline != nullptr && outline_index < ri.outline_corners.size())
+            if (outline_index < ri.outline_corners.size() && index < ri.outline_corners[outline_index].size())
             {
-                const std::vector<roadmanager::ResolvedOutlineCorner>& group = ri.outline_corners[outline_index];
-                for (size_t k = 0; k < outline->corner_.size() && k < group.size(); k++)
-                {
-                    if (outline->corner_[k] == corner)
-                    {
-                        rc = &group[k];
-                        break;
-                    }
-                }
+                rc = &ri.outline_corners[outline_index][index];
             }
             if (rc != nullptr)
             {
@@ -2240,19 +2237,19 @@ namespace roadgeom
             }
             else
             {
-                corner->GetPos(x, y, z);
+                outline->corner_[index]->GetPos(x, y, z);
             }
         };
     }
 
-    void RoadGeom::CreateRepeatedOutlineObjects(roadmanager::RMObject* object,
-                                                roadmanager::Road*     road,
-                                                osg::Vec4              color,
-                                                const osg::Vec3d&      origin,
-                                                osg::Group*            objGroup,
-                                                const std::string&     obj_type,
-                                                osg::Texture2D*        texture,
-                                                double                 texture_scale)
+    void RoadGeom::CreateRepeatedOutlineObjects(roadmanager::RMObject*                          object,
+                                                const std::vector<roadmanager::RepeatInstance>& instances,
+                                                osg::Vec4                                       color,
+                                                const osg::Vec3d&                               origin,
+                                                osg::Group*                                     objGroup,
+                                                const std::string&                              obj_type,
+                                                osg::Texture2D*                                 texture,
+                                                double                                          texture_scale)
     {
         roadmanager::Repeat* rep = object->GetRepeat();
         if (rep == nullptr || objGroup == nullptr)
@@ -2262,7 +2259,7 @@ namespace roadgeom
 
         // Placement of every repeat copy is computed once in RoadManager (shared with the OSI reporter).
         int nCopies = 0;
-        for (const roadmanager::RepeatInstance& ri : object->GetRepeatInstances(road))
+        for (const roadmanager::RepeatInstance& ri : instances)
         {
             for (unsigned int j = 0; j < object->GetNumberOfOutlines(); j++)
             {
@@ -2283,14 +2280,13 @@ namespace roadgeom
         }
     }
 
-    osg::ref_ptr<osg::Group> RoadGeom::CreateOutlineObject(
-        roadmanager::Outline*                                                              outline,
-        osg::Vec4                                                                          color,
-        const osg::Vec3d&                                                                  origin,
-        const std::function<void(roadmanager::OutlineCorner*, double&, double&, double&)>& corner_pos_fn,
-        double                                                                             height_scale,
-        osg::Texture2D*                                                                    texture,
-        double                                                                             texture_scale)
+    osg::ref_ptr<osg::Group> RoadGeom::CreateOutlineObject(roadmanager::Outline*                                         outline,
+                                                           osg::Vec4                                                     color,
+                                                           const osg::Vec3d&                                             origin,
+                                                           const std::function<void(size_t, double&, double&, double&)>& corner_pos_fn,
+                                                           double                                                        height_scale,
+                                                           osg::Texture2D*                                               texture,
+                                                           double                                                        texture_scale)
     {
         if (outline == 0)
         {
@@ -2308,15 +2304,15 @@ namespace roadgeom
 
         // Resolve a corner world position, optionally via a caller provided function (e.g. per repeat
         // instance placement). Falls back to the corner's own road based position.
-        auto getPos = [&](roadmanager::OutlineCorner* corner, double& x, double& y, double& z)
+        auto getPos = [&](size_t index, double& x, double& y, double& z)
         {
             if (corner_pos_fn)
             {
-                corner_pos_fn(corner, x, y, z);
+                corner_pos_fn(index, x, y, z);
             }
             else
             {
-                corner->GetPos(x, y, z);
+                outline->corner_[index]->GetPos(x, y, z);
             }
             z += z_lift;
         };
@@ -2343,7 +2339,7 @@ namespace roadgeom
         {
             double                      x, y, z;
             roadmanager::OutlineCorner* corner = outline->corner_[i];
-            getPos(corner, x, y, z);
+            getPos(i, x, y, z);
             (*vertices_sides)[i * 2 + 0].set(static_cast<float>(x - origin[0]),
                                              static_cast<float>(y - origin[1]),
                                              static_cast<float>(z + cornerHeight(corner)));
@@ -2352,7 +2348,7 @@ namespace roadgeom
             if (i > 0)
             {
                 double x1, y1, z1;
-                getPos(outline->corner_[i - 1], x1, y1, z1);
+                getPos(i - 1, x1, y1, z1);
                 float dx = x1 - x;
                 float dy = y1 - y;
                 cumulative_side_dist += std::sqrt(dx * dx + dy * dy);
@@ -2372,7 +2368,7 @@ namespace roadgeom
                                                                         static_cast<float>(z));
 
                 double x2, y2, z2;
-                getPos(outline->corner_[outline->corner_.size() - 1 - i], x2, y2, z2);
+                getPos(outline->corner_.size() - 1 - i, x2, y2, z2);
                 float dx    = x2 - x;
                 float dy    = y2 - y;
                 float width = std::sqrt(dx * dx + dy * dy);
@@ -2394,8 +2390,8 @@ namespace roadgeom
                 unsigned left_index  = i / 2;
 
                 double xl, yl, zl, xr, yr, zr;
-                getPos(outline->corner_[left_index], xl, yl, zl);
-                getPos(outline->corner_[right_index], xr, yr, zr);
+                getPos(left_index, xl, yl, zl);
+                getPos(right_index, xr, yr, zr);
 
                 (*vertices_top)[i].set(static_cast<float>(xr - origin[0]),
                                        static_cast<float>(yr - origin[1]),
@@ -2416,8 +2412,8 @@ namespace roadgeom
                     unsigned right_index_prev = outline->corner_.size() - 1 - ((i - 2) / 2);
 
                     double xl_prev, yl_prev, zl_prev, xr_prev, yr_prev, zr_prev;
-                    getPos(outline->corner_[left_index_prev], xl_prev, yl_prev, zl_prev);
-                    getPos(outline->corner_[right_index_prev], xr_prev, yr_prev, zr_prev);
+                    getPos(left_index_prev, xl_prev, yl_prev, zl_prev);
+                    getPos(right_index_prev, xr_prev, yr_prev, zr_prev);
 
                     osg::Vec3f left_prev(xl_prev, yl_prev, zl_prev);
                     osg::Vec3f right_prev(xr_prev, yr_prev, zr_prev);
@@ -2513,13 +2509,14 @@ namespace roadgeom
         return group;
     }
 
-    void RoadGeom::CreateObjectBoundingBoxes(roadmanager::RMObject* object,
-                                             roadmanager::Road*     road,
-                                             osg::Vec4              color,
-                                             const osg::Vec3d&      origin,
-                                             osg::Group*            objGroup,
-                                             osg::Texture2D*        texture,
-                                             double                 texture_scale)
+    void RoadGeom::CreateObjectBoundingBoxes(roadmanager::RMObject*                          object,
+                                             roadmanager::Road*                              road,
+                                             const std::vector<roadmanager::RepeatInstance>& instances,
+                                             osg::Vec4                                       color,
+                                             const osg::Vec3d&                               origin,
+                                             osg::Group*                                     objGroup,
+                                             osg::Texture2D*                                 texture,
+                                             double                                          texture_scale)
     {
         if (object == nullptr || road == nullptr || objGroup == nullptr)
         {
@@ -2588,14 +2585,10 @@ namespace roadgeom
                 {
                     continue;
                 }
-                std::function<void(roadmanager::OutlineCorner*, double&, double&, double&)> corner_pos_fn;
+                std::function<void(size_t, double&, double&, double&)> corner_pos_fn;
                 if (ri_ptr != nullptr)
                 {
                     corner_pos_fn = MakeInstanceOutlineCornerPosFn(*ri_ptr, outline, j);
-                }
-                else
-                {
-                    corner_pos_fn = [](roadmanager::OutlineCorner* corner, double& x, double& y, double& z) { corner->GetPos(x, y, z); };
                 }
                 osg::ref_ptr<osg::Group> fill = CreateOutlineObject(outline, color, origin, corner_pos_fn, height_scale, texture, texture_scale);
                 osg::ref_ptr<osg::Group> wire = CreateOutlineObject(outline, color, origin, corner_pos_fn, height_scale, texture, texture_scale);
@@ -2637,7 +2630,7 @@ namespace roadgeom
         }
         else
         {
-            for (const roadmanager::RepeatInstance& ri : object->GetRepeatInstances(road))
+            for (const roadmanager::RepeatInstance& ri : instances)
             {
                 if (has_outlines)
                 {
@@ -2678,7 +2671,9 @@ namespace roadgeom
         objGroup->addChild(bb_fill.get());
     }
 
-    osg::ref_ptr<osg::Group> RoadGeom::CreateObjectMarkings(roadmanager::RMObject* object, roadmanager::Road* road, const osg::Vec3d& origin)
+    osg::ref_ptr<osg::Group> RoadGeom::CreateObjectMarkings(roadmanager::RMObject*                          object,
+                                                            const std::vector<roadmanager::RepeatInstance>& instances,
+                                                            const osg::Vec3d&                               origin)
     {
         if (object == nullptr || object->GetNumberOfMarkings() == 0)
         {
@@ -2707,15 +2702,6 @@ namespace roadgeom
 
         auto emit_instance = [&](const roadmanager::RepeatInstance& ri)
         {
-            const double inst_x   = ri.x;
-            const double inst_y   = ri.y;
-            const double inst_z   = ri.z;
-            const double inst_h   = ri.h;
-            const double inst_len = ri.inst_len;
-            const double inst_wid = ri.inst_wid;
-            const double ch       = cos(inst_h);
-            const double sh       = sin(inst_h);
-
             std::vector<SideEdge> side_edges;
 
             // Shift a centerline polyline sideways (custom "lateralOffset" userData feature). Positive
@@ -2811,24 +2797,20 @@ namespace roadgeom
             for (unsigned int m = 0; m < object->GetNumberOfMarkings(); m++)
             {
                 const roadmanager::ObjectMarking* marking = object->GetMarking(m);
-                const double                      z       = inst_z + marking->z_offset_;
+                std::vector<id_t>                 missing_corners;
+                const auto                        points = ri.GetMarkingPoints(*marking, &missing_corners);
+                for (id_t corner_id : missing_corners)
+                {
+                    LOG_WARN("Object {} marking references unknown outline corner id {}, skipping point", object->GetName(), corner_id);
+                }
 
                 if (marking->UsesOutline())
                 {
                     std::vector<osg::Vec3d> polyline;  // world coordinates (origin subtracted later)
-
-                    for (id_t corner_id : marking->corner_references_)
+                    polyline.reserve(points.size());
+                    for (const auto& point : points)
                     {
-                        const roadmanager::ResolvedOutlineCorner* rc = ri.FindCorner(corner_id);
-                        if (rc == nullptr)
-                        {
-                            LOG_WARN("Object {} marking references unknown outline corner id {}, skipping point", object->GetName(), corner_id);
-                            continue;
-                        }
-                        // Reuse the resolved corner (scaled edge, object floor) and transform to world.
-                        const double wx = inst_x + rc->x * ch - rc->y * sh;
-                        const double wy = inst_y + rc->x * sh + rc->y * ch;
-                        polyline.emplace_back(wx, wy, rc->marking_z + marking->z_offset_);
+                        polyline.emplace_back(point[0], point[1], point[2]);
                     }
 
                     // Apply optional lateral shift (left +, right -) to the marking centerline.
@@ -2867,45 +2849,11 @@ namespace roadgeom
                                                      closed);
                     }
                 }
-                else if (marking->side_ != roadmanager::ObjectMarking::Side::NONE)
+                else if (points.size() == 2)
                 {
-                    // Marking attached to one side of the object bounding box (local u/v frame).
-                    // u points along object heading (length), v to the left (width).
-                    double half_l = 0.5 * inst_len;
-                    double half_w = 0.5 * inst_wid;
-                    double u0 = 0.0, v0 = 0.0, u1 = 0.0, v1 = 0.0;
-                    switch (marking->side_)
-                    {
-                        case roadmanager::ObjectMarking::Side::FRONT:
-                            u0 = half_l;
-                            v0 = -half_w;
-                            u1 = half_l;
-                            v1 = half_w;
-                            break;
-                        case roadmanager::ObjectMarking::Side::REAR:
-                            u0 = -half_l;
-                            v0 = -half_w;
-                            u1 = -half_l;
-                            v1 = half_w;
-                            break;
-                        case roadmanager::ObjectMarking::Side::LEFT:
-                            u0 = -half_l;
-                            v0 = half_w;
-                            u1 = half_l;
-                            v1 = half_w;
-                            break;
-                        case roadmanager::ObjectMarking::Side::RIGHT:
-                            u0 = -half_l;
-                            v0 = -half_w;
-                            u1 = half_l;
-                            v1 = -half_w;
-                            break;
-                        default:
-                            break;
-                    }
                     SideEdge se;
-                    se.p0.set(inst_x + u0 * ch - v0 * sh, inst_y + u0 * sh + v0 * ch, z);
-                    se.p1.set(inst_x + u1 * ch - v1 * sh, inst_y + u1 * sh + v1 * ch, z);
+                    se.p0.set(points[0][0], points[0][1], points[0][2]);
+                    se.p1.set(points[1][0], points[1][1], points[1][2]);
 
                     // Keep the un-offset edge endpoints so adjacent sides still share corners for
                     // stitching; the lateral shift is applied to the assembled chain polyline below.
@@ -3093,7 +3041,7 @@ namespace roadgeom
         // Replicate markings for each resolved instance (single object, or one per repeat copy). The
         // instance placement and corner resolution are computed once in RoadManager so the viewer and
         // OSI stay in sync.
-        for (const roadmanager::RepeatInstance& ri : object->GetRepeatInstances(road))
+        for (const roadmanager::RepeatInstance& ri : instances)
         {
             emit_instance(ri);
         }

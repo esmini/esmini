@@ -4,6 +4,7 @@
 #include <vector>
 #include <stdexcept>
 #include <algorithm>
+#include <iterator>
 #include <cmath>
 #include <set>
 #include <sstream>
@@ -239,7 +240,10 @@ TEST(RoadGeomTest, LaneHeightBoundaryBeforeRejectedCandidate)
     ASSERT_EQ(roads->getNumChildren(), 1u);
     osg::Geode* geode = roads->getChild(0)->asGeode();
     ASSERT_NE(geode, nullptr);
-    osg::Geometry* geometry = geode->getDrawable(0)->asGeometry();
+    ASSERT_GT(geode->getNumDrawables(), 0u);
+    auto* drawable = geode->getDrawable(0);
+    ASSERT_NE(drawable, nullptr);
+    osg::Geometry* geometry = drawable->asGeometry();
     ASSERT_NE(geometry, nullptr);
     const auto* vertices = dynamic_cast<const osg::Vec3Array*>(geometry->getVertexArray());
     ASSERT_NE(vertices, nullptr);
@@ -264,7 +268,19 @@ TEST(RoadGeomTest, LaneHeightBoundaryBeforeRejectedCandidate)
 
 TEST(RoadGeomTest, ZeroGapOutlineInstancesAndBoundingBoxes)
 {
-    ASSERT_TRUE(Position::LoadOpenDrive("../../../EnvironmentSimulator/Unittest/xodr/road_object_zero_gap_repeat.xodr"));
+    pugi::xml_document doc;
+    ASSERT_TRUE(doc.load_file("../../../EnvironmentSimulator/Unittest/xodr/road_object_zero_gap_repeat.xodr"));
+    auto object                         = doc.child("OpenDRIVE").child("road").child("objects").find_child_by_attribute("object", "id", "2");
+    auto marking                        = object.append_child("markings").append_child("marking");
+    marking.append_attribute("width")   = 0.1;
+    marking.append_attribute("zOffset") = 0.01;
+    for (int corner_id : {0, 999, 1})
+    {
+        marking.append_child("cornerReference").append_attribute("id") = corner_id;
+    }
+    std::ostringstream xml;
+    doc.save(xml);
+    ASSERT_TRUE(Position::LoadOpenDriveFromXMLString(xml.str().c_str()));
     roadgeom::RoadGeom mesh(Position::GetOpenDrive(), nullptr, osg::Vec3d(), true, true, "");
     struct OutlineVisitor : osg::NodeVisitor
     {
@@ -272,6 +288,7 @@ TEST(RoadGeomTest, ZeroGapOutlineInstancesAndBoundingBoxes)
         {
             setNodeMaskOverride(~0u);
         }
+        using osg::NodeVisitor::apply;
         void apply(osg::Node& node) override
         {
             const auto& name = node.getName();
@@ -279,7 +296,7 @@ TEST(RoadGeomTest, ZeroGapOutlineInstancesAndBoundingBoxes)
             {
                 road_copies++;
             }
-            if (name.find("Scaled local outline_") != std::string::npos)
+            if (name.find("Scaled local outline_") != std::string::npos && name.find("_markings") == std::string::npos)
             {
                 if (name.find("_bb") == std::string::npos)
                 {
@@ -291,16 +308,139 @@ TEST(RoadGeomTest, ZeroGapOutlineInstancesAndBoundingBoxes)
                     bounding_groups++;
                 }
             }
+            if (name == "road_object_2_Scaled local outline_markings")
+            {
+                auto* group = node.asGroup();
+                ASSERT_NE(group, nullptr);
+                for (unsigned int i = 0; i < group->getNumChildren(); i++)
+                {
+                    auto* geode = group->getChild(i)->asGeode();
+                    ASSERT_NE(geode, nullptr);
+                    ASSERT_GT(geode->getNumDrawables(), 0u);
+                    auto* drawable = geode->getDrawable(0);
+                    ASSERT_NE(drawable, nullptr);
+                    auto* geometry = drawable->asGeometry();
+                    ASSERT_NE(geometry, nullptr);
+                    auto* vertices = dynamic_cast<osg::Vec3Array*>(geometry->getVertexArray());
+                    ASSERT_NE(vertices, nullptr);
+                    ASSERT_GE(vertices->size(), 2u);
+                    marking_starts.push_back((vertices->at(0) + vertices->at(1)) * 0.5f);
+                }
+            }
             traverse(node);
         }
-        unsigned int road_copies     = 0;
-        unsigned int local_copies    = 0;
-        unsigned int bounding_groups = 0;
+        unsigned int            road_copies     = 0;
+        unsigned int            local_copies    = 0;
+        unsigned int            bounding_groups = 0;
+        std::vector<osg::Vec3d> marking_starts;
     } visitor;
     mesh.root_->accept(visitor);
     EXPECT_EQ(visitor.road_copies, 4u);
     EXPECT_EQ(visitor.local_copies, 3u);
     EXPECT_EQ(visitor.bounding_groups, 2u);
+    ASSERT_EQ(visitor.marking_starts.size(), 3u);
+    const double offsets[] = {0.0, 4.0, 9.6};
+    for (size_t i = 0; i < visitor.marking_starts.size(); i++)
+    {
+        const double scale = 1.0 + offsets[i] / 10.0;
+        EXPECT_NEAR(visitor.marking_starts[i].x(), 1.0 + offsets[i], 1e-5);
+        EXPECT_NEAR(visitor.marking_starts[i].y(), 3.0 - 0.5 * scale, 1e-5);
+        EXPECT_NEAR(visitor.marking_starts[i].z(), 0.1 * (1.0 + offsets[i]) + 0.25 + 0.5 + 0.01, 1e-5);
+    }
+}
+
+TEST(RoadGeomTest, DiscreteStandInRepeatPlacement)
+{
+    ASSERT_TRUE(Position::LoadOpenDriveFromXMLString(R"(
+        <OpenDRIVE>
+            <header revMajor="1" revMinor="6"/>
+            <road id="1" length="30" junction="-1">
+                <planView><geometry s="0" x="0" y="0" hdg="0" length="30"><arc curvature="0.02"/></geometry></planView>
+                <elevationProfile><elevation s="0" a="0" b="0.1" c="0" d="0"/></elevationProfile>
+                <lanes><laneSection s="0"><center><lane id="0" type="none" level="false"/></center></laneSection></lanes>
+                <objects>
+                    <object id="5" name="repeat_standin_test" type="pole" s="1" t="0" length="4" width="2" height="2" hdg="0.2">
+                        <repeat s="2" length="8" distance="4" tStart="-1" tEnd="1"
+                            lengthStart="4" lengthEnd="8" widthStart="2" widthEnd="4" heightStart="2" heightEnd="4"
+                            zOffsetStart="0.25" zOffsetEnd="1.25"/>
+                        <markings><marking side="front" width="0.1"/></markings>
+                    </object>
+                </objects>
+            </road>
+        </OpenDRIVE>)"));
+    roadgeom::RoadGeom mesh(Position::GetOpenDrive(), nullptr, osg::Vec3d(), true, true, "");
+    struct InstanceVisitor : osg::NodeVisitor
+    {
+        InstanceVisitor() : osg::NodeVisitor(osg::NodeVisitor::TRAVERSE_ALL_CHILDREN)
+        {
+            setNodeMaskOverride(~0u);
+        }
+        using osg::NodeVisitor::apply;
+        void apply(osg::Node& node) override
+        {
+            if (node.getName() == "road_object_5_repeat_standin_test_markings")
+            {
+                marking_groups++;
+                auto* group = node.asGroup();
+                ASSERT_NE(group, nullptr);
+                for (unsigned int i = 0; i < group->getNumChildren(); i++)
+                {
+                    auto* geode = group->getChild(i)->asGeode();
+                    ASSERT_NE(geode, nullptr);
+                    ASSERT_GT(geode->getNumDrawables(), 0u);
+                    auto* drawable = geode->getDrawable(0);
+                    ASSERT_NE(drawable, nullptr);
+                    auto* geometry = drawable->asGeometry();
+                    ASSERT_NE(geometry, nullptr);
+                    auto* vertices = dynamic_cast<osg::Vec3Array*>(geometry->getVertexArray());
+                    ASSERT_NE(vertices, nullptr);
+                    ASSERT_GE(vertices->size(), 2u);
+                    marking_starts.push_back((vertices->at(0) + vertices->at(1)) * 0.5f);
+                }
+            }
+            traverse(node);
+        }
+        void apply(osg::PositionAttitudeTransform& node) override
+        {
+            if (node.getName().find("road_object_5_repeat_standin_test_") == 0)
+            {
+                positions.push_back(node.getPosition());
+                scales.push_back(node.getScale());
+            }
+            traverse(node);
+        }
+        std::vector<osg::Vec3d> positions;
+        std::vector<osg::Vec3d> scales;
+        std::vector<osg::Vec3d> marking_starts;
+        unsigned int            marking_groups = 0;
+    } visitor;
+    mesh.root_->accept(visitor);
+    ASSERT_EQ(visitor.positions.size(), 3u);
+    EXPECT_EQ(visitor.marking_groups, 1u);
+    ASSERT_EQ(visitor.marking_starts.size(), 3u);
+    const double heading_offset = atan2(2.0, 8.0);
+    for (size_t i = 0; i < visitor.positions.size(); i++)
+    {
+        const double factor = static_cast<double>(i) / 2.0;
+        Position     expected;
+        expected.SetTrackPosMode(1,
+                                 2.0 + 4.0 * i,
+                                 -1.0 + 2.0 * factor,
+                                 Position::PosMode::H_REL | Position::PosMode::Z_REL | Position::PosMode::P_REL | Position::PosMode::R_REL);
+        EXPECT_NEAR(visitor.positions[i].x(), expected.GetX(), 1e-5);
+        EXPECT_NEAR(visitor.positions[i].y(), expected.GetY(), 1e-5);
+        EXPECT_NEAR(visitor.positions[i].z(), expected.GetZ() + 0.25 + factor, 1e-5);
+        EXPECT_NEAR(visitor.scales[i].x(), (1.0 + factor) / cos(heading_offset), 1e-5);
+        EXPECT_NEAR(visitor.scales[i].y(), 1.0 + factor, 1e-5);
+        EXPECT_NEAR(visitor.scales[i].z(), 1.0 + factor, 1e-5);
+        expected.SetHeadingRelative(heading_offset);
+        const double heading = expected.GetH() + 0.2;
+        const double u       = 2.0 * (1.0 + factor);
+        const double v       = -(1.0 + factor);
+        EXPECT_NEAR(visitor.marking_starts[i].x(), expected.GetX() + u * cos(heading) - v * sin(heading), 1e-5);
+        EXPECT_NEAR(visitor.marking_starts[i].y(), expected.GetY() + u * sin(heading) + v * cos(heading), 1e-5);
+        EXPECT_NEAR(visitor.marking_starts[i].z(), expected.GetZ() + 0.25 + factor, 1e-5);
+    }
 }
 
 TEST(CustomCameraTest, TestCustomCameraVariants)
@@ -2080,6 +2220,93 @@ TEST(OSI, TestStationaryObjects)
     delete player;
 }
 
+TEST(OSI, TestRepeatedSideMarkings)
+{
+    ScenarioEngine engine("../../../EnvironmentSimulator/Unittest/xosc/stationary_objects.xosc");
+    ASSERT_TRUE(Position::LoadOpenDriveFromXMLString(R"(
+        <OpenDRIVE>
+            <header revMajor="1" revMinor="6"/>
+            <road id="1" length="30" junction="-1">
+                <planView><geometry s="0" x="0" y="0" hdg="0" length="30"><line/></geometry></planView>
+                <lanes><laneSection s="0"><center><lane id="0" type="none" level="false"/></center></laneSection></lanes>
+                <objects>
+                    <object id="1" type="parkingSpace" s="10" t="2" length="4" width="2" height="1">
+                        <repeat s="10" length="5" distance="5" tStart="2" tEnd="2" zOffsetStart="0.25" zOffsetEnd="0.25"/>
+                        <markings>
+                            <marking side="front" width="0.1" zOffset="0.01"/>
+                            <marking side="rear" width="0.1" zOffset="0.01"/>
+                            <marking side="left" width="0.1" zOffset="0.01"/>
+                            <marking side="right" width="0.1" zOffset="0.01"/>
+                        </markings>
+                    </object>
+                </objects>
+            </road>
+        </OpenDRIVE>)"));
+    OSIReporter reporter(&engine);
+    ASSERT_EQ(reporter.UpdateOSIGroundTruth({}), 0);
+    const auto* gt = reinterpret_cast<const osi3::GroundTruth*>(reporter.GetOSIGroundTruthRaw());
+    ASSERT_NE(gt, nullptr);
+    ASSERT_EQ(gt->road_marking_size(), 8);
+    const double u[4][2] = {{2, 2}, {-2, -2}, {2, -2}, {2, -2}};
+    const double v[4][2] = {{1, -1}, {1, -1}, {1, 1}, {-1, -1}};
+    for (int i = 0; i < 8; i++)
+    {
+        const auto& base = gt->road_marking(i).base();
+        ASSERT_EQ(base.base_polygon_size(), 2);
+        EXPECT_NEAR(base.position().z(), 0.26, 1e-9);
+        for (int j = 0; j < 2; j++)
+        {
+            EXPECT_NEAR(base.position().x() + base.base_polygon(j).x(), 10.0 + 5.0 * (i / 4) + u[i % 4][j], 1e-9);
+            EXPECT_NEAR(base.position().y() + base.base_polygon(j).y(), 2.0 + v[i % 4][j], 1e-9);
+        }
+    }
+}
+
+TEST(OSI, TestRepeatedOutlineMarkings)
+{
+    ScenarioEngine     engine("../../../EnvironmentSimulator/Unittest/xosc/stationary_objects.xosc");
+    pugi::xml_document doc;
+    ASSERT_TRUE(doc.load_file("../../../EnvironmentSimulator/Unittest/xodr/road_object_zero_gap_repeat.xodr"));
+    auto objects = doc.child("OpenDRIVE").child("road").child("objects");
+    for (const char* id : {"1", "2"})
+    {
+        auto object                         = objects.find_child_by_attribute("object", "id", id);
+        auto marking                        = object.append_child("markings").append_child("marking");
+        marking.append_attribute("width")   = 0.1;
+        marking.append_attribute("zOffset") = 0.01;
+        for (int corner_id : {0, 999, 1})
+        {
+            marking.append_child("cornerReference").append_attribute("id") = corner_id;
+        }
+    }
+    std::ostringstream xml;
+    doc.save(xml);
+    ASSERT_TRUE(Position::LoadOpenDriveFromXMLString(xml.str().c_str()));
+    OSIReporter reporter(&engine);
+    ASSERT_EQ(reporter.UpdateOSIGroundTruth({}), 0);
+    const auto* gt = reinterpret_cast<const osi3::GroundTruth*>(reporter.GetOSIGroundTruthRaw());
+    ASSERT_NE(gt, nullptr);
+    ASSERT_EQ(gt->road_marking_size(), 7);
+    const double offsets[] = {0.0, 4.0, 9.6};
+    for (int i = 0; i < 7; i++)
+    {
+        const bool   local  = i >= 4;
+        const double offset = local ? offsets[i - 4] : 4.0 * i;
+        const double scale  = local ? 1.0 + offset / 10.0 : 1.0;
+        const auto&  base   = gt->road_marking(i).base();
+        ASSERT_EQ(base.base_polygon_size(), 2);
+        for (int j = 0; j < 2; j++)
+        {
+            const double x = 1.0 + offset + 4.0 * scale * j;
+            const double y = local ? 3.0 - 0.5 * scale : 0.0;
+            EXPECT_NEAR(base.position().x() + base.base_polygon(j).x(), x, 1e-9);
+            EXPECT_NEAR(base.position().y() + base.base_polygon(j).y(), y, 1e-9);
+        }
+        const double expected_z = local ? 0.1 * (1.0 + offset) + 0.25 + 0.5 + 0.01 : 0.1 * (3.0 + offset) + 0.01;
+        EXPECT_NEAR(base.position().z(), expected_z, 1e-9);
+    }
+}
+
 TEST(OSI, TestRailingLaneBoundaries)
 {
     ScenarioEngine engine("../../../EnvironmentSimulator/Unittest/xosc/stationary_objects.xosc");
@@ -2160,7 +2387,7 @@ TEST(OSI, TestRailingLaneBoundaries)
         EXPECT_NEAR(point.width(), 0.2 + 0.1 * i, 1e-9);
         EXPECT_NEAR(point.height(), 0.5 + 0.25 * i, 1e-9);
     }
-    for (int i = 0; i < 3; i++)
+    for (unsigned int i = 0; i < 3; i++)
     {
         const auto& boundary = *barriers[1 + i];
         EXPECT_THAT(boundary.source_reference(0).identifier(), ::testing::Contains("object_id:2"));
@@ -2175,7 +2402,7 @@ TEST(OSI, TestRailingLaneBoundaries)
             EXPECT_NEAR(point.height(), 0.8, 1e-9);
         }
     }
-    for (int i = 0; i < 2; i++)
+    for (unsigned int i = 0; i < 2; i++)
     {
         const auto& boundary = *barriers[4 + i];
         EXPECT_THAT(boundary.source_reference(0).identifier(), ::testing::Contains("object_id:3"));
@@ -2185,6 +2412,37 @@ TEST(OSI, TestRailingLaneBoundaries)
     }
     EXPECT_NEAR(barriers[4]->boundary_line(1).position().z(), 4.2, 1e-9);
     EXPECT_DOUBLE_EQ(barriers[4]->boundary_line(1).height(), 2.0);
+}
+
+TEST(OSI, TestStandaloneAndCachedObjectLaneBoundaries)
+{
+    ScenarioEngine engine("../../../EnvironmentSimulator/Unittest/xosc/stationary_objects.xosc");
+    ASSERT_TRUE(Position::LoadOpenDriveFromXMLString(R"(
+        <OpenDRIVE>
+            <header revMajor="1" revMinor="6"/>
+            <road id="1" length="30" junction="-1">
+                <planView><geometry s="0" x="0" y="0" hdg="0" length="30"><line/></geometry></planView>
+                <lanes><laneSection s="0"><center><lane id="0" type="none" level="false"/></center></laneSection></lanes>
+                <objects>
+                    <object id="1" type="barrier" s="10" t="2" length="4" width="0.5" height="1"/>
+                </objects>
+            </road>
+        </OpenDRIVE>)"));
+    OSIReporter reporter(&engine);
+    ASSERT_EQ(reporter.UpdateOSILaneBoundary(), 0);
+    ASSERT_EQ(reporter.UpdateOSIGroundTruth({}), 0);
+    const auto* gt = reinterpret_cast<const osi3::GroundTruth*>(reporter.GetOSIGroundTruthRaw());
+    ASSERT_NE(gt, nullptr);
+    std::vector<osi3::LaneBoundary> barriers;
+    const auto&                     boundaries = gt->lane_boundary();
+    std::copy_if(boundaries.begin(),
+                 boundaries.end(),
+                 std::back_inserter(barriers),
+                 [](const auto& boundary) { return boundary.classification().type() == osi3::LaneBoundary_Classification_Type_TYPE_BARRIER; });
+    ASSERT_EQ(barriers.size(), 2u);
+    barriers[0].clear_id();
+    barriers[1].clear_id();
+    EXPECT_EQ(barriers[0].SerializeAsString(), barriers[1].SerializeAsString());
 }
 
 TEST(OSI, TestRepeatedClosedOutlineReferenceBoundary)
@@ -2400,8 +2658,9 @@ TEST_F(OSITunnelTestFixture, TestContinuousRepeatSegments)
         ASSERT_EQ(object->GetNumberOfRepeats(), 1u);
         ASSERT_EQ(object->GetRepeat()->GetDistance(), 0.0);
         ASSERT_EQ(object->GetNumberOfOutlines(), 1u);
-        const Outline* outline       = object->GetOutline(0);
-        const size_t   segment_count = outline->corner_.size() / 2 - 1;
+        const Outline* outline = object->GetOutline(0);
+        ASSERT_NE(outline, nullptr);
+        const size_t segment_count = outline->corner_.size() / 2 - 1;
         ASSERT_GT(segment_count, 1u);
         ASSERT_GE(osi_gt_ptr->stationary_object_size(), instance_index + static_cast<int>(segment_count));
         const int first_index = instance_index;
@@ -2474,12 +2733,12 @@ TEST_F(OSITunnelTestFixture, TestBarrierLaneBoundaries)
         ASSERT_NE(outline, nullptr);
         ASSERT_EQ(boundary.boundary_line_size(), static_cast<int>(outline->corner_.size() / 2));
         EXPECT_THAT(boundary.source_reference(0).identifier(), ::testing::Contains("object_id:" + std::to_string(2 + i)));
-        for (int j = 0; j < boundary.boundary_line_size(); j++)
+        for (unsigned int j = 0; j < static_cast<unsigned int>(boundary.boundary_line_size()); j++)
         {
             double rx, ry, rz, lx, ly, lz;
             outline->corner_[j]->GetPos(rx, ry, rz);
             outline->corner_[outline->corner_.size() - 1 - j]->GetPos(lx, ly, lz);
-            const auto& point = boundary.boundary_line(j);
+            const auto& point = boundary.boundary_line(static_cast<int>(j));
             EXPECT_NEAR(point.position().x(), (rx + lx) / 2.0, 1e-9);
             EXPECT_NEAR(point.position().y(), (ry + ly) / 2.0, 1e-9);
             EXPECT_NEAR(point.position().z(), (rz + lz) / 2.0, 1e-9);

@@ -14,6 +14,7 @@
 #define OPENDRIVE_HH_
 
 #include <cmath>
+#include <array>
 #include <optional>
 #include <string>
 #include <map>
@@ -2588,6 +2589,32 @@ namespace roadmanager
         {
             return radiusEnd_;
         }
+
+        double GetTAt(double factor) const
+        {
+            return tStart_ + factor * (tEnd_ - tStart_);
+        }
+        double GetZOffsetAt(double factor) const
+        {
+            return zOffsetStart_ + factor * (zOffsetEnd_ - zOffsetStart_);
+        }
+        double GetLengthAt(double factor) const
+        {
+            return lengthStart_ + factor * (lengthEnd_ - lengthStart_);
+        }
+        double GetWidthAt(double factor) const
+        {
+            return widthStart_ + factor * (widthEnd_ - widthStart_);
+        }
+        double GetHeightAt(double factor) const
+        {
+            return heightStart_ + factor * (heightEnd_ - heightStart_);
+        }
+        double GetHeadingOffset() const
+        {
+            return atan2(tEnd_ - tStart_, length_);
+        }
+        void ResolvePosition(Road *road, double offset, Position &position) const;
     };
 
     // One resolved placement of a road object. A non-repeated object yields a single instance at its
@@ -2649,6 +2676,9 @@ namespace roadmanager
             }
             return nullptr;
         }
+
+        // World-space marking centerline, in viewer side order; unknown corner IDs are skipped.
+        std::vector<std::array<double, 3>> GetMarkingPoints(const ObjectMarking &marking, std::vector<id_t> *missing_corners = nullptr) const;
     };
 
     class RMObject : public RoadObject
