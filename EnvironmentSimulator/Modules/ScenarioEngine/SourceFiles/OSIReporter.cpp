@@ -648,9 +648,17 @@ void OSIReporter::SerializeDynamicAndStaticData()
     osiGroundTruth.size = static_cast<unsigned int>(osiGroundTruth.ground_truth.size());
 }
 
+static bool HasObjectLaneBoundary(const roadmanager::RMObject *object)
+{
+    return (object->GetType() == roadmanager::RMObject::ObjectType::BARRIER || object->GetType() == roadmanager::RMObject::ObjectType::RAILING) &&
+           object->GetTunnelComponentType() == roadmanager::RMObject::TunnelComponentType::NO_TUNNEL;
+}
+
 int OSIReporter::CreateOSIStaticGroundTruthFromODR()
 {
     int retval = 0;
+    // Keep barrier instances until boundary emission to preserve the global ID order.
+    RoadObjectInstances boundary_instances;
     // First pick objects from the OpenSCENARIO description
     static roadmanager::OpenDrive *opendrive = roadmanager::Position::GetOpenDrive();
     for (unsigned i = 0; i < opendrive->GetNumOfRoads(); i++)
@@ -663,7 +671,8 @@ int OSIReporter::CreateOSIStaticGroundTruthFromODR()
                 roadmanager::RMObject *object = road->GetRoadObject(j);
                 if (object)
                 {
-                    if (UpdateOSIStationaryObjectODR(object, road))
+                    auto instances = object->GetRepeatInstances(road);
+                    if (UpdateOSIStationaryObjectODR(object, instances))
                     {
                         retval = -1;
                     }
@@ -674,7 +683,11 @@ int OSIReporter::CreateOSIStaticGroundTruthFromODR()
 
                     if (object->GetNumberOfMarkings() > 0)
                     {
-                        UpdateOSIRoadMarkingsODR(object, road);
+                        UpdateOSIRoadMarkingsODR(object, instances);
+                    }
+                    if (HasObjectLaneBoundary(object))
+                    {
+                        boundary_instances.emplace(object, std::move(instances));
                     }
                 }
             }
@@ -682,7 +695,7 @@ int OSIReporter::CreateOSIStaticGroundTruthFromODR()
     }
 
     UpdateOSIRoadLane();
-    UpdateOSILaneBoundary();
+    UpdateOSILaneBoundaryWithInstances(&boundary_instances);
     UpdateOSIIntersection();
     UpdateStaticTrafficSignals();
 
@@ -870,7 +883,7 @@ int OSIReporter::UpdateOSIDynamicGroundTruth(const std::vector<scenarioengine::O
     return 0;
 }
 
-int OSIReporter::UpdateOSIStationaryObjectODR(roadmanager::RMObject *object, roadmanager::Road *road)
+int OSIReporter::UpdateOSIStationaryObjectODR(roadmanager::RMObject *object, const std::vector<roadmanager::RepeatInstance> &resolved_instances)
 {
     // Build the OSI base polygon (object local 2D frame) into 'base' and return the average corner
     // height. The average corner base z (world, incl. any corner z offset) is returned in 'base_z'.
@@ -1064,11 +1077,11 @@ int OSIReporter::UpdateOSIStationaryObjectODR(roadmanager::RMObject *object, roa
 
     // For OSI we need to handle each repeat instance separately so that any road elevation changes can be considered as each
     // polygon is flat and have its own elevation. I.e. the continuous object is approximated by multiple ones at individual z level
-    std::vector<roadmanager::RepeatInstance> instances = object->GetRepeatInstances(road);
-    for (roadmanager::RepeatInstance &ri : instances)
+    for (const roadmanager::RepeatInstance &resolved : resolved_instances)
     {
-        bool has_remaining_outline = false;
-        bool has_segmented_outline = false;
+        roadmanager::RepeatInstance ri                    = resolved;
+        bool                        has_remaining_outline = false;
+        bool                        has_segmented_outline = false;
         for (unsigned int k = 0; k < ri.outline_corners.size(); k++)
         {
             std::vector<roadmanager::ResolvedOutlineCorner> &corners = ri.outline_corners[k];
@@ -1156,7 +1169,7 @@ static osi3::RoadMarking_Classification_Color ODRColor2OSIMarkingColor(roadmanag
     }
 }
 
-int OSIReporter::UpdateOSIRoadMarkingsODR(roadmanager::RMObject *object, roadmanager::Road *road)
+int OSIReporter::UpdateOSIRoadMarkingsODR(roadmanager::RMObject *object, const std::vector<roadmanager::RepeatInstance> &instances)
 {
     // Build and report one osi3::RoadMarking for the given marking, placed at a single object instance.
     // Outline (cornerReference) markings reuse the outline corner positions resolved once in
@@ -1170,57 +1183,11 @@ int OSIReporter::UpdateOSIRoadMarkingsODR(roadmanager::RMObject *object, roadman
             return;
         }
 
-        std::vector<std::array<double, 3>> points;
-
-        const double inst_x = ri.x;
-        const double inst_y = ri.y;
-        const double cosh   = cos(ri.h);
-        const double sinh   = sin(ri.h);
-        const double z      = ri.z + marking->z_offset_;
-
-        if (marking->UsesOutline())
+        std::vector<std::array<double, 3>> points = ri.GetMarkingPoints(*marking);
+        if (!marking->UsesOutline())
         {
-            // Outline based marking: reuse the resolved corner (stored in the instance local frame)
-            for (size_t c = 0; c < marking->corner_references_.size(); c++)
-            {
-                const roadmanager::ResolvedOutlineCorner *corner = ri.FindCorner(marking->corner_references_[c]);
-                if (corner != nullptr)
-                {
-                    // Transform the instance local corner (scaled edge, object floor) to world
-                    const double wx = inst_x + corner->x * cosh - corner->y * sinh;
-                    const double wy = inst_y + corner->x * sinh + corner->y * cosh;
-                    points.push_back({wx, wy, corner->marking_z + marking->z_offset_});
-                }
-            }
-        }
-        else if (marking->side_ != roadmanager::ObjectMarking::Side::NONE)
-        {
-            // Bounding box side based marking: build the two endpoints of the selected side
-            double half_l = ri.inst_len / 2.0;
-            double half_w = ri.inst_wid / 2.0;
-
-            // local endpoints (u along heading, v to the left)
-            double u0, v0, u1, v1;
-            switch (marking->side_)
-            {
-                case roadmanager::ObjectMarking::Side::FRONT:
-                    u0 = half_l, v0 = half_w, u1 = half_l, v1 = -half_w;
-                    break;
-                case roadmanager::ObjectMarking::Side::REAR:
-                    u0 = -half_l, v0 = half_w, u1 = -half_l, v1 = -half_w;
-                    break;
-                case roadmanager::ObjectMarking::Side::LEFT:
-                    u0 = half_l, v0 = half_w, u1 = -half_l, v1 = half_w;
-                    break;
-                case roadmanager::ObjectMarking::Side::RIGHT:
-                    u0 = half_l, v0 = -half_w, u1 = -half_l, v1 = -half_w;
-                    break;
-                default:
-                    return;
-            }
-
-            points.push_back({inst_x + u0 * cosh - v0 * sinh, inst_y + u0 * sinh + v0 * cosh, z});
-            points.push_back({inst_x + u1 * cosh - v1 * sinh, inst_y + u1 * sinh + v1 * cosh, z});
+            // OSI historically reports the opposite direction to the viewer.
+            std::reverse(points.begin(), points.end());
         }
 
         if (points.size() < 2)
@@ -1271,7 +1238,6 @@ int OSIReporter::UpdateOSIRoadMarkingsODR(roadmanager::RMObject *object, roadman
     // Replicate the markings for each resolved instance (single object, or one per repeat copy). The
     // instance placement and corner resolution are computed once in RoadManager so the viewer and OSI
     // stay in sync.
-    const std::vector<roadmanager::RepeatInstance> instances = object->GetRepeatInstances(road);
     for (const roadmanager::RepeatInstance &ri : instances)
     {
         for (unsigned int m = 0; m < object->GetNumberOfMarkings(); m++)
@@ -2470,6 +2436,11 @@ int OSIReporter::UpdateOSIIntersection()
 
 int OSIReporter::UpdateOSILaneBoundary()
 {
+    return UpdateOSILaneBoundaryWithInstances(nullptr);
+}
+
+int OSIReporter::UpdateOSILaneBoundaryWithInstances(const RoadObjectInstances *object_instances)
+{
     // Retrieve opendrive class from RoadManager
     static roadmanager::OpenDrive *opendrive = roadmanager::Position::GetOpenDrive();
 
@@ -2783,9 +2754,7 @@ int OSIReporter::UpdateOSILaneBoundary()
         for (unsigned int j = 0; j < road->GetNumberOfObjects(); j++)
         {
             roadmanager::RMObject *object = road->GetRoadObject(j);
-            if ((object->GetType() != roadmanager::RMObject::ObjectType::BARRIER &&
-                 object->GetType() != roadmanager::RMObject::ObjectType::RAILING) ||
-                object->GetTunnelComponentType() != roadmanager::RMObject::TunnelComponentType::NO_TUNNEL)
+            if (!HasObjectLaneBoundary(object))
             {
                 continue;
             }
@@ -2803,9 +2772,23 @@ int OSIReporter::UpdateOSILaneBoundary()
                 return boundary;
             };
 
-            const auto                                       instances = object->GetRepeatInstances(road);
+            std::vector<roadmanager::RepeatInstance>        fallback_instances;
+            const std::vector<roadmanager::RepeatInstance> *instances = nullptr;
+            if (object_instances != nullptr)
+            {
+                auto it = object_instances->find(object);
+                if (it != object_instances->end())
+                {
+                    instances = &it->second;
+                }
+            }
+            if (instances == nullptr)
+            {
+                fallback_instances = object->GetRepeatInstances(road);
+                instances          = &fallback_instances;
+            }
             std::vector<const roadmanager::RepeatInstance *> reference_instances;
-            for (const roadmanager::RepeatInstance &ri : instances)
+            for (const roadmanager::RepeatInstance &ri : *instances)
             {
                 auto emit_boundary = [&](const std::vector<roadmanager::ResolvedOutlineCorner> &points, const std::vector<double> &widths)
                 {

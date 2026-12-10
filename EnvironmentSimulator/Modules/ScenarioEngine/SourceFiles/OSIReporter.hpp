@@ -33,6 +33,7 @@
 #include <string>
 #include <vector>
 #include <array>
+#include <unordered_map>
 #include <math.h>
 
 #define DEFAULT_OSI_TRACE_FILENAME "ground_truth.osi"
@@ -81,6 +82,9 @@ private:
 
 class OSIReporter
 {
+    using RoadObjectInstances = std::unordered_map<const roadmanager::RMObject*, std::vector<roadmanager::RepeatInstance>>;
+    int UpdateOSILaneBoundaryWithInstances(const RoadObjectInstances* object_instances);
+
 public:
     OSIReporter(ScenarioEngine* scenarioengine);
     ~OSIReporter();
@@ -153,11 +157,11 @@ public:
     /**
     Fills up the osi message with Stationary Object from the OpenDRIVE description
     */
-    int UpdateOSIStationaryObjectODR(roadmanager::RMObject* object, roadmanager::Road* road);
+    int UpdateOSIStationaryObjectODR(roadmanager::RMObject* object, const std::vector<roadmanager::RepeatInstance>& resolved_instances);
     /**
     Fills up the osi message with Road Markings of an OpenDRIVE road object (e.g. parking space lines)
     */
-    int UpdateOSIRoadMarkingsODR(roadmanager::RMObject* object, roadmanager::Road* road);
+    int UpdateOSIRoadMarkingsODR(roadmanager::RMObject* object, const std::vector<roadmanager::RepeatInstance>& instances);
     /**
     Fills up the osi message with Stationary Object
     @return -1 on error, 0 on no updates performed, else 1

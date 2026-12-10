@@ -4935,6 +4935,30 @@ TEST(RoadObjectRepeatTest, ZeroDistancePreservesAuthoredOutline)
     odr->Clear();
 }
 
+TEST(RoadObjectRepeatTest, MultipleRepeatsKeepFirstValidRepeat)
+{
+    pugi::xml_document doc;
+    ASSERT_TRUE(doc.load_file("../../../EnvironmentSimulator/Unittest/xodr/road_object_zero_gap_repeat.xodr"));
+    auto object            = doc.child("OpenDRIVE").child("road").child("objects").find_child_by_attribute("object", "id", "1");
+    auto first             = object.child("repeat");
+    auto invalid           = object.insert_copy_before(first, first);
+    invalid.attribute("s") = 20.0;
+    auto second            = object.append_copy(first);
+    second.attribute("s")  = 10.0;
+
+    std::ostringstream xml;
+    doc.save(xml);
+    ASSERT_TRUE(Position::LoadOpenDriveFromXMLString(xml.str().c_str()));
+    Road *road = Position::GetOpenDrive()->GetRoadById(1);
+    ASSERT_NE(road, nullptr);
+    RMObject *parsed = FindRoadObjectById(road, 1);
+    ASSERT_NE(parsed, nullptr);
+    ASSERT_EQ(parsed->GetNumberOfRepeats(), 2u);
+    ASSERT_EQ(parsed->GetRepeat(), parsed->GetRepeatByIdx(0));
+    EXPECT_DOUBLE_EQ(parsed->GetRepeatByIdx(0)->GetS(), 2.0);
+    EXPECT_DOUBLE_EQ(parsed->GetRepeatByIdx(1)->GetS(), 10.0);
+}
+
 TEST(RoadObjectRepeatTest, CornerRoadCoordinatesOverrideObjectAndRepeatPositions)
 {
     for (int distance : {-1, 0, 4})

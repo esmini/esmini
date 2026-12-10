@@ -5628,8 +5628,7 @@ bool OpenDrive::ParseOpenDriveXML(const pugi::xml_document& doc)
         {
             for (pugi::xml_node object = objects.child("object"); object; object = object.next_sibling("object"))
             {
-                RMObject* obj = nullptr;
-                Position  pos;
+                Position pos;
 
                 double      s    = atof(object.attribute("s").value());
                 double      t    = atof(object.attribute("t").value());
@@ -5686,10 +5685,27 @@ bool OpenDrive::ParseOpenDriveXML(const pugi::xml_document& doc)
                 double pitch    = object.attribute("pitch").as_double();
                 double roll     = object.attribute("roll").as_double();
 
-                // Read any repeat elements
+                pos.SetTrackPos(r->GetId(), s, t);
+                RMObject* obj = new RMObject(s,
+                                             t,
+                                             ids,
+                                             name,
+                                             orientation,
+                                             z_offset,
+                                             type,
+                                             subtype_str,
+                                             length,
+                                             height,
+                                             width,
+                                             heading,
+                                             pitch,
+                                             roll,
+                                             pos.GetX(),
+                                             pos.GetY(),
+                                             pos.GetZ(),
+                                             pos.GetHRoad());
 
-                std::vector<Repeat*> Repeats;
-                pugi::xml_node       outlines_node = object.child("outlines");
+                pugi::xml_node outlines_node = object.child("outlines");
                 if (outlines_node.empty())
                 {
                     outlines_node = object;
@@ -5720,31 +5736,6 @@ bool OpenDrive::ParseOpenDriveXML(const pugi::xml_document& doc)
                     double rradiusStart = (rattr = ReadAttribute(repeat_node, "radiusStart", false)) == "" ? 0.0 : std::stod(rattr);
                     double rradiusEnd   = (rattr = ReadAttribute(repeat_node, "radiusEnd", false)) == "" ? 0.0 : std::stod(rattr);
 
-                    if (obj == nullptr)
-                    {
-                        // create object with position of main element
-                        pos.SetTrackPos(r->GetId(), s, t);
-
-                        obj = new RMObject(s,
-                                           t,
-                                           ids,
-                                           name,
-                                           orientation,
-                                           z_offset,
-                                           type,
-                                           subtype_str,
-                                           length,
-                                           height,
-                                           width,
-                                           heading,
-                                           pitch,
-                                           roll,
-                                           pos.GetX(),
-                                           pos.GetY(),
-                                           pos.GetZ(),
-                                           pos.GetHRoad());
-                    }
-
                     if (rdistance < SMALL_NUMBER && !has_authored_outline)
                     {
                         Outline* outline = CreateContinuousRepeatOutline(r,
@@ -5768,7 +5759,11 @@ bool OpenDrive::ParseOpenDriveXML(const pugi::xml_document& doc)
 
                     // Always add the repeat object, even if treated as outline - in case 3D model should be used in visualization
                     Repeat* repeat = new Repeat(rs, rlength, rdistance, rtStart, rtEnd, rheightStart, rheightEnd, rzOffsetStart, rzOffsetEnd);
-                    Repeats.push_back(repeat);
+                    obj->AddRepeat(repeat);
+                    if (obj->GetRepeat() == nullptr)
+                    {
+                        obj->SetRepeat(repeat);
+                    }
 
                     if (fabs(rwidthStart) > SMALL_NUMBER)
                         repeat->SetWidthStart(rwidthStart);
@@ -5782,40 +5777,6 @@ bool OpenDrive::ParseOpenDriveXML(const pugi::xml_document& doc)
                         repeat->SetRadiusStart(rradiusStart);
                     if (fabs(rradiusEnd) > SMALL_NUMBER)
                         repeat->SetRadiusEnd(rradiusEnd);
-                }
-
-                if (obj == nullptr)
-                {
-                    // create object with position of the object main element
-                    pos.SetTrackPos(r->GetId(), s, t);
-
-                    obj = new RMObject(s,
-                                       t,
-                                       ids,
-                                       name,
-                                       orientation,
-                                       z_offset,
-                                       type,
-                                       subtype_str,
-                                       length,
-                                       height,
-                                       width,
-                                       heading,
-                                       pitch,
-                                       roll,
-                                       pos.GetX(),
-                                       pos.GetY(),
-                                       pos.GetZ(),
-                                       pos.GetHRoad());
-                }
-
-                if (Repeats.size() > 0)
-                {
-                    for (Repeat* rp : Repeats)
-                    {
-                        obj->AddRepeat(rp);
-                    }
-                    obj->SetRepeat(Repeats[0]);
                 }
 
                 if (radius > SMALL_NUMBER)
@@ -6252,6 +6213,69 @@ void RMObject::SetRepeat(Repeat* repeat)
     repeat_ = repeat;
 }
 
+void Repeat::ResolvePosition(Road* road, double offset, Position& position) const
+{
+    const double factor = offset / GetLength();
+    position.SetTrackPosMode(road->GetId(),
+                             GetS() + offset,
+                             GetTAt(factor),
+                             Position::PosMode::H_REL | Position::PosMode::Z_REL | Position::PosMode::P_REL | Position::PosMode::R_REL);
+    position.SetHeadingRelative(GetHeadingOffset());
+}
+
+std::vector<std::array<double, 3>> RepeatInstance::GetMarkingPoints(const ObjectMarking& marking, std::vector<id_t>* missing_corners) const
+{
+    std::vector<std::array<double, 3>> points;
+    const double                       ch        = cos(h);
+    const double                       sh        = sin(h);
+    auto                               add_point = [&](double u, double v, double world_z) {
+        points.push_back({x + u * ch - v * sh, y + u * sh + v * ch, world_z + marking.z_offset_});
+    };
+
+    if (marking.UsesOutline())
+    {
+        points.reserve(marking.corner_references_.size());
+        for (id_t id : marking.corner_references_)
+        {
+            const ResolvedOutlineCorner* corner = FindCorner(id);
+            if (corner != nullptr)
+            {
+                add_point(corner->x, corner->y, corner->marking_z);
+            }
+            else if (missing_corners != nullptr)
+            {
+                missing_corners->push_back(id);
+            }
+        }
+    }
+    else
+    {
+        const double half_l = 0.5 * inst_len;
+        const double half_w = 0.5 * inst_wid;
+        double       u0 = -half_l, v0 = -half_w, u1 = half_l, v1 = half_w;
+        switch (marking.side_)
+        {
+            case ObjectMarking::Side::FRONT:
+                u0 = half_l;
+                break;
+            case ObjectMarking::Side::REAR:
+                u1 = -half_l;
+                break;
+            case ObjectMarking::Side::LEFT:
+                v0 = half_w;
+                break;
+            case ObjectMarking::Side::RIGHT:
+                v1 = -half_w;
+                break;
+            default:
+                return points;
+        }
+        add_point(u0, v0, z);
+        add_point(u1, v1, z);
+    }
+    return points;
+}
+
 std::vector<RepeatInstance> RMObject::GetRepeatInstances(Road* road) const
 {
     std::vector<RepeatInstance> instances;
@@ -6269,51 +6293,6 @@ std::vector<RepeatInstance> RMObject::GetRepeatInstances(Road* road) const
     {
         const double ch = cos(ri.h);
         const double sh = sin(ri.h);
-
-        // Resolve a single corner to world coordinates. The lateral position (wx, wy) is scaled by the
-        // instance length/width. The world z is split into a base part (independent of the height scale)
-        // and a unit extrusion offset (z_unit) that is multiplied by scale_hgt, so the caller can form
-        // both the scaled outline z (z_base + z_unit * scale_hgt) and the marking floor z (z_base +
-        // z_unit), which only differ in height scaling.
-        auto resolve_one = [road,
-                            rep,
-                            repeated,
-                            &ri,
-                            ch,
-                            sh](OutlineCorner* corner, double scale_len, double scale_wid, double& wx, double& wy, double& z_base, double& z_unit)
-        {
-            if (OutlineCornerRoad* cr = dynamic_cast<OutlineCornerRoad*>(corner))
-            {
-                // Authored road coordinates override the initial placement; repeats add only their progression.
-                const double center_s = repeated ? rep->GetS() : cr->center_s_;
-                const double center_t = repeated ? rep->GetTStart() : cr->center_t_;
-                const double corner_s = ri.s + (cr->s_ - center_s) * scale_len;
-                const double corner_t = ri.t + (cr->t_ - center_t) * scale_wid;
-                Position     cp;
-                cp.SetTrackPos(road != nullptr ? road->GetId() : cr->roadId_, corner_s, corner_t);
-                wx     = cp.GetX();
-                wy     = cp.GetY();
-                z_base = cp.GetZ();
-                z_unit = cr->dz_;
-            }
-            else
-            {
-                // cornerLocal: fixed local (u, v) shape rigidly placed in the instance frame
-                double u, v, dummy_z;
-                corner->GetPosLocal(u, v, dummy_z);
-                double zloc = 0.0;
-                if (OutlineCornerLocal* cl = dynamic_cast<OutlineCornerLocal*>(corner))
-                {
-                    zloc = cl->zLocal_;
-                }
-                const double su = u * scale_len;
-                const double sv = v * scale_wid;
-                wx              = ri.x + su * ch - sv * sh;
-                wy              = ri.y + su * sh + sv * ch;
-                z_base          = ri.z;
-                z_unit          = zloc;
-            }
-        };
 
         for (unsigned int k = 0; k < GetNumberOfOutlines(); k++)
         {
@@ -6333,7 +6312,37 @@ std::vector<RepeatInstance> RMObject::GetRepeatInstances(Road* road) const
                 // extrusion offset by scale_hgt, while markings stay at the object floor (scale_hgt = 1)
                 // so they extend/shrink with the edge but do not move up/down with the height scaling.
                 double wx, wy, z_base, z_unit;
-                resolve_one(corner, ri.scale_len, ri.scale_wid, wx, wy, z_base, z_unit);
+                if (OutlineCornerRoad* cr = dynamic_cast<OutlineCornerRoad*>(corner))
+                {
+                    // Authored road coordinates override the initial placement; repeats add only their progression.
+                    const double center_s = repeated ? rep->GetS() : cr->center_s_;
+                    const double center_t = repeated ? rep->GetTStart() : cr->center_t_;
+                    const double corner_s = ri.s + (cr->s_ - center_s) * ri.scale_len;
+                    const double corner_t = ri.t + (cr->t_ - center_t) * ri.scale_wid;
+                    Position     cp;
+                    cp.SetTrackPos(road != nullptr ? road->GetId() : cr->roadId_, corner_s, corner_t);
+                    wx     = cp.GetX();
+                    wy     = cp.GetY();
+                    z_base = cp.GetZ();
+                    z_unit = cr->dz_;
+                }
+                else
+                {
+                    // cornerLocal: fixed local (u, v) shape rigidly placed in the instance frame
+                    double u, v, dummy_z;
+                    corner->GetPosLocal(u, v, dummy_z);
+                    double zloc = 0.0;
+                    if (OutlineCornerLocal* cl = dynamic_cast<OutlineCornerLocal*>(corner))
+                    {
+                        zloc = cl->zLocal_;
+                    }
+                    const double su = u * ri.scale_len;
+                    const double sv = v * ri.scale_wid;
+                    wx              = ri.x + su * ch - sv * sh;
+                    wy              = ri.y + su * sh + sv * ch;
+                    z_base          = ri.z;
+                    z_unit          = zloc;
+                }
 
                 // Store in the instance local frame: R(-h) * (world - instance position)
                 ResolvedOutlineCorner rc;
@@ -6374,7 +6383,7 @@ std::vector<RepeatInstance> RMObject::GetRepeatInstances(Road* road) const
     }
 
     // Angle of the repeat line relative to the road reference line (from delta t over the span)
-    const double h_offset = atan2(rep->GetTEnd() - rep->GetTStart(), rep->GetLength());
+    const double h_offset = rep->GetHeadingOffset();
     Position     pos;
 
     for (double cur_s = 0.0; cur_s < rep->GetLength() + SMALL_NUMBER && cur_s < road->GetLength();)
@@ -6382,17 +6391,11 @@ std::vector<RepeatInstance> RMObject::GetRepeatInstances(Road* road) const
         RepeatInstance ri;
         const double   factor = cur_s / rep->GetLength();
         ri.s                  = rep->GetS() + cur_s;
-        ri.t                  = rep->GetTStart() + factor * (rep->GetTEnd() - rep->GetTStart());
-        ri.z_off              = rep->GetZOffsetStart() + factor * (rep->GetZOffsetEnd() - rep->GetZOffsetStart());
-        ri.inst_len           = (rep->GetLengthStart() > SMALL_NUMBER || rep->GetLengthEnd() > SMALL_NUMBER)
-                                    ? rep->GetLengthStart() + factor * (rep->GetLengthEnd() - rep->GetLengthStart())
-                                    : GetLength();
-        ri.inst_wid           = (rep->GetWidthStart() > SMALL_NUMBER || rep->GetWidthEnd() > SMALL_NUMBER)
-                                    ? rep->GetWidthStart() + factor * (rep->GetWidthEnd() - rep->GetWidthStart())
-                                    : GetWidth();
-        ri.inst_hgt           = (rep->GetHeightStart() > SMALL_NUMBER || rep->GetHeightEnd() > SMALL_NUMBER)
-                                    ? rep->GetHeightStart() + factor * (rep->GetHeightEnd() - rep->GetHeightStart())
-                                    : GetHeight();
+        ri.t                  = rep->GetTAt(factor);
+        ri.z_off              = rep->GetZOffsetAt(factor);
+        ri.inst_len           = (rep->GetLengthStart() > SMALL_NUMBER || rep->GetLengthEnd() > SMALL_NUMBER) ? rep->GetLengthAt(factor) : GetLength();
+        ri.inst_wid           = (rep->GetWidthStart() > SMALL_NUMBER || rep->GetWidthEnd() > SMALL_NUMBER) ? rep->GetWidthAt(factor) : GetWidth();
+        ri.inst_hgt           = (rep->GetHeightStart() > SMALL_NUMBER || rep->GetHeightEnd() > SMALL_NUMBER) ? rep->GetHeightAt(factor) : GetHeight();
 
         // Scale factors for outline geometry: the authored outline represents the object at the start of
         // the repeat span, so scale relative to the repeat start dimension (lengthStart/widthStart/
@@ -6448,11 +6451,7 @@ std::vector<RepeatInstance> RMObject::GetRepeatInstances(Road* road) const
             break;  // instance would reach outside the road
         }
 
-        pos.SetTrackPosMode(road->GetId(),
-                            ri.s,
-                            ri.t,
-                            Position::PosMode::H_REL | Position::PosMode::Z_REL | Position::PosMode::P_REL | Position::PosMode::R_REL);
-        pos.SetHeadingRelative(h_offset);
+        rep->ResolvePosition(road, cur_s, pos);
         ri.x = pos.GetX();
         ri.y = pos.GetY();
         ri.z = pos.GetZ() + ri.z_off;
