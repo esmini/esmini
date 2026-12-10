@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <set>
+#include <sstream>
 
 #include "playerbase.hpp"
 
@@ -259,6 +260,47 @@ TEST(RoadGeomTest, LaneHeightBoundaryBeforeRejectedCandidate)
     osg::TriangleFunctor<CheckTriangles> triangles;
     geometry->accept(triangles);
     EXPECT_GT(triangles.count, 0u);
+}
+
+TEST(RoadGeomTest, ZeroGapOutlineInstancesAndBoundingBoxes)
+{
+    ASSERT_TRUE(Position::LoadOpenDrive("../../../EnvironmentSimulator/Unittest/xodr/road_object_zero_gap_repeat.xodr"));
+    roadgeom::RoadGeom mesh(Position::GetOpenDrive(), nullptr, osg::Vec3d(), true, true, "");
+    struct OutlineVisitor : osg::NodeVisitor
+    {
+        OutlineVisitor() : osg::NodeVisitor(osg::NodeVisitor::TRAVERSE_ALL_CHILDREN)
+        {
+            setNodeMaskOverride(~0u);
+        }
+        void apply(osg::Node& node) override
+        {
+            const auto& name = node.getName();
+            if (name.find("Road-coordinate outline_") != std::string::npos && name.find("_bb") == std::string::npos)
+            {
+                road_copies++;
+            }
+            if (name.find("Scaled local outline_") != std::string::npos)
+            {
+                if (name.find("_bb") == std::string::npos)
+                {
+                    local_copies++;
+                }
+                else if (node.asGroup() != nullptr)
+                {
+                    EXPECT_EQ(node.asGroup()->getNumChildren(), 3u);
+                    bounding_groups++;
+                }
+            }
+            traverse(node);
+        }
+        unsigned int road_copies     = 0;
+        unsigned int local_copies    = 0;
+        unsigned int bounding_groups = 0;
+    } visitor;
+    mesh.root_->accept(visitor);
+    EXPECT_EQ(visitor.road_copies, 4u);
+    EXPECT_EQ(visitor.local_copies, 3u);
+    EXPECT_EQ(visitor.bounding_groups, 2u);
 }
 
 TEST(CustomCameraTest, TestCustomCameraVariants)
@@ -1992,7 +2034,221 @@ TEST(OSI, TestStationaryObjects)
     ASSERT_EQ(osi_gt_ptr->traffic_sign(0).source_reference(0).identifier_size(), 1);
     EXPECT_EQ(osi_gt_ptr->traffic_sign(0).source_reference(0).identifier(0), "traffic_sign_id:1");
 
+    std::vector<const osi3::LaneBoundary*> barriers;
+    std::set<uint64_t>                     ids;
+    for (const auto& object : osi_gt_ptr->stationary_object())
+    {
+        ids.insert(object.id().value());
+    }
+    for (const auto& boundary : osi_gt_ptr->lane_boundary())
+    {
+        EXPECT_TRUE(ids.insert(boundary.id().value()).second);
+        if (boundary.classification().type() == osi3::LaneBoundary_Classification_Type_TYPE_BARRIER)
+        {
+            barriers.push_back(&boundary);
+        }
+    }
+    ASSERT_EQ(barriers.size(), 2u);
+    for (size_t i = 0; i < barriers.size(); i++)
+    {
+        const auto& boundary = *barriers[i];
+        ASSERT_EQ(boundary.source_reference_size(), 1);
+        EXPECT_THAT(boundary.source_reference(0).identifier(), ::testing::Contains("object_id:" + std::to_string(11 + i)));
+        ASSERT_EQ(boundary.boundary_line_size(), i == 0 ? 5 : 6);
+        const auto& base = osi_gt_ptr->stationary_object(5 + static_cast<int>(i)).base();
+        for (int j = 0; j < 5; j++)
+        {
+            const auto& point  = boundary.boundary_line(j);
+            const auto& vertex = base.base_polygon(j);
+            EXPECT_NEAR(point.position().x(),
+                        base.position().x() + vertex.x() * cos(base.orientation().yaw()) - vertex.y() * sin(base.orientation().yaw()),
+                        1e-9);
+            EXPECT_NEAR(point.position().y(),
+                        base.position().y() + vertex.x() * sin(base.orientation().yaw()) + vertex.y() * cos(base.orientation().yaw()),
+                        1e-9);
+            EXPECT_DOUBLE_EQ(point.position().z(), 0.0);
+            EXPECT_DOUBLE_EQ(point.height(), 1.0);
+            EXPECT_DOUBLE_EQ(point.width(), 0.5);
+        }
+        if (i == 1)
+        {
+            EXPECT_DOUBLE_EQ(boundary.boundary_line(5).position().x(), boundary.boundary_line(0).position().x());
+            EXPECT_DOUBLE_EQ(boundary.boundary_line(5).position().y(), boundary.boundary_line(0).position().y());
+        }
+    }
+
     delete player;
+}
+
+TEST(OSI, TestRailingLaneBoundaries)
+{
+    ScenarioEngine engine("../../../EnvironmentSimulator/Unittest/xosc/stationary_objects.xosc");
+    ASSERT_TRUE(Position::LoadOpenDriveFromXMLString(R"(
+        <OpenDRIVE>
+            <header revMajor="1" revMinor="6"/>
+            <road id="1" length="100" junction="-1">
+                <planView><geometry s="0" x="0" y="0" hdg="0" length="100"><line/></geometry></planView>
+                <elevationProfile><elevation s="0" a="0" b="0.1" c="0" d="0"/></elevationProfile>
+                <lanes><laneSection s="0">
+                    <center><lane id="0" type="none" level="false"/></center>
+                    <right><lane id="-1" type="driving" level="false"><width sOffset="0" a="3.5" b="0" c="0" d="0"/></lane></right>
+                </laneSection></lanes>
+                <objects>
+                    <object id="1" type="railing" s="0" t="0" zOffset="0" orientation="none">
+                        <repeat s="0" length="20" distance="0" tStart="4" tEnd="4"
+                            widthStart="0.2" widthEnd="0.4" heightStart="0.5" heightEnd="1"
+                            zOffsetStart="0.3" zOffsetEnd="0.5"/>
+                    </object>
+                    <object id="2" type="railing" s="20" t="0" zOffset="0.3" orientation="none"
+                        length="2" width="0.4" height="0.8" hdg="1.5707963267948966">
+                        <repeat s="20" length="10" distance="5" tStart="-4" tEnd="-4"
+                            widthStart="0.4" widthEnd="0.4" heightStart="0.8" heightEnd="0.8"
+                            zOffsetStart="0.3" zOffsetEnd="0.3"/>
+                    </object>
+                    <object id="3" type="barrier" s="40" t="4" zOffset="0" orientation="none" width="0.2">
+                        <outlines>
+                            <outline id="0" closed="false">
+                                <cornerLocal id="0" u="0" v="0" z="0" height="1"/>
+                                <cornerLocal id="1" u="2" v="0" z="0.2" height="2"/>
+                            </outline>
+                            <outline id="1" closed="false">
+                                <cornerLocal id="2" u="10" v="0" z="0" height="1"/>
+                                <cornerLocal id="3" u="12" v="0" z="0" height="1"/>
+                            </outline>
+                        </outlines>
+                    </object>
+                    <object id="4" type="barrier" s="60" t="4" zOffset="0" orientation="none"/>
+                    <object id="5" type="pole" s="65" t="4" zOffset="0" orientation="none" length="1" width="1" height="2"/>
+                </objects>
+            </road>
+        </OpenDRIVE>)"));
+    OSIReporter reporter(&engine);
+    ASSERT_EQ(reporter.UpdateOSIGroundTruth({}), 0);
+    const auto* gt = reinterpret_cast<const osi3::GroundTruth*>(reporter.GetOSIGroundTruthRaw());
+    ASSERT_NE(gt, nullptr);
+    std::set<uint64_t>                     ids;
+    std::vector<const osi3::LaneBoundary*> barriers;
+    for (const auto& object : gt->stationary_object())
+    {
+        EXPECT_TRUE(ids.insert(object.id().value()).second);
+        if (object.source_reference(0).identifier(1) == "object_id:1" || object.source_reference(0).identifier(1) == "object_id:2")
+        {
+            EXPECT_EQ(object.classification().type(), osi3::StationaryObject_Classification_Type_TYPE_BARRIER);
+        }
+    }
+    for (const auto& lane : gt->lane())
+    {
+        EXPECT_TRUE(ids.insert(lane.id().value()).second);
+    }
+    for (const auto& boundary : gt->lane_boundary())
+    {
+        EXPECT_TRUE(ids.insert(boundary.id().value()).second);
+        if (boundary.classification().type() == osi3::LaneBoundary_Classification_Type_TYPE_BARRIER)
+        {
+            barriers.push_back(&boundary);
+        }
+    }
+    ASSERT_EQ(barriers.size(), 6u);
+    const auto& continuous = *barriers.front();
+    ASSERT_EQ(continuous.boundary_line_size(), 3);
+    for (int i = 0; i < 3; i++)
+    {
+        const auto& point = continuous.boundary_line(i);
+        EXPECT_NEAR(point.position().x(), 10.0 * i, 1e-9);
+        EXPECT_NEAR(point.position().y(), 4.0, 1e-9);
+        EXPECT_NEAR(point.position().z(), 0.3 + 1.1 * i, 1e-9);
+        EXPECT_NEAR(point.width(), 0.2 + 0.1 * i, 1e-9);
+        EXPECT_NEAR(point.height(), 0.5 + 0.25 * i, 1e-9);
+    }
+    for (int i = 0; i < 3; i++)
+    {
+        const auto& boundary = *barriers[1 + i];
+        EXPECT_THAT(boundary.source_reference(0).identifier(), ::testing::Contains("object_id:2"));
+        ASSERT_EQ(boundary.boundary_line_size(), 2);
+        for (int j = 0; j < 2; j++)
+        {
+            const auto& point = boundary.boundary_line(j);
+            EXPECT_NEAR(point.position().x(), 20.0 + 5.0 * i, 1e-9);
+            EXPECT_NEAR(point.position().y(), -4.0 + (2.0 * j - 1.0) * cos(atan(0.1)), 1e-9);
+            EXPECT_NEAR(point.position().z(), 2.3 + 0.5 * i + (2.0 * j - 1.0) * sin(atan(0.1)), 1e-9);
+            EXPECT_NEAR(point.width(), 0.4, 1e-9);
+            EXPECT_NEAR(point.height(), 0.8, 1e-9);
+        }
+    }
+    for (int i = 0; i < 2; i++)
+    {
+        const auto& boundary = *barriers[4 + i];
+        EXPECT_THAT(boundary.source_reference(0).identifier(), ::testing::Contains("object_id:3"));
+        ASSERT_EQ(boundary.boundary_line_size(), 2);
+        EXPECT_NEAR(boundary.boundary_line(0).position().x(), 40.0 + 10.0 * i, 1e-9);
+        EXPECT_NEAR(boundary.boundary_line(1).position().x(), 42.0 + 10.0 * i, 1e-9);
+    }
+    EXPECT_NEAR(barriers[4]->boundary_line(1).position().z(), 4.2, 1e-9);
+    EXPECT_DOUBLE_EQ(barriers[4]->boundary_line(1).height(), 2.0);
+}
+
+TEST(OSI, TestRepeatedClosedOutlineReferenceBoundary)
+{
+    ScenarioEngine engine("../../../EnvironmentSimulator/Unittest/xosc/stationary_objects.xosc");
+    for (const char* type : {"railing", "barrier"})
+    {
+        for (int distance : {0, 5, 20})
+        {
+            SCOPED_TRACE(::testing::Message() << type << ", distance " << distance);
+            pugi::xml_document doc;
+            ASSERT_TRUE(doc.load_file("../../../EnvironmentSimulator/Unittest/xodr/road_object_zero_gap_repeat.xodr"));
+            auto road_node = doc.child("OpenDRIVE").child("road");
+            auto geometry  = road_node.child("planView").child("geometry");
+            geometry.remove_child("line");
+            geometry.append_child("arc").append_attribute("curvature") = 0.025;
+            auto object_node                                           = road_node.child("objects").find_child_by_attribute("object", "id", "2");
+            object_node.attribute("type")                              = type;
+            object_node.child("repeat").attribute("distance")          = distance;
+            object_node.child("repeat").attribute("tEnd")              = 5.0;
+            std::ostringstream xml;
+            doc.save(xml);
+            ASSERT_TRUE(Position::LoadOpenDriveFromXMLString(xml.str().c_str()));
+            Road* road = Position::GetOpenDrive()->GetRoadById(1);
+            ASSERT_NE(road, nullptr);
+            RMObject* object = road->GetRoadObject(1);
+            ASSERT_NE(object, nullptr);
+            const auto instances = object->GetRepeatInstances(road);
+            ASSERT_EQ(instances.size(), distance == 20 ? 1u : 3u);
+
+            OSIReporter reporter(&engine);
+            ASSERT_EQ(reporter.UpdateOSIGroundTruth({}), 0);
+            const auto* gt = reinterpret_cast<const osi3::GroundTruth*>(reporter.GetOSIGroundTruthRaw());
+            ASSERT_NE(gt, nullptr);
+            std::vector<const osi3::LaneBoundary*> boundaries;
+            for (const auto& boundary : gt->lane_boundary())
+            {
+                if (boundary.classification().type() == osi3::LaneBoundary_Classification_Type_TYPE_BARRIER &&
+                    boundary.source_reference(0).identifier(1) == "object_id:2")
+                {
+                    boundaries.push_back(&boundary);
+                }
+            }
+            if (instances.size() == 1)
+            {
+                EXPECT_TRUE(boundaries.empty());
+                continue;
+            }
+            ASSERT_EQ(boundaries.size(), 1u);
+            const auto& boundary = *boundaries.front();
+            ASSERT_EQ(boundary.boundary_line_size(), static_cast<int>(instances.size()));
+            EXPECT_EQ(boundary.source_reference(0).type(), "net.asam.opendrive");
+            for (size_t i = 0; i < instances.size(); i++)
+            {
+                const auto& point = boundary.boundary_line(static_cast<int>(i));
+                const auto& ri    = instances[i];
+                EXPECT_NEAR(point.position().x(), ri.x, 1e-9);
+                EXPECT_NEAR(point.position().y(), ri.y, 1e-9);
+                EXPECT_NEAR(point.position().z(), ri.z, 1e-9);
+                EXPECT_NEAR(point.width(), ri.inst_wid, 1e-9);
+                EXPECT_NEAR(point.height(), ri.inst_hgt, 1e-9);
+            }
+        }
+    }
 }
 
 class OSITunnelTestFixture : public ::testing::Test
@@ -2030,7 +2286,7 @@ TEST_F(OSITunnelTestFixture, TestOSIBrokenRoadmarkCurve)
     // verify that only endpoints of individual roadmarks are reported on OSI
     // in curves roadmanager splits long lines into segments for smooth visualization
     // but OSI only reports the endpoints of the segments
-    EXPECT_EQ(osi_gt_ptr->lane_boundary_size(), 27);
+    EXPECT_EQ(osi_gt_ptr->lane_boundary_size(), 30);
     const osi3::LaneBoundary* lane_boundary = &osi_gt_ptr->lane_boundary().Get(5);
 
     EXPECT_EQ(lane_boundary->classification().type(), osi3::LaneBoundary_Classification_Type::LaneBoundary_Classification_Type_TYPE_DASHED_LINE);
@@ -2189,6 +2445,47 @@ TEST_F(OSITunnelTestFixture, TestContinuousRepeatSegments)
         EXPECT_GT(std::abs(osi_gt_ptr->stationary_object(first_index).base().position().z() -
                            osi_gt_ptr->stationary_object(instance_index - 1).base().position().z()),
                   1.0);
+    }
+}
+
+TEST_F(OSITunnelTestFixture, TestBarrierLaneBoundaries)
+{
+    std::vector<const osi3::LaneBoundary*> barriers;
+    std::set<uint64_t>                     ids;
+    for (const auto& object : osi_gt_ptr->stationary_object())
+    {
+        ids.insert(object.id().value());
+    }
+    for (const auto& boundary : osi_gt_ptr->lane_boundary())
+    {
+        if (boundary.classification().type() == osi3::LaneBoundary_Classification_Type_TYPE_BARRIER)
+        {
+            EXPECT_TRUE(ids.insert(boundary.id().value()).second);
+            barriers.push_back(&boundary);
+        }
+    }
+    ASSERT_EQ(barriers.size(), 3u);
+    Road* road = Position::GetOpenDrive()->GetRoadById(1);
+    ASSERT_NE(road, nullptr);
+    for (size_t i = 0; i < barriers.size(); i++)
+    {
+        const auto& boundary = *barriers[i];
+        const auto* outline  = road->GetRoadObject(static_cast<unsigned int>(i))->GetOutline(0);
+        ASSERT_NE(outline, nullptr);
+        ASSERT_EQ(boundary.boundary_line_size(), static_cast<int>(outline->corner_.size() / 2));
+        EXPECT_THAT(boundary.source_reference(0).identifier(), ::testing::Contains("object_id:" + std::to_string(2 + i)));
+        for (int j = 0; j < boundary.boundary_line_size(); j++)
+        {
+            double rx, ry, rz, lx, ly, lz;
+            outline->corner_[j]->GetPos(rx, ry, rz);
+            outline->corner_[outline->corner_.size() - 1 - j]->GetPos(lx, ly, lz);
+            const auto& point = boundary.boundary_line(j);
+            EXPECT_NEAR(point.position().x(), (rx + lx) / 2.0, 1e-9);
+            EXPECT_NEAR(point.position().y(), (ry + ly) / 2.0, 1e-9);
+            EXPECT_NEAR(point.position().z(), (rz + lz) / 2.0, 1e-9);
+            EXPECT_NEAR(point.width(), std::hypot(rx - lx, ry - ly), 1e-9);
+            EXPECT_NEAR(point.height(), i == 2 ? 2.0 : 5.0, 1e-9);
+        }
     }
 }
 

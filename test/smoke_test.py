@@ -48,6 +48,8 @@ class TestSuite(unittest.TestCase):
         try:
             self.assertTrue(osi.read_next_message())
             objects = list(osi.osi_msg.stationary_object)
+            barriers = [boundary for boundary in osi.osi_msg.lane_boundary
+                        if boundary.classification.type == boundary.classification.TYPE_BARRIER]
         finally:
             osi.close()
 
@@ -77,6 +79,110 @@ class TestSuite(unittest.TestCase):
                             self.assertAlmostEqual(previous[0], current[0])
                             self.assertAlmostEqual(previous[1], current[1])
             self.assertGreater(max(elevations) - min(elevations), 1.0)
+
+        # Generated tunnel components already have STRUCTURE boundaries; only the
+        # three authored barriers should get additional BARRIER boundaries.
+        self.assertEqual(len(barriers), 3)
+        ids = {obj.id.value for obj in objects}
+        for boundary, object_id, width, height in zip(
+                barriers, (2, 3, 4), (10.0, 10.0, 39.5), (5.0, 5.0, 2.0)):
+            self.assertNotIn(boundary.id.value, ids)
+            ids.add(boundary.id.value)
+            self.assertIn(f"object_id:{object_id}", boundary.source_reference[0].identifier)
+            self.assertEqual(len(boundary.boundary_line), 16)
+            elevations = []
+            for point in boundary.boundary_line:
+                self.assertAlmostEqual(point.width, width)
+                self.assertAlmostEqual(point.height, height)
+                elevations.append(point.position.z)
+            self.assertGreater(max(elevations) - min(elevations), 1.0)
+
+    def test_zero_gap_outline_repeats(self):
+        if not check_config_bool_true("RUN_OSI_TESTS"):
+            self.skipTest("OSI support required")
+
+        from osi2csv import OSIFile
+
+        run_scenario(os.path.join(ESMINI_PATH, 'EnvironmentSimulator/Unittest/xosc/road_object_zero_gap_repeat.xosc'),
+                     COMMON_ESMINI_ARGS + '--osi_file ground_truth.osi')
+        osi = OSIFile(OSI_FILENAME)
+        try:
+            self.assertTrue(osi.read_next_message())
+            gt = osi.osi_msg
+            road_objects = {}
+            for obj in gt.stationary_object:
+                for identifier in obj.source_reference[0].identifier:
+                    if identifier.startswith("object_id:"):
+                        road_objects.setdefault(int(identifier.split(":")[1]), []).append(obj)
+            self.assertEqual(len(road_objects[1]), 4)
+            self.assertEqual(len(road_objects[2]), 3)
+            self.assertNotIn(4, road_objects)
+            for i, obj in enumerate(road_objects[1]):
+                base = obj.base
+                self.assertEqual(len(base.base_polygon), 2)
+                self.assertAlmostEqual(base.position.x + base.base_polygon[0].x, 1.0 + 4.0 * i)
+                self.assertAlmostEqual(base.position.y + base.base_polygon[0].y, -2.0)
+                self.assertAlmostEqual(base.base_polygon[1].x - base.base_polygon[0].x, 4.0)
+            for obj, offset in zip(road_objects[2], (0.0, 4.0, 9.6)):
+                scale = 1.0 + offset / 10.0
+                base = obj.base
+                self.assertEqual(len(base.base_polygon), 4)
+                self.assertAlmostEqual(base.position.x, 1.0 + offset)
+                self.assertAlmostEqual(base.base_polygon[1].x - base.base_polygon[0].x, 4.0 * scale)
+                self.assertAlmostEqual(base.base_polygon[2].y - base.base_polygon[1].y, scale)
+                self.assertAlmostEqual(base.dimension.height, 2.0 * scale)
+            barriers = [boundary for boundary in gt.lane_boundary
+                        if boundary.classification.type == boundary.classification.TYPE_BARRIER]
+            self.assertEqual(len(barriers), 6)
+            self.assertEqual([len(boundary.boundary_line) for boundary in barriers[:5]],
+                             [2] * 4 + [3])
+            reference_boundary = barriers[4]
+            self.assertIn("object_id:2", reference_boundary.source_reference[0].identifier)
+            for point, offset in zip(reference_boundary.boundary_line, (0.0, 4.0, 9.6)):
+                scale = 1.0 + offset / 10.0
+                self.assertAlmostEqual(point.position.x, 1.0 + offset)
+                self.assertAlmostEqual(point.position.y, 3.0)
+                self.assertAlmostEqual(point.position.z, 0.1 * (1.0 + offset) + 0.25)
+                self.assertAlmostEqual(point.width, scale)
+                self.assertAlmostEqual(point.height, 2.0 * scale)
+            for point in barriers[-1].boundary_line:
+                self.assertAlmostEqual(point.width, 0.6)
+                self.assertAlmostEqual(point.height, 1.5)
+        finally:
+            osi.close()
+
+    def test_guardrail_lane_boundaries(self):
+        if not check_config_bool_true("RUN_OSI_TESTS"):
+            self.skipTest("OSI support required")
+
+        from osi2csv import OSIFile
+
+        run_scenario(os.path.join(ESMINI_PATH, 'resources/xosc/cut-in.xosc'),
+                     COMMON_ESMINI_ARGS + '--duration 0.2 --osi_file ground_truth.osi')
+        osi = OSIFile(OSI_FILENAME)
+        try:
+            self.assertTrue(osi.read_next_message())
+            gt = osi.osi_msg
+            barriers = [boundary for boundary in gt.lane_boundary
+                        if boundary.classification.type == boundary.classification.TYPE_BARRIER]
+            self.assertEqual(len(barriers), 2)
+            ids = {obj.id.value for obj in gt.stationary_object}
+            ids.update(lane.id.value for lane in gt.lane)
+            for boundary, object_id in zip(barriers, (4, 5)):
+                self.assertNotIn(boundary.id.value, ids)
+                ids.add(boundary.id.value)
+                self.assertIn(f"object_id:{object_id}", boundary.source_reference[0].identifier)
+                self.assertGreater(len(boundary.boundary_line), 2)
+                for point in boundary.boundary_line:
+                    self.assertAlmostEqual(point.width, 0.05)
+                    self.assertAlmostEqual(point.height, 0.2)
+                objects = [obj for obj in gt.stationary_object
+                           if f"object_id:{object_id}" in obj.source_reference[0].identifier]
+                self.assertGreater(len(objects), 1)
+                for obj in objects:
+                    self.assertEqual(obj.classification.type, obj.classification.TYPE_BARRIER)
+        finally:
+            osi.close()
 
     def test_ltap_od(self):
         log, _, _, _ = run_scenario(os.path.join(ESMINI_PATH, 'resources/xosc/ltap-od.xosc'), COMMON_ESMINI_ARGS \

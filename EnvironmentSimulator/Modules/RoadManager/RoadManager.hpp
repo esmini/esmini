@@ -2855,6 +2855,14 @@ namespace roadmanager
             return repeat_;
         }
 
+        // Authored outlines with distance zero are repeated end-to-end, not swept.
+        bool IsRepeatDiscrete() const
+        {
+            return repeat_ != nullptr && repeat_->GetLength() > SMALL_NUMBER &&
+                   (repeat_->GetDistance() > SMALL_NUMBER ||
+                    (!outlines_.empty() && outlines_.front()->GetCountourType() != Outline::ContourType::CONTOUR_TYPE_QUAD_STRIP));
+        }
+
         // Resolve the object into one or more placed instances. For a non-repeated object a single
         // instance at the object's own position is returned. For a repeated object one instance is
         // returned per copy that fits along the repeat span on 'road'. Shared by the viewer and the
