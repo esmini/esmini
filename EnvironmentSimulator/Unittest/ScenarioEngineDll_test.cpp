@@ -975,12 +975,12 @@ TEST(GetOSIRoadLaneTest, lane_no_obj)
 
     SE_FlushOSIFile();
     ASSERT_EQ(stat("gt.osi", &fileStatus), 0);
-    EXPECT_EQ(fileStatus.st_size, 237885);  // initial OSI size, including static content
+    EXPECT_EQ(fileStatus.st_size, 252425);  // initial OSI size, including static content
 
     SE_StepDT(0.001);
     SE_FlushOSIFile();
     ASSERT_EQ(stat("gt.osi", &fileStatus), 0);
-    EXPECT_EQ(fileStatus.st_size, 239215);  // slight growth due to only dynamic updates
+    EXPECT_EQ(fileStatus.st_size, 253755);  // slight growth due to only dynamic updates
 
     int road_lane_size;
 
@@ -992,12 +992,12 @@ TEST(GetOSIRoadLaneTest, lane_no_obj)
     SE_StepDT(0.001);  // Step for write another frame to osi file
     SE_FlushOSIFile();
     ASSERT_EQ(stat("gt.osi", &fileStatus), 0);
-    EXPECT_EQ(fileStatus.st_size, 240672);  // slight growth due to only dynamic updates
+    EXPECT_EQ(fileStatus.st_size, 255212);  // slight growth due to only dynamic updates
 
     SE_StepDT(0.001);  // Step for write another frame to osi file
     SE_FlushOSIFile();
     ASSERT_EQ(stat("gt.osi", &fileStatus), 0);
-    EXPECT_EQ(fileStatus.st_size, 242130);  // slight growth due to only dynamic updates
+    EXPECT_EQ(fileStatus.st_size, 256670);  // slight growth due to only dynamic updates
 
     SE_DisableOSIFile();
     SE_Close();

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenDRIVE>
+    <header revMajor="1" revMinor="9" name="Zero-gap outline repeats" version="1.0" date="2026-12-10" north="0" south="0" east="0" west="0"/>
+    <road name="Straight slope" length="20" id="1" junction="-1">
+        <planView>
+            <geometry s="0" x="0" y="0" hdg="0" length="20"><line/></geometry>
+        </planView>
+        <elevationProfile>
+            <elevation s="0" a="0" b="0.1" c="0" d="0"/>
+        </elevationProfile>
+        <lanes>
+            <laneSection s="0">
+                <center><lane id="0" type="none" level="false"/></center>
+                <right>
+                    <lane id="-1" type="driving" level="false">
+                        <width sOffset="0" a="3.5" b="0" c="0" d="0"/>
+                    </lane>
+                </right>
+            </laneSection>
+        </lanes>
+        <objects>
+            <object id="1" name="Road-coordinate outline" type="barrier" s="12" t="7" zOffset="0" length="4" width="0.2" height="1" hdg="0">
+                <repeat s="2" length="17.9" distance="0" tStart="-2" tEnd="-2" heightStart="1" heightEnd="1" zOffsetStart="0" zOffsetEnd="0"/>
+                <outlines>
+                    <outline id="1" outer="true" closed="false">
+                        <cornerRoad id="0" s="1" t="0" dz="0" height="1"/>
+                        <cornerRoad id="1" s="5" t="0" dz="0" height="1"/>
+                    </outline>
+                </outlines>
+            </object>
+            <object id="2" name="Scaled local outline" type="barrier" s="1" t="0" zOffset="0" length="4" width="1" height="2" hdg="0">
+                <repeat s="1" length="10" distance="0" tStart="3" tEnd="3" lengthStart="4" lengthEnd="8" widthStart="1" widthEnd="2" heightStart="2" heightEnd="4" zOffsetStart="0.25" zOffsetEnd="0.25"/>
+                <outlines>
+                    <outline id="1" outer="true" closed="true">
+                        <cornerLocal id="0" u="0" v="-0.5" z="0.5" height="2"/>
+                        <cornerLocal id="1" u="4" v="-0.5" z="0.5" height="2"/>
+                        <cornerLocal id="2" u="4" v="0.5" z="0.5" height="2"/>
+                        <cornerLocal id="3" u="0" v="0.5" z="0.5" height="2"/>
+                    </outline>
+                </outlines>
+            </object>
+            <object id="3" name="Continuous box profile" type="barrier" s="1" t="0" zOffset="0" length="4" width="0.6" height="1.5" hdg="0">
+                <repeat s="1" length="17.9" distance="0" tStart="-4" tEnd="-4" heightStart="1.5" heightEnd="1.5" zOffsetStart="0.2" zOffsetEnd="0.2"/>
+            </object>
+            <object id="4" name="Zero longitudinal extent" type="barrier" s="1" t="0" zOffset="0" hdg="0">
+                <repeat s="1" length="10" distance="0" tStart="0" tEnd="0" heightStart="1" heightEnd="1" zOffsetStart="0" zOffsetEnd="0"/>
+                <outlines>
+                    <outline id="1" outer="true" closed="false">
+                        <cornerLocal id="0" u="0" v="0" z="0" height="1"/>
+                        <cornerLocal id="1" u="0" v="1" z="0" height="1"/>
+                    </outline>
+                </outlines>
+            </object>
+        </objects>
+    </road>
+</OpenDRIVE>
