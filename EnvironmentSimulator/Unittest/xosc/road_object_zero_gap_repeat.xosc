@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenSCENARIO>
+    <FileHeader revMajor="1" revMinor="3" date="2026-12-10T07:00:00" description="Zero-gap outline repeats and continuous box profile" author="esmini team"/>
+    <ParameterDeclarations/>
+    <CatalogLocations/>
+    <RoadNetwork>
+        <LogicFile filepath="../xodr/road_object_zero_gap_repeat.xodr"/>
+    </RoadNetwork>
+    <Entities/>
+    <Storyboard>
+        <Init><Actions/></Init>
+        <StopTrigger>
+            <ConditionGroup>
+                <Condition name="Stop" delay="0" conditionEdge="none">
+                    <ByValueCondition><SimulationTimeCondition value="0.2" rule="greaterOrEqual"/></ByValueCondition>
+                </Condition>
+            </ConditionGroup>
+        </StopTrigger>
+    </Storyboard>
+</OpenSCENARIO>

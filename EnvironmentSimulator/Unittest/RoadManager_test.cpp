@@ -4914,7 +4914,7 @@ TEST(RoadObjectRepeatTest, ZeroDistancePreservesAuthoredOutline)
         EXPECT_NEAR(instances[i].s, 1.0 + 4.0 * i, 1e-9);
         ASSERT_EQ(instances[i].outline_corners.size(), 1u);
         ASSERT_EQ(instances[i].outline_corners[0].size(), 2u);
-        EXPECT_NEAR(instances[i].y + instances[i].outline_corners[0][0].y, -2.0, 1e-9);
+        EXPECT_NEAR(instances[i].y + instances[i].outline_corners[0][0].y, 0.0, 1e-9);
         EXPECT_NEAR(instances[i].outline_corners[0][1].x - instances[i].outline_corners[0][0].x, 4.0, 1e-9);
     }
     guardrail->SetLength(0.0);
@@ -4933,6 +4933,77 @@ TEST(RoadObjectRepeatTest, ZeroDistancePreservesAuthoredOutline)
     }
 
     odr->Clear();
+}
+
+TEST(RoadObjectRepeatTest, CornerRoadCoordinatesOverrideObjectAndRepeatPositions)
+{
+    for (int distance : {-1, 0, 4})
+    {
+        for (double object_s : {0.0, 12.0})
+        {
+            for (double repeat_s : {2.0, 4.0})
+            {
+                SCOPED_TRACE(::testing::Message() << "distance " << distance << ", object s " << object_s << ", repeat s " << repeat_s);
+                pugi::xml_document doc;
+                ASSERT_TRUE(doc.load_file("../../../EnvironmentSimulator/Unittest/xodr/road_object_zero_gap_repeat.xodr"));
+                auto road_node = doc.child("OpenDRIVE").child("road");
+                auto geometry  = road_node.child("planView").child("geometry");
+                geometry.remove_child("line");
+                geometry.append_child("arc").append_attribute("curvature") = 0.025;
+                auto object_node                                           = road_node.child("objects").find_child_by_attribute("object", "id", "1");
+                object_node.attribute("s")                                 = object_s;
+                object_node.attribute("t")                                 = 7.0 - object_s;
+                object_node.child("outlines").child("outline").last_child().attribute("t") = 1.0;
+                auto repeat                                                                = object_node.child("repeat");
+                repeat.attribute("s")                                                      = repeat_s;
+                repeat.attribute("length")                                                 = 10.0;
+                repeat.attribute("distance")                                               = distance;
+                repeat.attribute("tEnd")                                                   = 2.0;
+                const bool scaled                                                          = repeat_s == 4.0 && distance >= 0;
+                if (scaled)
+                {
+                    repeat.append_attribute("lengthStart") = 4.0;
+                    repeat.append_attribute("lengthEnd")   = 8.0;
+                    repeat.append_attribute("widthStart")  = 0.2;
+                    repeat.append_attribute("widthEnd")    = 0.4;
+                    repeat.attribute("heightEnd")          = 2.0;
+                }
+                if (distance < 0)
+                {
+                    object_node.remove_child("repeat");
+                }
+                std::ostringstream xml;
+                doc.save(xml);
+                ASSERT_TRUE(Position::LoadOpenDriveFromXMLString(xml.str().c_str()));
+                Road *road = Position::GetOpenDrive()->GetRoadById(1);
+                ASSERT_NE(road, nullptr);
+                RMObject *object = FindRoadObjectById(road, 1);
+                ASSERT_NE(object, nullptr);
+                const auto instances = object->GetRepeatInstances(road);
+                ASSERT_EQ(instances.size(), distance < 0 ? 1u : 3u);
+                const double offsets[] = {0.0, 4.0, distance == 0 && scaled ? 9.6 : 8.0};
+                for (size_t i = 0; i < instances.size(); i++)
+                {
+                    const auto  &ri    = instances[i];
+                    const double scale = scaled ? 1.0 + offsets[i] / 10.0 : 1.0;
+                    ASSERT_EQ(ri.outline_corners.size(), 1u);
+                    ASSERT_EQ(ri.outline_corners[0].size(), 2u);
+                    for (size_t k = 0; k < 2; k++)
+                    {
+                        const double s = distance < 0 ? 1.0 + 4.0 * k : repeat_s + offsets[i] + (1.0 + 4.0 * k - repeat_s) * scale;
+                        const double t = distance < 0 ? static_cast<double>(k) : -2.0 + 0.4 * offsets[i] + (k + 2.0) * scale;
+                        Position     expected;
+                        expected.SetTrackPos(road->GetId(), s, t);
+                        const auto &corner = ri.outline_corners[0][k];
+                        EXPECT_NEAR(ri.x + corner.x * cos(ri.h) - corner.y * sin(ri.h), expected.GetX(), 1e-9);
+                        EXPECT_NEAR(ri.y + corner.x * sin(ri.h) + corner.y * cos(ri.h), expected.GetY(), 1e-9);
+                        EXPECT_NEAR(corner.z, expected.GetZ(), 1e-9);
+                        EXPECT_NEAR(corner.height, scale, 1e-9);
+                    }
+                }
+            }
+        }
+    }
 }
 
 TEST(RoadObjectRepeatTest, ZeroGapSpacingUsesScaledOutlineExtent)

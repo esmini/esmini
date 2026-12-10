@@ -121,7 +121,7 @@ class TestSuite(unittest.TestCase):
                 base = obj.base
                 self.assertEqual(len(base.base_polygon), 2)
                 self.assertAlmostEqual(base.position.x + base.base_polygon[0].x, 1.0 + 4.0 * i)
-                self.assertAlmostEqual(base.position.y + base.base_polygon[0].y, -2.0)
+                self.assertAlmostEqual(base.position.y + base.base_polygon[0].y, 0.0)
                 self.assertAlmostEqual(base.base_polygon[1].x - base.base_polygon[0].x, 4.0)
             for obj, offset in zip(road_objects[2], (0.0, 4.0, 9.6)):
                 scale = 1.0 + offset / 10.0
@@ -136,6 +136,11 @@ class TestSuite(unittest.TestCase):
             self.assertEqual(len(barriers), 6)
             self.assertEqual([len(boundary.boundary_line) for boundary in barriers[:5]],
                              [2] * 4 + [3])
+            for i, boundary in enumerate(barriers[:4]):
+                for k, point in enumerate(boundary.boundary_line):
+                    self.assertAlmostEqual(point.position.x, 1.0 + 4.0 * (i + k))
+                    self.assertAlmostEqual(point.position.y, 0.0)
+                    self.assertAlmostEqual(point.position.z, 0.1 * point.position.x)
             reference_boundary = barriers[4]
             self.assertIn("object_id:2", reference_boundary.source_reference[0].identifier)
             for point, offset in zip(reference_boundary.boundary_line, (0.0, 4.0, 9.6)):
