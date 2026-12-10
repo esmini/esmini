@@ -1543,6 +1543,13 @@ namespace roadgeom
 
                 if (stand_in_model == true || !SE_Env::Inst().GetOptions().GetOptionSet("use_signs_in_external_model"))
                 {
+                    if (auto* traffic_light = dynamic_cast<roadmanager::TrafficLight*>(signal);
+                        traffic_light != nullptr && traffic_light->HasCustomBulbLayout())
+                    {
+                        auto model = traffic_light_.try_emplace(signal->GetId(), *traffic_light);
+                        tx         = model.first->second.GetTx();
+                    }
+
                     // Road sign filename is the combination of type_subtype_value
                     std::string filename = signal->GetCountry() + "_" + signal->GetType();
                     if (!(signal->GetSubType().empty() || signal->GetSubType() == "none" || signal->GetSubType() == "-1"))
@@ -1556,11 +1563,15 @@ namespace roadgeom
                     }
 
                     bool        found = false;
-                    std::string located_file_path =
-                        LocateFile(filename + ".osgb",
-                                   {DirNameOf(odrManager_->GetOpenDriveFilename()) + "/../models", DirNameOf(exe_path) + "/../resources/models"},
-                                   "Road signal 3D model",
-                                   found);
+                    std::string located_file_path;
+                    if (tx == nullptr)
+                    {
+                        located_file_path =
+                            LocateFile(filename + ".osgb",
+                                       {DirNameOf(odrManager_->GetOpenDriveFilename()) + "/../models", DirNameOf(exe_path) + "/../resources/models"},
+                                       "Road signal 3D model",
+                                       found);
+                    }
 
                     if (found)
                     {
@@ -1581,7 +1592,7 @@ namespace roadgeom
                         }
                     }
 
-                    if (found)
+                    if (tx == nullptr && found)
                     {
                         signal->SetModel3DFullPath(located_file_path);
                     }

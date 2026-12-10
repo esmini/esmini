@@ -190,6 +190,7 @@ int ScenarioEngine::step(double deltaSimTime)
         trueTime_ = simulationTime_;
     }
 
+    scenarioReader->UpdateTrafficSignalControllers(deltaSimTime);
     storyBoard.Step(simulationTime_, deltaSimTime);
 
     // Step any externally injected actions
@@ -539,6 +540,8 @@ int ScenarioEngine::parseScenario()
         // update file reference to actual resolved path
         roadNetwork.logicFile.filepath = file_path;
     }
+
+    scenarioReader->parseTrafficSignalControllers();
 
     // locate scene graph file
     if (!roadNetwork.sceneGraphFile.filepath.empty())

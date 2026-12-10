@@ -22,6 +22,7 @@
 #include "OSCPosition.hpp"
 #include "Parameters.hpp"
 #include "StoryboardElement.hpp"
+#include "OSCTrafficSignalController.hpp"
 
 namespace scenarioengine
 {
@@ -628,13 +629,28 @@ namespace scenarioengine
     class TrigByTrafficSignal : public TrigByValue
     {
     public:
-        std::string                signalName_;               // Id of the referenced signal in the roadnetwork
-        std::string                signalState_;              // State of the signal for condition to be true
-        roadmanager::TrafficLight* traffic_light_ = nullptr;  // Which signal has the trigger assigned
+        std::string                                      signalName_;               // Id of the referenced signal in the roadnetwork
+        std::string                                      signalState_;              // State of the signal for condition to be true
+        roadmanager::TrafficLight*                       traffic_light_ = nullptr;  // Which signal has the trigger assigned
+        std::vector<TrafficSignalController::ActiveBulb> active_bulbs_;
+        bool                                             has_indication_ = false;
 
         void SetSignal();
         bool CheckCondition(double sim_time);
         TrigByTrafficSignal() : TrigByValue(TrigByValue::Type::TRAFFIC_SIGNAL)
+        {
+        }
+        std::string GetAdditionalLogInfo() override;
+    };
+
+    class TrigByTrafficSignalController : public TrigByValue
+    {
+    public:
+        TrafficSignalController* controller_ = nullptr;
+        std::string              phase_;
+
+        bool CheckCondition(double sim_time);
+        TrigByTrafficSignalController() : TrigByValue(TrigByValue::Type::TRAFFIC_SIGNAL)
         {
         }
         std::string GetAdditionalLogInfo() override;

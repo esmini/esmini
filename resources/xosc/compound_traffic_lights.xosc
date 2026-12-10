@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenSCENARIO xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="OpenSCENARIO.xsd">
+  <FileHeader author="" date="2026-03-10T20:01:47" description="" revMajor="1" revMinor="5">
+    <Properties>
+      <Property name="DYNA4.Version" value="11.0.0" />
+    </Properties>
+  </FileHeader>
+  <ParameterDeclarations>
+    <ParameterDeclaration name="VehicleSpeeds" parameterType="double" value="8.333">
+      <ConstraintGroup>
+        <ValueConstraint rule="greaterOrEqual" value="0" />
+        <ValueConstraint rule="lessOrEqual" value="10" />
+      </ConstraintGroup>
+    </ParameterDeclaration>
+    <ParameterDeclaration name="WhiteVehicleSpeed" parameterType="double" value="20.0"/>
+  </ParameterDeclarations>
+  <CatalogLocations />
+  <RoadNetwork>
+    <LogicFile filepath="compound_traffic_lights.xodr" />
+    <!-- Stipulations:
+    * all changes must be backward compatible
+    * default bulb order / indexing for regular multi-bulb signals (e.g. 100001) will be defined in OpenDRIVE (e.g. top-to-bottom (first prio) and left-to-right (second prio))
+    * definitions from OpenDRIVE **can** be used, but OpenSCENARIO definitions override them if present additionally
+    -->
+    <!-- Discussion:
+    * do we need copy&paste from OpenDRIVE? Even if classes are the same: what do we do with capitalization?
+    * potential clash that needs clarification: semantics on signal level instead of phase level. Is it ok on signal level? Phase could override.
+    * Mixed signals in one controller: A group indication "green" resolves per signal through that signal's type.
+      A 3-lamp car light and a 4-lamp car light can then share a controller and phase, even though their raw patterns differ
+      Needs validation rule: every signal of the controller must define every indication the controller uses
+      Validation before had to make sure that the same amount of bulbs were available (which was / is at least as awkward)
+    * we made a mistake in 1.4 in the semantics enum: all others are camelCase, not snake_case:
+      Proposal: attention_stop > attentionStop |attention_go > attentionGo | deprecate (not remove) old versions
+     -->
+    <TrafficSignals>
+      <!-- TrafficSignalGroupState / TrafficSignalState: choice of state (legacy) | SignalIndicationReference | SignalIndication (inline).
+           Phase@semantics is optional; if set, it overrides the indication's semantics. -->
+      <TrafficSignalController name="straight">
+        <Phase name="red" semantics="stop" duration="30">
+          <TrafficSignalGroupState>
+            <SignalIndicationReference name="red" />
+          </TrafficSignalGroupState>
+        </Phase>
+        <Phase name="intermediate_red" duration="5">
+          <TrafficSignalGroupState>
+            <SignalIndicationReference name="red" />
+          </TrafficSignalGroupState>
+        </Phase>
+        <Phase name="intermediate_to_green" duration="1">
+          <TrafficSignalGroupState>
+            <SignalIndicationReference name="red_amber" />
+          </TrafficSignalGroupState>
+        </Phase>
+        <!-- inline on group level: only valid as all signals of the controller (7, 8) share one type -->
+        <Phase name="green" duration="26">
+          <TrafficSignalGroupState>
+            <SignalIndication semantics="go">
+              <ActiveBulb index="3" />
+            </SignalIndication>
+          </TrafficSignalGroupState>
+        </Phase>
+        <Phase name="green_flashing" duration="4">
+          <TrafficSignalGroupState>
+            <SignalIndicationReference name="green_flashing" />
+          </TrafficSignalGroupState>
+        </Phase>
+        <Phase name="intermediate_to_red" duration="3">
+          <TrafficSignalGroupState>
+            <SignalIndicationReference name="amber" />
+          </TrafficSignalGroupState>
+        </Phase>
+        <!-- per signal instead of group: one TrafficSignalState for every signal of OpenDRIVE controller "straight" -->
+        <Phase name="intermediate_red_pre" semantics="stop" duration="3">
+          <TrafficSignalState trafficSignalId="7">
+            <SignalIndicationReference name="red" />
+          </TrafficSignalState>
+          <TrafficSignalState trafficSignalId="8">
+            <SignalIndication semantics="stop">
+              <ActiveBulb index="0" />
+              <ActiveBulb index="1" />
+            </SignalIndication>
+          </TrafficSignalState>
+        </Phase>
+      </TrafficSignalController>
+      <TrafficSignalController name="turn">
+        <Phase name="green" semantics="go" duration="30">
+          <TrafficSignalGroupState>
+            <SignalIndicationReference name="green" />
+          </TrafficSignalGroupState>
+        </Phase>
+        <Phase name="intermediate_to_red" duration="3">
+          <TrafficSignalGroupState>
+            <SignalIndicationReference name="amber" />
+          </TrafficSignalGroupState>
+        </Phase>
+        <Phase name="intermediate_red_pre" semantics="stop" duration="3">
+          <TrafficSignalGroupState>
+            <SignalIndicationReference name="red" />
+          </TrafficSignalGroupState>
+        </Phase>
+        <Phase name="red" semantics="stop" duration="30">
+          <TrafficSignalGroupState>
+            <SignalIndicationReference name="red" />
+          </TrafficSignalGroupState>
+        </Phase>
+        <Phase name="intermediate_red_post" semantics="stop" duration="5">
+          <TrafficSignalGroupState>
+            <SignalIndicationReference name="red" />
+          </TrafficSignalGroupState>
+        </Phase>
+        <Phase name="intermediate_to_green" duration="1">
+          <TrafficSignalGroupState>
+            <SignalIndicationReference name="red_amber" />
+          </TrafficSignalGroupState>
+        </Phase>
+      </TrafficSignalController>
+    </TrafficSignals>
+  </RoadNetwork>
+  <Entities>
+    <ScenarioObject name="Vehicle 1">
+      <Vehicle name="Vehicle 1" vehicleCategory="car">
+        <ParameterDeclarations />
+        <BoundingBox>
+          <Center x="1.3" y="0.0" z="0.75" />
+          <Dimensions width="1.8" length="4.5" height="1.5" />
+        </BoundingBox>
+        <Performance maxSpeed="70.0" maxDeceleration="10.0" maxAcceleration="10.0" />
+        <Axles>
+          <FrontAxle positionZ="0.4" trackWidth="1.68" positionX="2.98" maxSteering="0.5235987756" wheelDiameter="0.8" />
+          <RearAxle positionZ="0.4" trackWidth="1.68" positionX="0.0" maxSteering="0.5235987756" wheelDiameter="0.8" />
+        </Axles>
+        <Properties />
+      </Vehicle>
+    </ScenarioObject>
+    <ScenarioObject name="Vehicle 2">
+      <Vehicle name="Vehicle 2" vehicleCategory="car">
+        <ParameterDeclarations />
+        <BoundingBox>
+          <Center x="1.4" y="0.0" z="0.9" />
+          <Dimensions width="2.0" length="5.0" height="1.8" />
+        </BoundingBox>
+        <Performance maxSpeed="70.0" maxDeceleration="10.0" maxAcceleration="10.0" />
+        <Axles>
+          <FrontAxle positionZ="0.4" trackWidth="1.68" positionX="2.98" maxSteering="0.5235987756" wheelDiameter="0.8" />
+          <RearAxle positionZ="0.4" trackWidth="1.68" positionX="0.0" maxSteering="0.5235987756" wheelDiameter="0.8" />
+        </Axles>
+        <Properties />
+      </Vehicle>
+    </ScenarioObject>
+  </Entities>
+  <Storyboard>
+    <Init>
+      <Actions>
+        <Private entityRef="Vehicle 1">
+          <PrivateAction>
+            <TeleportAction>
+              <Position>
+                <LanePosition laneId="-1" offset="0" roadId="2" s="10">
+                </LanePosition>
+              </Position>
+            </TeleportAction>
+          </PrivateAction>
+          <PrivateAction>
+            <LongitudinalAction>
+              <SpeedAction>
+                <SpeedActionDynamics dynamicsDimension="time" dynamicsShape="step" value="0" />
+                <SpeedActionTarget>
+                  <AbsoluteTargetSpeed value="$WhiteVehicleSpeed" />
+                </SpeedActionTarget>
+              </SpeedAction>
+            </LongitudinalAction>
+          </PrivateAction>
+        </Private>
+        <Private entityRef="Vehicle 2">
+          <PrivateAction>
+            <TeleportAction>
+              <Position>
+                <LanePosition laneId="1" offset="0" roadId="4" s="8">
+                  <Orientation type="relative" h="${pi}" />
+                </LanePosition>
+              </Position>
+            </TeleportAction>
+          </PrivateAction>
+        </Private>
+      </Actions>
+    </Init>
+    <Story name="SwitchTrafficSignals">
+      <Act name="SwitchToGreenUponArrival">
+        <ManeuverGroup maximumExecutionCount="1" name="SwitchToGreenUponArrival">
+          <Actors selectTriggeringEntities="false" />
+          <Maneuver name="InitiateSwitchToGreen">
+            <Event name="SwitchToIntermediateRedUponArrival" priority="override">
+              <Action name="SwitchStraight">
+                <GlobalAction>
+                  <InfrastructureAction>
+                    <TrafficSignalAction>
+                      <TrafficSignalControllerAction trafficSignalControllerRef="straight" phase="intermediate_red" />
+                    </TrafficSignalAction>
+                  </InfrastructureAction>
+                </GlobalAction>
+              </Action>
+              <Action name="SwitchTurn">
+                <GlobalAction>
+                  <InfrastructureAction>
+                    <TrafficSignalAction>
+                      <TrafficSignalControllerAction trafficSignalControllerRef="turn" phase="intermediate_to_red" />
+                    </TrafficSignalAction>
+                  </InfrastructureAction>
+                </GlobalAction>
+              </Action>
+              <StartTrigger>
+                <ConditionGroup>
+                  <Condition name="ArrivalAtStopline" delay="0" conditionEdge="none">
+                    <ByEntityCondition>
+                      <TriggeringEntities triggeringEntitiesRule="any">
+                        <EntityRef entityRef="Vehicle 1" />
+                      </TriggeringEntities>
+                      <EntityCondition>
+                        <DistanceCondition freespace="true" value="60" rule="lessThan" relativeDistanceType="longitudinal">
+                          <Position>
+                            <RoadPosition roadId="2" s="95.7402276882959" t="-1.5" />
+                          </Position>
+                        </DistanceCondition>
+                      </EntityCondition>
+                    </ByEntityCondition>
+                  </Condition>
+                </ConditionGroup>
+              </StartTrigger>
+            </Event>
+          </Maneuver>
+        </ManeuverGroup>
+      </Act>
+      <Act name="MoveVehicle2">
+        <ManeuverGroup maximumExecutionCount="1" name="MoveVehicle2">
+          <Actors selectTriggeringEntities="false">
+            <EntityRef entityRef="Vehicle 2" />
+          </Actors>
+          <Maneuver name="MoveAtGreen">
+            <Event name="MoveAtGreen" priority="override">
+              <Action name="Move">
+                <PrivateAction>
+                  <LongitudinalAction>
+                    <SpeedAction>
+                      <SpeedActionDynamics dynamicsDimension="time" dynamicsShape="sinusoidal" value="3" />
+                      <SpeedActionTarget>
+                        <AbsoluteTargetSpeed value="$VehicleSpeeds" />
+                      </SpeedActionTarget>
+                    </SpeedAction>
+                  </LongitudinalAction>
+                </PrivateAction>
+              </Action>
+              <StartTrigger>
+                <ConditionGroup>
+                  <Condition name="AtGreen" delay="0" conditionEdge="none">
+                    <ByValueCondition>
+                      <TrafficSignalControllerCondition trafficSignalControllerRef="straight" phase="green" />
+                    </ByValueCondition>
+                  </Condition>
+                </ConditionGroup>
+              </StartTrigger>
+            </Event>
+          </Maneuver>
+        </ManeuverGroup>
+      </Act>
+      <Act name="BreakTrafficLight">
+        <ManeuverGroup name="BreakTrafficLight" maximumExecutionCount="1">
+          <Actors selectTriggeringEntities="false"></Actors>
+          <Maneuver name="BreakTrafficLight">
+            <Event name="BreakTrafficLightAfterMovingVehicle2" priority="override">
+              <Action name="TurnAllBulbsOn">
+                <GlobalAction>
+                  <InfrastructureAction>
+                    <TrafficSignalAction>
+                      <TrafficSignalStateAction name="3">
+                      <!--open: what is the behavior if only two out of three are set? Formerly, only full state was possible-->
+                      <!--therefore suggestion: missing is here interpreted as "off" as well, no old bulb state ever remains-->
+                        <SignalIndication>
+                          <ActiveBulb index="0" />
+                          <ActiveBulb index="1" />
+                          <ActiveBulb index="2" />
+                        </SignalIndication>
+                      </TrafficSignalStateAction>
+                    </TrafficSignalAction>
+                  </InfrastructureAction>
+                </GlobalAction>
+              </Action>
+              <StartTrigger>
+                <ConditionGroup>
+                  <Condition name="AfterMovingVehicle2" delay="5" conditionEdge="none">
+                    <ByValueCondition>
+                      <StoryboardElementStateCondition storyboardElementType="act" storyboardElementRef="MoveVehicle2" state="completeState" />
+                    </ByValueCondition>
+                  </Condition>
+                </ConditionGroup>
+              </StartTrigger>
+            </Event>
+          </Maneuver>
+        </ManeuverGroup>
+      </Act>
+    </Story>
+    <StopTrigger>
+      <ConditionGroup>
+        <Condition name="EndAfterTrafficLightBroken" delay="5" conditionEdge="none">
+          <ByValueCondition>
+            <TrafficSignalCondition name="3">
+              <!--open: what is the behavior if only two out of three are checked? Formerly, only full state was possible-->
+              <!--therefore suggestion: missing is here interpreted as "off" as well-->
+              <SignalIndication>
+                <ActiveBulb index="0" />
+                <ActiveBulb index="1" />
+                <ActiveBulb index="2" />
+              </SignalIndication>
+            </TrafficSignalCondition>
+          </ByValueCondition>
+        </Condition>
+      </ConditionGroup>
+    </StopTrigger>
+  </Storyboard>
+</OpenSCENARIO>

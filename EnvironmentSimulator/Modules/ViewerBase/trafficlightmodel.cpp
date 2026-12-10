@@ -35,6 +35,9 @@
 #include <osg/Vec3>
 #include <osg/Vec4>
 #include <osgUtil/SmoothingVisitor>
+#include <algorithm>
+#include <cmath>
+#include <limits>
 #include "trafficlightmodel.hpp"
 
 osg::ref_ptr<osg::Geode> TrafficLightModel::CreateOpenBox()
@@ -191,5 +194,116 @@ TrafficLightModel::TrafficLightModel(unsigned int n_lights, std::string texture_
         osg::ref_ptr<osg::Switch> switch_node = CreateFrontSwitchNode(n_lights - i - 1, texture);
         switches_.push_back(switch_node);
         tx_->addChild(switch_node.get());
+    }
+}
+
+TrafficLightModel::TrafficLightModel(roadmanager::TrafficLight& traffic_light) : n_lights_(static_cast<unsigned int>(traffic_light.GetNrLamps()))
+{
+    struct LampGeometry
+    {
+        osg::Vec3 center;
+        double    width;
+        double    height;
+        osg::Vec4 color;
+    };
+
+    tx_ = new osg::PositionAttitudeTransform;
+    if (n_lights_ == 0)
+    {
+        return;
+    }
+
+    const double heading       = traffic_light.GetH() + traffic_light.GetHOffset();
+    const double cos_heading   = std::cos(heading);
+    const double sin_heading   = std::sin(heading);
+    const double base_z        = traffic_light.GetZ() + traffic_light.GetZOffset();
+    const double housing_depth = std::max(0.08, traffic_light.GetDepth());
+    const double margin        = 0.04;
+
+    std::vector<LampGeometry> lamps;
+    lamps.reserve(n_lights_);
+    double min_y = std::numeric_limits<double>::max();
+    double max_y = std::numeric_limits<double>::lowest();
+    double min_z = std::numeric_limits<double>::max();
+    double max_z = std::numeric_limits<double>::lowest();
+    for (size_t i = 0; i < n_lights_; ++i)
+    {
+        const roadmanager::TrafficLight::Lamp* lamp   = traffic_light.GetLamp(i);
+        const double                           dx     = lamp->GetX() - traffic_light.GetX();
+        const double                           dy     = lamp->GetY() - traffic_light.GetY();
+        const double                           x      = cos_heading * dx + sin_heading * dy;
+        const double                           y      = -sin_heading * dx + cos_heading * dy;
+        const double                           z      = lamp->GetZ() - base_z;
+        const double                           width  = std::max(0.05, lamp->GetWidth());
+        const double                           height = std::max(0.05, lamp->GetHeight());
+
+        osg::Vec4 color(0.9f, 0.9f, 0.9f, 1.0f);
+        switch (lamp->GetColor())
+        {
+            case roadmanager::COLOR_RED:
+                color.set(1.0f, 0.02f, 0.02f, 1.0f);
+                break;
+            case roadmanager::COLOR_YELLOW:
+                color.set(1.0f, 0.65f, 0.0f, 1.0f);
+                break;
+            case roadmanager::COLOR_GREEN:
+                color.set(0.0f, 0.9f, 0.05f, 1.0f);
+                break;
+            case roadmanager::COLOR_BLUE:
+                color.set(0.05f, 0.2f, 1.0f, 1.0f);
+                break;
+            case roadmanager::COLOR_WHITE:
+                color.set(1.0f, 1.0f, 1.0f, 1.0f);
+                break;
+            default:
+                break;
+        }
+
+        lamps.push_back({osg::Vec3(static_cast<float>(x), static_cast<float>(y), static_cast<float>(z)), width, height, color});
+        min_y = std::min(min_y, y - width / 2.0);
+        max_y = std::max(max_y, y + width / 2.0);
+        min_z = std::min(min_z, z - height / 2.0);
+        max_z = std::max(max_z, z + height / 2.0);
+    }
+
+    const double housing_width  = std::max(0.1, max_y - min_y + 2.0 * margin);
+    const double housing_height = std::max(0.1, max_z - min_z + 2.0 * margin);
+    const double housing_y      = (min_y + max_y) / 2.0;
+    const double housing_z      = (min_z + max_z) / 2.0;
+
+    osg::ref_ptr<osg::Geode>         housing_geode = new osg::Geode;
+    osg::ref_ptr<osg::ShapeDrawable> housing       = new osg::ShapeDrawable(
+        new osg::Box(osg::Vec3(static_cast<float>(-housing_depth / 2.0), static_cast<float>(housing_y), static_cast<float>(housing_z)),
+                     static_cast<float>(housing_depth),
+                     static_cast<float>(housing_width),
+                     static_cast<float>(housing_height)));
+    housing->setColor(osg::Vec4(0.08f, 0.08f, 0.08f, 1.0f));
+    housing_geode->addDrawable(housing);
+    tx_->addChild(housing_geode);
+
+    const float lens_depth = 0.04f;
+    for (size_t i = 0; i < lamps.size(); ++i)
+    {
+        const LampGeometry&       lamp        = lamps[i];
+        const float               lens_width  = static_cast<float>(lamp.width * 0.85);
+        const float               lens_height = static_cast<float>(lamp.height * 0.85);
+        const osg::Vec3           position(lamp.center.x() - static_cast<float>(housing_depth) - lens_depth / 2.0f, lamp.center.y(), lamp.center.z());
+        osg::ref_ptr<osg::Switch> switch_node = new osg::Switch;
+        for (const osg::Vec4& color : {osg::Vec4(0.08f, 0.08f, 0.08f, 1.0f), lamp.color})
+        {
+            osg::ref_ptr<osg::Geode>         geode = new osg::Geode;
+            osg::ref_ptr<osg::ShapeDrawable> lens  = new osg::ShapeDrawable(new osg::Sphere(osg::Vec3(0.0f, 0.0f, 0.0f), 0.5f));
+            lens->setColor(color);
+            geode->addDrawable(lens);
+            geode->getOrCreateStateSet()->setMode(GL_LIGHTING, osg::StateAttribute::OFF);
+
+            osg::ref_ptr<osg::PositionAttitudeTransform> lens_transform = new osg::PositionAttitudeTransform;
+            lens_transform->setPosition(position);
+            lens_transform->setScale(osg::Vec3(lens_depth, lens_width, lens_height));
+            lens_transform->addChild(geode);
+            switch_node->addChild(lens_transform, switch_node->getNumChildren() == 0);
+        }
+        switches_.push_back(switch_node);
+        tx_->addChild(switch_node);
     }
 }

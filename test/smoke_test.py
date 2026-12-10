@@ -35,6 +35,13 @@ class TestSuite(unittest.TestCase):
         self.assertTrue(re.search('\\n.17.300.* StopCondition: true, delay: 5.00, CutInManeuver, COMPLETE / END_TRANSITION == END_TRANSITION, edge: rising\\n', log)  is not None)
         self.assertTrue(re.search('\\n.22.300.* StopCondition: true\\n', log)  is not None)
 
+    def test_compound_traffic_lights(self):
+        log, _, _, _ = run_scenario(os.path.join(ESMINI_PATH, 'resources/xosc/compound_traffic_lights.xosc'), COMMON_ESMINI_ARGS)
+
+        self.assertRegex(log, r'ArrivalAtStopline: true')
+        self.assertRegex(log, r'AtGreen: true, delay: 0.00, TrafficSignalController phase=green currentPhase=green')
+        self.assertRegex(log, r'EndAfterTrafficLightBroken: true, delay: 5.00, TrafficSignal signalName=3 signalState=on;on;on')
+
     def test_ltap_od(self):
         log, _, _, _ = run_scenario(os.path.join(ESMINI_PATH, 'resources/xosc/ltap-od.xosc'), COMMON_ESMINI_ARGS \
             + '--disable_controllers')

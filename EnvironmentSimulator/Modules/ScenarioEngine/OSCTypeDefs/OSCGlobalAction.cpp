@@ -62,7 +62,14 @@ void ParameterSetAction::Start(double simTime)
 
 void TrafficSignalStateAction::Start(double simTime)
 {
-    trafficlight_->UpdateState(value_);
+    if (has_controller_phase_)
+    {
+        controller_->SetPhase(phase_);
+    }
+    else
+    {
+        trafficlight_->UpdateState(value_);
+    }
     OSCAction::Start(simTime);
     OSCAction::Stop();
 }
@@ -108,6 +115,27 @@ void TrafficSignalStateAction::SetSignalState()
 
         if (tl != nullptr && tl->GetId() == std::stoi(this->name_))
         {
+            if (has_inline_indication_)
+            {
+                std::vector<std::string> state(tl->GetNrLamps(), "off");
+                for (const auto& bulb : active_bulbs_)
+                {
+                    if (bulb.index >= state.size())
+                    {
+                        LOG_ERROR_AND_QUIT("TrafficSignalStateAction: Active bulb index {} is out of range for signal {}", bulb.index, name_);
+                    }
+                    state[bulb.index] = bulb.frequency > 0.0 && bulb.duty_cycle < 1.0 ? "flashing" : "on";
+                }
+                value_.clear();
+                for (const std::string& bulb_state : state)
+                {
+                    if (!value_.empty())
+                    {
+                        value_ += ';';
+                    }
+                    value_ += bulb_state;
+                }
+            }
             tl->CheckValidLampModes(this->value_);
             std::string combined_type = tl->GetCombinedTypeSubtypeValueStr(tl->GetType(), tl->GetSubType(), tl->GetValueStr());
             auto        it            = roadmanager::traffic_light_type_map.find(combined_type);

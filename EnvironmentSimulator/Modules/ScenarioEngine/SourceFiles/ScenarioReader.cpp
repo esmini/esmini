@@ -390,6 +390,133 @@ void ScenarioReader::parseRoadNetwork(RoadNetwork &roadNetwork)
     }
 }
 
+void ScenarioReader::parseTrafficSignalControllers()
+{
+    pugi::xml_node traffic_signals = osc_root_.child("RoadNetwork").child("TrafficSignals");
+    if (!traffic_signals)
+    {
+        return;
+    }
+
+    roadmanager::OpenDrive *odr = roadmanager::Position::GetOpenDrive();
+    if (odr == nullptr)
+    {
+        LOG_ERROR_AND_QUIT("TrafficSignals requires an OpenDRIVE road network");
+        return;
+    }
+
+    auto parse_indication = [](pugi::xml_node node)
+    {
+        TrafficSignalController::Indication indication;
+        pugi::xml_node                      ref = node.child("SignalIndicationReference");
+        if (ref)
+        {
+            indication.reference = true;
+            indication.name      = parameters.ReadAttribute(ref, "name");
+        }
+        else
+        {
+            pugi::xml_node inline_indication = node.child("SignalIndication");
+            if (!inline_indication)
+            {
+                LOG_ERROR_AND_QUIT("Traffic signal state must contain SignalIndication or SignalIndicationReference");
+                return indication;
+            }
+            for (pugi::xml_node bulb : inline_indication.children("ActiveBulb"))
+            {
+                TrafficSignalController::ActiveBulb active_bulb;
+                active_bulb.index      = bulb.attribute("index").as_uint();
+                active_bulb.duty_cycle = bulb.attribute("dutyCycle").as_double(1.0);
+                active_bulb.frequency  = bulb.attribute("frequency").as_double(0.0);
+                indication.active_bulbs.push_back(active_bulb);
+            }
+        }
+        return indication;
+    };
+
+    for (pugi::xml_node controller_node : traffic_signals.children("TrafficSignalController"))
+    {
+        std::string              name           = parameters.ReadAttribute(controller_node, "name");
+        roadmanager::Controller *odr_controller = nullptr;
+        for (unsigned int i = 0; i < odr->GetNumberOfControllers(); ++i)
+        {
+            roadmanager::Controller *candidate = odr->GetControllerByIdx(i);
+            if (candidate != nullptr && candidate->GetName() == name)
+            {
+                odr_controller = candidate;
+                break;
+            }
+        }
+        if (odr_controller == nullptr)
+        {
+            LOG_ERROR_AND_QUIT("Traffic signal controller '{}' is not defined in OpenDRIVE", name);
+            continue;
+        }
+
+        auto controller = std::make_unique<TrafficSignalController>(name);
+        for (unsigned int i = 0; i < odr_controller->GetNumberOfControls(); ++i)
+        {
+            roadmanager::Control      *control       = odr_controller->GetControl(i);
+            roadmanager::TrafficLight *traffic_light = nullptr;
+            for (roadmanager::Signal *signal : odr->GetDynamicSignals())
+            {
+                if (signal != nullptr && signal->GetId() == control->signalId_)
+                {
+                    traffic_light = dynamic_cast<roadmanager::TrafficLight *>(signal);
+                    break;
+                }
+            }
+            if (traffic_light == nullptr)
+            {
+                LOG_ERROR_AND_QUIT("OpenDRIVE controller '{}' references missing traffic light {}", name, control->signalId_);
+                continue;
+            }
+            controller->AddSignal(control->signalId_, traffic_light);
+        }
+
+        for (pugi::xml_node phase_node : controller_node.children("Phase"))
+        {
+            TrafficSignalController::Phase phase;
+            phase.name     = parameters.ReadAttribute(phase_node, "name");
+            phase.duration = strtod(parameters.ReadAttribute(phase_node, "duration"));
+
+            pugi::xml_node group_state = phase_node.child("TrafficSignalGroupState");
+            if (group_state)
+            {
+                phase.has_group_state = true;
+                phase.group_state     = parse_indication(group_state);
+            }
+            for (pugi::xml_node signal_state : phase_node.children("TrafficSignalState"))
+            {
+                int signal_id = strtoi(parameters.ReadAttribute(signal_state, "trafficSignalId"));
+                phase.signal_states.emplace(signal_id, parse_indication(signal_state));
+            }
+            controller->AddPhase(std::move(phase));
+        }
+
+        if (controller->SetPhase(controller_node.child("Phase").attribute("name").value()))
+        {
+            traffic_signal_controllers_.push_back(std::move(controller));
+        }
+    }
+}
+
+void ScenarioReader::UpdateTrafficSignalControllers(double dt)
+{
+    for (const auto &controller : traffic_signal_controllers_)
+    {
+        controller->Step(dt);
+    }
+}
+
+TrafficSignalController *ScenarioReader::GetTrafficSignalController(const std::string &name) const
+{
+    auto controller = std::find_if(traffic_signal_controllers_.begin(),
+                                   traffic_signal_controllers_.end(),
+                                   [&name](const std::unique_ptr<TrafficSignalController> &entry) { return entry->GetName() == name; });
+    return controller == traffic_signal_controllers_.end() ? nullptr : controller->get();
+}
+
 void ScenarioReader::ParseOSCProperties(OSCProperties &properties, pugi::xml_node &xml_node)
 {
     pugi::xml_node properties_node = xml_node.child("Properties");
@@ -2647,13 +2774,40 @@ OSCGlobalAction *ScenarioReader::parseOSCGlobalAction(pugi::xml_node actionNode,
                 }
                 else if (controllerAction)
                 {
-                    LOG_WARN("TrafficSignalAction {} not supported yet", controllerAction.name());
+                    TrafficSignalStateAction *trafficSignalStateAction = new TrafficSignalStateAction(parent);
+                    trafficSignalStateAction->controller_ =
+                        GetTrafficSignalController(parameters.ReadAttribute(controllerAction, "trafficSignalControllerRef"));
+                    trafficSignalStateAction->phase_ = parameters.ReadAttribute(controllerAction, "phase");
+                    if (trafficSignalStateAction->controller_ == nullptr)
+                    {
+                        LOG_ERROR_AND_QUIT("TrafficSignalControllerAction references unknown controller '{}'",
+                                           parameters.ReadAttribute(controllerAction, "trafficSignalControllerRef"));
+                        delete trafficSignalStateAction;
+                    }
+                    else
+                    {
+                        trafficSignalStateAction->has_controller_phase_ = true;
+                        action                                          = trafficSignalStateAction;
+                    }
                 }
                 else if (stateAction)
                 {
                     TrafficSignalStateAction *trafficSignalStateAction = new TrafficSignalStateAction(parent);
                     trafficSignalStateAction->name_                    = parameters.ReadAttribute(stateAction, "name");
                     trafficSignalStateAction->value_                   = parameters.ReadAttribute(stateAction, "state");
+                    pugi::xml_node indication_node                     = stateAction.child("SignalIndication");
+                    if (indication_node)
+                    {
+                        trafficSignalStateAction->has_inline_indication_ = true;
+                        for (pugi::xml_node bulb : indication_node.children("ActiveBulb"))
+                        {
+                            TrafficSignalController::ActiveBulb active_bulb;
+                            active_bulb.index      = bulb.attribute("index").as_uint();
+                            active_bulb.duty_cycle = bulb.attribute("dutyCycle").as_double(1.0);
+                            active_bulb.frequency  = bulb.attribute("frequency").as_double(0.0);
+                            trafficSignalStateAction->active_bulbs_.push_back(active_bulb);
+                        }
+                    }
 
                     trafficSignalStateAction->SetSignalState();
 
@@ -5310,11 +5464,40 @@ OSCCondition *ScenarioReader::parseOSCCondition(pugi::xml_node conditionNode)
 
                     condition = trigger;
                 }
+                else if (condition_type == "TrafficSignalControllerCondition")
+                {
+                    TrigByTrafficSignalController *trigger = new TrigByTrafficSignalController;
+                    trigger->controller_ = GetTrafficSignalController(parameters.ReadAttribute(byValueChild, "trafficSignalControllerRef"));
+                    trigger->phase_      = parameters.ReadAttribute(byValueChild, "phase");
+                    if (trigger->controller_ == nullptr)
+                    {
+                        LOG_ERROR_AND_QUIT("TrafficSignalControllerCondition references unknown controller '{}'",
+                                           parameters.ReadAttribute(byValueChild, "trafficSignalControllerRef"));
+                        delete trigger;
+                    }
+                    else
+                    {
+                        condition = trigger;
+                    }
+                }
                 else if (condition_type == "TrafficSignalCondition")
                 {
-                    TrigByTrafficSignal *trigger = new TrigByTrafficSignal;
-                    trigger->signalName_         = parameters.ReadAttribute(byValueChild, "name");
-                    trigger->signalState_        = parameters.ReadAttribute(byValueChild, "state");
+                    TrigByTrafficSignal *trigger   = new TrigByTrafficSignal;
+                    trigger->signalName_           = parameters.ReadAttribute(byValueChild, "name");
+                    trigger->signalState_          = parameters.ReadAttribute(byValueChild, "state");
+                    pugi::xml_node indication_node = byValueChild.child("SignalIndication");
+                    if (indication_node)
+                    {
+                        trigger->has_indication_ = true;
+                        for (pugi::xml_node bulb : indication_node.children("ActiveBulb"))
+                        {
+                            TrafficSignalController::ActiveBulb active_bulb;
+                            active_bulb.index      = bulb.attribute("index").as_uint();
+                            active_bulb.duty_cycle = bulb.attribute("dutyCycle").as_double(1.0);
+                            active_bulb.frequency  = bulb.attribute("frequency").as_double(0.0);
+                            trigger->active_bulbs_.push_back(active_bulb);
+                        }
+                    }
                     trigger->SetSignal();
                     condition = trigger;
                 }
