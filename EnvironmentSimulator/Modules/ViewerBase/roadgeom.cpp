@@ -1700,9 +1700,7 @@ namespace roadgeom
                     LOG_DEBUG("  if it looks strange, e.g.faces too dark or light color, ");
                     LOG_DEBUG("  check that corners are defined counter-clockwise (as OpenGL default).");
                 }
-                else if (roadmanager::Repeat* outl_rep = object->GetRepeat(); object->GetNumberOfOutlines() > 0 && outl_rep != nullptr &&
-                                                                              outl_rep->GetDistance() > SMALL_NUMBER &&
-                                                                              outl_rep->GetLength() > SMALL_NUMBER)
+                else if (object->GetNumberOfOutlines() > 0 && object->IsRepeatDiscrete())
                 {
                     // Repeated object (separate copies) with outline(s): create curvature-aware geometry
                     // per instance so cornerRoad outlines follow the road (e.g. distorted in curves).
@@ -2612,8 +2610,7 @@ namespace roadgeom
             }
         };
 
-        roadmanager::Repeat*  rep             = object->GetRepeat();
-        const bool            separate_copies = (rep != nullptr && rep->GetLength() > SMALL_NUMBER && rep->GetDistance() > SMALL_NUMBER);
+        const bool            separate_copies = object->IsRepeatDiscrete();
         const bool            has_outlines    = object->GetNumberOfOutlines() > 0;
         roadmanager::Position pos;
 

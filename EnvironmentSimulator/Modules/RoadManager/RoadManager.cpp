@@ -5689,8 +5689,12 @@ bool OpenDrive::ParseOpenDriveXML(const pugi::xml_document& doc)
                 // Read any repeat elements
 
                 std::vector<Repeat*> Repeats;
-                bool                 has_continuous_repeat = false;
-                bool                 has_discrete_repeat   = false;
+                pugi::xml_node       outlines_node = object.child("outlines");
+                if (outlines_node.empty())
+                {
+                    outlines_node = object;
+                }
+                const bool has_authored_outline = !outlines_node.child("outline").empty();
                 for (pugi::xml_node repeat_node = object.child("repeat"); repeat_node; repeat_node = repeat_node.next_sibling("repeat"))
                 {
                     std::string rattr;
@@ -5704,8 +5708,8 @@ bool OpenDrive::ParseOpenDriveXML(const pugi::xml_document& doc)
                     double rdistance     = (rattr = ReadAttribute(repeat_node, "distance", true)) == "" ? 0.0 : std::stod(rattr);
                     double rtStart       = (rattr = ReadAttribute(repeat_node, "tStart", true)) == "" ? 0.0 : std::stod(rattr);
                     double rtEnd         = (rattr = ReadAttribute(repeat_node, "tEnd", true)) == "" ? 0.0 : std::stod(rattr);
-                    double rheightStart  = (rattr = ReadAttribute(repeat_node, "heightStart", true)) == "" ? 0.0 : std::stod(rattr);
-                    double rheightEnd    = (rattr = ReadAttribute(repeat_node, "heightEnd", true)) == "" ? 0.0 : std::stod(rattr);
+                    double rheightStart  = (rattr = ReadAttribute(repeat_node, "heightStart", false)) == "" ? height : std::stod(rattr);
+                    double rheightEnd    = (rattr = ReadAttribute(repeat_node, "heightEnd", false)) == "" ? height : std::stod(rattr);
                     double rzOffsetStart = (rattr = ReadAttribute(repeat_node, "zOffsetStart", true)) == "" ? 0.0 : std::stod(rattr);
                     double rzOffsetEnd   = (rattr = ReadAttribute(repeat_node, "zOffsetEnd", true)) == "" ? 0.0 : std::stod(rattr);
 
@@ -5741,10 +5745,9 @@ bool OpenDrive::ParseOpenDriveXML(const pugi::xml_document& doc)
                                            pos.GetHRoad());
                     }
 
-                    if (rdistance < SMALL_NUMBER)
+                    if (rdistance < SMALL_NUMBER && !has_authored_outline)
                     {
-                        has_continuous_repeat = true;
-                        Outline* outline      = CreateContinuousRepeatOutline(r,
+                        Outline* outline = CreateContinuousRepeatOutline(r,
                                                                          ids,
                                                                          s,
                                                                          t,
@@ -5752,19 +5755,15 @@ bool OpenDrive::ParseOpenDriveXML(const pugi::xml_document& doc)
                                                                          length,
                                                                          rs,
                                                                          rlength,
-                                                                         rwidthStart,
-                                                                         rwidthEnd,
-                                                                         rheightStart,
-                                                                         rheightEnd,
+                                                                         repeat_node.attribute("widthStart").as_double(width),
+                                                                         repeat_node.attribute("widthEnd").as_double(width),
+                                                                         repeat_node.attribute("heightStart").as_double(height),
+                                                                         repeat_node.attribute("heightEnd").as_double(height),
                                                                          rtStart,
                                                                          rtEnd,
                                                                          rzOffsetStart,
                                                                          rzOffsetEnd);
                         obj->AddOutline(outline);
-                    }
-                    else
-                    {
-                        has_discrete_repeat = true;
                     }
 
                     // Always add the repeat object, even if treated as outline - in case 3D model should be used in visualization
@@ -5824,13 +5823,10 @@ bool OpenDrive::ParseOpenDriveXML(const pugi::xml_document& doc)
                     obj->SetRadius(radius);
                 }
 
-                pugi::xml_node outlines_node = object.child("outlines");
-                // A zero-distance repeat is already represented by its generated continuous outline.
-                // Keep source outlines only when discrete copies need them as their template.
-                const bool only_continuous_repeats = has_continuous_repeat && !has_discrete_repeat;
-                if (outlines_node != NULL && !only_continuous_repeats)
+                if (has_authored_outline)
                 {
-                    for (pugi::xml_node outline_node = outlines_node.child("outline"); outline_node; outline_node = outline_node.next_sibling())
+                    for (pugi::xml_node outline_node = outlines_node.child("outline"); outline_node;
+                         outline_node                = outline_node.next_sibling("outline"))
                     {
                         id_t     id      = outline_node.attribute("id").as_uint();
                         bool     closed  = !strcmp(outline_node.attribute("closed").value(), "true") ? true : false;
@@ -6261,7 +6257,7 @@ std::vector<RepeatInstance> RMObject::GetRepeatInstances(Road* road) const
     std::vector<RepeatInstance> instances;
 
     Repeat*    rep      = GetRepeat();
-    const bool repeated = (rep != nullptr && rep->GetLength() > SMALL_NUMBER && rep->GetDistance() > SMALL_NUMBER && road != nullptr);
+    const bool repeated = IsRepeatDiscrete() && road != nullptr;
 
     // Resolve every outline corner once for the given instance and cache the result on the instance.
     // The corner position is computed here (the single source of truth) and reused by both the viewer
@@ -6378,7 +6374,7 @@ std::vector<RepeatInstance> RMObject::GetRepeatInstances(Road* road) const
     const double h_offset = atan2(rep->GetTEnd() - rep->GetTStart(), rep->GetLength());
     Position     pos;
 
-    for (double cur_s = 0.0; cur_s < rep->GetLength() + SMALL_NUMBER && cur_s < road->GetLength(); cur_s += rep->GetDistance())
+    for (double cur_s = 0.0; cur_s < rep->GetLength() + SMALL_NUMBER && cur_s < road->GetLength();)
     {
         RepeatInstance ri;
         const double   factor = cur_s / rep->GetLength();
@@ -6406,9 +6402,45 @@ std::vector<RepeatInstance> RMObject::GetRepeatInstances(Road* road) const
         ri.scale_wid         = (ref_wid > SMALL_NUMBER) ? ri.inst_wid / ref_wid : 1.0;
         ri.scale_hgt         = (ref_hgt > SMALL_NUMBER) ? ri.inst_hgt / ref_hgt : 1.0;
 
+        double step = rep->GetDistance();
+        if (step < SMALL_NUMBER)
+        {
+            double min_s = LARGE_NUMBER;
+            double max_s = -LARGE_NUMBER;
+            for (const Outline* outline : outlines_)
+            {
+                for (OutlineCorner* corner : outline->corner_)
+                {
+                    double offset;
+                    if (const auto* cr = dynamic_cast<OutlineCornerRoad*>(corner))
+                    {
+                        offset = (cr->s_ - cr->center_s_) * ri.scale_len;
+                    }
+                    else
+                    {
+                        double u, v, z;
+                        corner->GetPosLocal(u, v, z);
+                        offset = u * ri.scale_len * cos(GetHOffset() + h_offset) - v * ri.scale_wid * sin(GetHOffset() + h_offset);
+                    }
+                    min_s = std::min(min_s, offset);
+                    max_s = std::max(max_s, offset);
+                }
+            }
+            step = max_s - min_s;
+            if (step <= SMALL_NUMBER || !std::isfinite(step))
+            {
+                LOG_WARN("Cannot repeat outline of object {} without a longitudinal extent", GetId());
+                break;
+            }
+            if (ri.s + min_s < -SMALL_NUMBER || ri.s + max_s > road->GetLength() + SMALL_NUMBER)
+            {
+                break;
+            }
+        }
+
         // Count instances by accumulated length only; the repeat start s offset compensates for the
         // bounding box center, not the object border, so it must not reduce how many copies fit.
-        if (cur_s + ri.inst_len * cos(GetHOffset()) > road->GetLength())
+        if (rep->GetDistance() > SMALL_NUMBER && cur_s + ri.inst_len * cos(GetHOffset()) > road->GetLength())
         {
             break;  // instance would reach outside the road
         }
@@ -6426,6 +6458,7 @@ std::vector<RepeatInstance> RMObject::GetRepeatInstances(Road* road) const
         ri.r = pos.GetR();
         resolve_corners(ri);
         instances.push_back(ri);
+        cur_s += step;
     }
 
     return instances;
