@@ -1,6 +1,6 @@
 ---
 name: openx-standards
-description: Use when investigating or implementing ASAM OpenSCENARIO XML (OSC, .xosc) or OpenDRIVE (ODR, .xodr) behavior in esmini - parsing, attributes/enums, semantics, coordinate conventions, version differences, spec compliance, or deciding which spec chapter/class page to read. Gives the cheapest lookup order (local XSDs and coverage files first, targeted spec pages last) and maps spec concepts to esmini code.
+description: Use when investigating or implementing ASAM OpenSCENARIO XML (OSC, .xosc) or OpenDRIVE (ODR, .xodr) behavior in esmini - parsing, attributes/enums, semantics, coordinate conventions, version differences, spec compliance, or deciding which spec chapter/class page to read - or investigating OSI output. Gives the cheapest lookup order (local XSDs and coverage files first, targeted spec pages last), maps spec concepts to esmini code, and describes OSI-to-ASCII conversion.
 ---
 
 # OpenX standards lookup (OpenSCENARIO XML + OpenDRIVE)
@@ -123,3 +123,16 @@ OpenDRIVE (`EnvironmentSimulator/Modules/RoadManager/RoadManager.{hpp,cpp}`):
 
 - When spec and esmini differ, check `docs/user_guide/known-deviations.adoc`, the coverage files and `release_notes.md` first - the deviation may be intentional.
 - New OSC/ODR features: update the relevant parser in `ScenarioReader.cpp`/`RoadManager.cpp`, add a test scenario or road under `EnvironmentSimulator/Unittest/{xosc,xodr}` or `resources/`, cover it in gtest and/or `test/smoke_test.py`, validate test files with `scripts/run_schema_comply.py` (picks the XSD from the file's `revMinor`), update `osc_coverage.txt` (OSC) or `odr_coverage.txt` (ODR) and `release_notes.md`.
+
+## 6. Investigating OSI output in ASCII format
+
+Convert a binary OSI GroundTruth trace (`.osi`) to readable ASCII (`.txth`) with `osi2read.py` from a local Open Simulation Interface repository clone. Run from the esmini repository root; the example assumes the clone is the sibling directory `../open-simulation-interface`. Adjust that path if the clone is elsewhere, and replace `some_name` with the trace name.
+
+Windows/PowerShell:
+
+```powershell
+if (Test-Path -LiteralPath "some_name.txth") { Remove-Item -LiteralPath "some_name.txth" }
+python ../open-simulation-interface/osi3trace/osi2read.py -t GroundTruth -d some_name.osi -o some_name.txth
+```
+
+Remove only the named old ASCII output before converting, and inspect the newly generated file to avoid mistaking a stale or differently named dump for the current trace. Static data, including lane boundaries, is normally emitted only in the first GroundTruth message. When checking additional barrier boundaries, inspect `lane_boundary` entries and their `classification.type`, not just the classification of `stationary_object` entries.
