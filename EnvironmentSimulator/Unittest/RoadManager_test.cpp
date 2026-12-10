@@ -4,6 +4,7 @@
 #include <vector>
 #include <stdexcept>
 #include <cmath>
+#include <sstream>
 
 #include "RoadManager.hpp"
 
@@ -4841,7 +4842,7 @@ TEST(RoadObjectRepeatTest, RepeatParametersParkingDemo)
     odr->Clear();
 }
 
-TEST(RoadObjectRepeatTest, ContinuousRepeatUsesGeneratedOutlineOnly)
+TEST(RoadObjectRepeatTest, ZeroDistancePreservesAuthoredOutline)
 {
     const char *xodr = R"xml(
 <OpenDRIVE>
@@ -4897,13 +4898,27 @@ TEST(RoadObjectRepeatTest, ContinuousRepeatUsesGeneratedOutlineOnly)
 
     Outline *outline = guardrail->GetOutline(0);
     ASSERT_NE(outline, nullptr);
-    ASSERT_GT(outline->corner_.size(), 2u);
+    ASSERT_EQ(outline->corner_.size(), 2u);
+    EXPECT_FALSE(outline->closed_);
     for (OutlineCorner *corner : outline->corner_)
     {
         OutlineCornerRoad *corner_road = dynamic_cast<OutlineCornerRoad *>(corner);
         ASSERT_NE(corner_road, nullptr);
-        EXPECT_NEAR(corner_road->t_, -2.0, 0.11);
+        EXPECT_DOUBLE_EQ(corner_road->t_, 0.0);
     }
+
+    const auto instances = guardrail->GetRepeatInstances(road);
+    ASSERT_EQ(instances.size(), 4u);
+    for (size_t i = 0; i < instances.size(); i++)
+    {
+        EXPECT_NEAR(instances[i].s, 1.0 + 4.0 * i, 1e-9);
+        ASSERT_EQ(instances[i].outline_corners.size(), 1u);
+        ASSERT_EQ(instances[i].outline_corners[0].size(), 2u);
+        EXPECT_NEAR(instances[i].y + instances[i].outline_corners[0][0].y, -2.0, 1e-9);
+        EXPECT_NEAR(instances[i].outline_corners[0][1].x - instances[i].outline_corners[0][0].x, 4.0, 1e-9);
+    }
+    guardrail->SetLength(0.0);
+    EXPECT_EQ(guardrail->GetRepeatInstances(road).size(), instances.size());
 
     RMObject *discrete_guardrail = FindRoadObjectById(road, 2);
     ASSERT_NE(discrete_guardrail, nullptr);
@@ -4918,6 +4933,70 @@ TEST(RoadObjectRepeatTest, ContinuousRepeatUsesGeneratedOutlineOnly)
     }
 
     odr->Clear();
+}
+
+TEST(RoadObjectRepeatTest, ZeroGapSpacingUsesScaledOutlineExtent)
+{
+    ASSERT_TRUE(Position::LoadOpenDrive("../../../EnvironmentSimulator/Unittest/xodr/road_object_zero_gap_repeat.xodr"));
+    Road *road = Position::GetOpenDrive()->GetRoadById(1);
+    ASSERT_NE(road, nullptr);
+    RMObject *object = FindRoadObjectById(road, 2);
+    ASSERT_NE(object, nullptr);
+    const auto instances = object->GetRepeatInstances(road);
+    ASSERT_EQ(instances.size(), 3u);
+    const double offsets[] = {0.0, 4.0, 9.6};
+    for (size_t i = 0; i < instances.size(); i++)
+    {
+        const auto  &ri    = instances[i];
+        const double scale = 1.0 + offsets[i] / 10.0;
+        EXPECT_NEAR(ri.s, 1.0 + offsets[i], 1e-9);
+        ASSERT_EQ(ri.outline_corners.size(), 1u);
+        ASSERT_EQ(ri.outline_corners[0].size(), 4u);
+        const auto &corners = ri.outline_corners[0];
+        EXPECT_NEAR(corners[1].x - corners[0].x, 4.0 * scale, 1e-9);
+        EXPECT_NEAR(corners[2].y - corners[1].y, scale, 1e-9);
+        EXPECT_NEAR(corners[0].z, 0.1 * ri.s + 0.25 + 0.5 * scale, 1e-9);
+        EXPECT_NEAR(corners[0].height, 2.0 * scale, 1e-9);
+        if (i + 1 < instances.size())
+        {
+            EXPECT_NEAR(ri.x + corners[1].x, instances[i + 1].x + instances[i + 1].outline_corners[0][0].x, 1e-9);
+        }
+    }
+
+    RMObject *degenerate = FindRoadObjectById(road, 4);
+    ASSERT_NE(degenerate, nullptr);
+    EXPECT_TRUE(degenerate->GetRepeatInstances(road).empty());
+}
+
+TEST(RoadObjectRepeatTest, ContinuousProfileInheritsObjectDimensions)
+{
+    pugi::xml_document doc;
+    ASSERT_TRUE(doc.load_file("../../../EnvironmentSimulator/Unittest/xodr/road_object_zero_gap_repeat.xodr"));
+    auto repeat = doc.child("OpenDRIVE").child("road").child("objects").find_child_by_attribute("object", "id", "3").child("repeat");
+    ASSERT_TRUE(repeat.remove_attribute("heightStart"));
+    ASSERT_TRUE(repeat.remove_attribute("heightEnd"));
+    std::ostringstream xml;
+    doc.save(xml);
+    ASSERT_TRUE(Position::LoadOpenDriveFromXMLString(xml.str().c_str()));
+    Road *road = Position::GetOpenDrive()->GetRoadById(1);
+    ASSERT_NE(road, nullptr);
+    RMObject *object = FindRoadObjectById(road, 3);
+    ASSERT_NE(object, nullptr);
+    ASSERT_EQ(object->GetNumberOfOutlines(), 1u);
+    const auto instances = object->GetRepeatInstances(road);
+    ASSERT_EQ(instances.size(), 1u);
+    const auto &corners = instances[0].outline_corners[0];
+    ASSERT_GE(corners.size(), 4u);
+    const size_t count = corners.size() / 2;
+    for (size_t i = 0; i < count; i++)
+    {
+        EXPECT_NEAR(corners[corners.size() - 1 - i].y - corners[i].y, 0.6, 1e-9);
+        EXPECT_NEAR(corners[i].height, 1.5, 1e-9);
+    }
+    EXPECT_NEAR(instances[0].x + corners.front().x, 1.0, 1e-9);
+    EXPECT_NEAR(instances[0].x + corners[count - 1].x, 18.9, 1e-9);
+    EXPECT_NEAR(corners.front().z, 0.3, 1e-9);
+    EXPECT_NEAR(corners[count - 1].z, 2.09, 1e-9);
 }
 
 TEST(UserDataTest, CheckSomeUserDataEntries)

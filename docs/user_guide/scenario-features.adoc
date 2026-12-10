@@ -528,14 +528,15 @@ The `<repeat>` element instantiates an object many times along a stretch of road
 The `distance` attribute decides the repetition mode:
 
 - *`distance` > 0* - *discrete copies*: separate instances are placed every `distance` metres along `s`. Each copy is an independent object (3D model, box/cylinder, or outline) at its interpolated size and offset.
-- *`distance` = 0* - *continuous object*: esmini treats the repeat as a single continuous shape and generates an outline (a quad strip following the road reference line) spanning the repeat length - suitable for continuous barriers, walls or curbs.
+- *`distance` = 0, no authored outline* - *continuous object*: esmini sweeps a rectangular width/height profile along the road and generates an outline (a quad strip) spanning the repeat length. Repeat dimensions override the object's dimensions; omitted dimensions inherit the object's values.
+- *`distance` = 0, authored outline present* - *zero-gap copies*: esmini preserves the outline and places individual instances, advancing by each scaled outline's longitudinal extent along `s`. This also works when the bounding-box length is omitted. Outlines with no longitudinal extent are skipped with a warning. Instances are not clipped at the repeat end, but their origins remain within the repeat section and their longitudinal extents must fit on the road. Zero gap is nominal: curved roads and irregular end faces can produce gaps or overlaps.
 
 When the repeated object also has an `<outline>`, the corner type again determines the result of the repetition:
 
 - *cornerRoad outline* - each instance resolves its corners against the road reference line at that instance's `s`. The repeated shapes therefore *bend with the road* and stay aligned to it.
 - *cornerLocal outline* - each instance keeps the *rigid* local shape; only its placement (position + heading) changes along the road. The shape itself is not distorted by curvature.
 
-If a dimension grows along the repeat (e.g. an interpolated `width`), a cornerRoad outline edge is scaled accordingly so the shape continues to match the (scaled) footprint, while authored marking widths are preserved.
+If a dimension grows along the repeat (e.g. an interpolated `width`), both cornerRoad and cornerLocal outlines are scaled accordingly, while authored marking widths are preserved. Scaling is relative to the repeat's start dimension when provided, otherwise to the object's dimension, about the object reference point. Corner base offsets and extrusion heights are scaled with height; the placement elevation is not. Outline scaling and zero-gap outline repetition are intentional compatibility behaviors; see link:known-deviations.html#deviations-opendrive[Known deviations / OpenDRIVE].
 
 [NOTE]
 ====
@@ -699,7 +700,8 @@ flowchart TD
     O --> M
     P --> M
     M -- "distance greater than 0" --> Q["Discrete copies along s, params interpolated start to end"]
-    M -- "distance = 0" --> R[Continuous outline along road]
+    M -- "distance = 0, no outline" --> R[Continuous profile along road]
+    M -- "distance = 0, outline" --> T[Zero-gap outline copies along s]
     M -- "no repeat" --> S[Single instance]
 ....
 
@@ -719,6 +721,8 @@ This schema overcomes limitations from OpenDRIVE and OSI type incompatibility. F
 ``
 
 Each resolved repeat instance of a road object is emitted as a separate OSI stationary object. The first instance uses the object's global ID; additional instances receive new global IDs.
+
+Barrier and railing objects additionally produce OSI lane boundaries of type `BARRIER`. For repeated objects with authored closed outlines, one polyline connects the instances' reference positions, with each point's width and height taken from that instance. It does not trace the individual footprints or close the polyline; at least two instances are needed. Open outlines retain their vertex-based boundaries per instance. Without a repeat, boundaries follow the given outline vertices, including the closing edge of a closed outline. Generated continuous-repeat quad strips retain their centerline boundaries.
 
 === Roadworks
 

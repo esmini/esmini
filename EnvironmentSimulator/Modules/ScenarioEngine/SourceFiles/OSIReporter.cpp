@@ -963,7 +963,7 @@ int OSIReporter::UpdateOSIStationaryObjectODR(roadmanager::RMObject *object, roa
             obj_osi_internal.sobj->mutable_classification()->set_type(
                 osi3::StationaryObject_Classification_Type::StationaryObject_Classification_Type_TYPE_VEGETATION);
         }
-        else if (obj_type == roadmanager::RMObject::ObjectType::BARRIER)
+        else if (obj_type == roadmanager::RMObject::ObjectType::BARRIER || obj_type == roadmanager::RMObject::ObjectType::RAILING)
         {
             obj_osi_internal.sobj->mutable_classification()->set_type(
                 osi3::StationaryObject_Classification_Type::StationaryObject_Classification_Type_TYPE_BARRIER);
@@ -1002,11 +1002,11 @@ int OSIReporter::UpdateOSIStationaryObjectODR(roadmanager::RMObject *object, roa
             {
                 obj_osi_internal.sobj->mutable_classification()->set_type(osi_type);
             }
-            else if (obj_type == roadmanager::RMObject::ObjectType::OBSTACLE || obj_type == roadmanager::RMObject::ObjectType::RAILING ||
+            else if (obj_type == roadmanager::RMObject::ObjectType::OBSTACLE || obj_type == roadmanager::RMObject::ObjectType::ROADMARK ||
                      obj_type == roadmanager::RMObject::ObjectType::PATCH || obj_type == roadmanager::RMObject::ObjectType::TRAFFICISLAND ||
                      obj_type == roadmanager::RMObject::ObjectType::CROSSWALK || obj_type == roadmanager::RMObject::ObjectType::STREETLAMP ||
                      obj_type == roadmanager::RMObject::ObjectType::GANTRY || obj_type == roadmanager::RMObject::ObjectType::SOUNDBARRIER ||
-                     obj_type == roadmanager::RMObject::ObjectType::WIND || obj_type == roadmanager::RMObject::ObjectType::ROADMARK)
+                     obj_type == roadmanager::RMObject::ObjectType::WIND)
             {
                 // if subtype not matched, but the object type is one of the known types, classify as TYPE_OTHER
                 obj_osi_internal.sobj->mutable_classification()->set_type(
@@ -1320,7 +1320,7 @@ int OSIReporter::UpdateOSIStationaryObject(Object &obj)
             obj_osi_internal.sobj->mutable_classification()->set_type(
                 osi3::StationaryObject_Classification_Type::StationaryObject_Classification_Type_TYPE_VEGETATION);
         }
-        else if (obj.category_ == MiscObject::Category::BARRIER)
+        else if (obj.category_ == MiscObject::Category::BARRIER || obj.category_ == MiscObject::Category::RAILING)
         {
             obj_osi_internal.sobj->mutable_classification()->set_type(
                 osi3::StationaryObject_Classification_Type::StationaryObject_Classification_Type_TYPE_BARRIER);
@@ -1331,11 +1331,10 @@ int OSIReporter::UpdateOSIStationaryObject(Object &obj)
                 osi3::StationaryObject_Classification_Type::StationaryObject_Classification_Type_TYPE_BUILDING);
         }
         else if (obj.category_ == MiscObject::Category::OBSTACLE || obj.category_ == MiscObject::Category::PARKINGSPACE ||
-                 obj.category_ == MiscObject::Category::RAILING || obj.category_ == MiscObject::Category::PATCH ||
+                 obj.category_ == MiscObject::Category::ROADMARK || obj.category_ == MiscObject::Category::PATCH ||
                  obj.category_ == MiscObject::Category::TRAFFICISLAND || obj.category_ == MiscObject::Category::CROSSWALK ||
                  obj.category_ == MiscObject::Category::STREETLAMP || obj.category_ == MiscObject::Category::GANTRY ||
-                 obj.category_ == MiscObject::Category::SOUNDBARRIER || obj.category_ == MiscObject::Category::WIND ||
-                 obj.category_ == MiscObject::Category::ROADMARK)
+                 obj.category_ == MiscObject::Category::SOUNDBARRIER || obj.category_ == MiscObject::Category::WIND)
         {
             obj_osi_internal.sobj->mutable_classification()->set_type(
                 osi3::StationaryObject_Classification_Type::StationaryObject_Classification_Type_TYPE_OTHER);
@@ -2774,6 +2773,139 @@ int OSIReporter::UpdateOSILaneBoundary()
                 osi_laneboundary->mutable_classification()->set_type(
                     osi3::LaneBoundary_Classification_Type::LaneBoundary_Classification_Type_TYPE_STRUCTURE);
                 obj_osi_internal.lnb.push_back(osi_laneboundary);
+            }
+        }
+    }
+
+    for (unsigned int i = 0; i < opendrive->GetNumOfRoads(); i++)
+    {
+        roadmanager::Road *road = opendrive->GetRoadByIdx(i);
+        for (unsigned int j = 0; j < road->GetNumberOfObjects(); j++)
+        {
+            roadmanager::RMObject *object = road->GetRoadObject(j);
+            if ((object->GetType() != roadmanager::RMObject::ObjectType::BARRIER &&
+                 object->GetType() != roadmanager::RMObject::ObjectType::RAILING) ||
+                object->GetTunnelComponentType() != roadmanager::RMObject::TunnelComponentType::NO_TUNNEL)
+            {
+                continue;
+            }
+
+            auto create_boundary = [&]()
+            {
+                osi3::LaneBoundary *boundary = obj_osi_internal.static_gt->add_lane_boundary();
+                boundary->mutable_id()->set_value(GetNewGlobalId());
+                boundary->mutable_classification()->set_type(osi3::LaneBoundary_Classification_Type_TYPE_BARRIER);
+                auto source_reference = boundary->add_source_reference();
+                source_reference->set_type(SOURCE_REF_TYPE_ODR);
+                source_reference->add_identifier("object_type:object");
+                source_reference->add_identifier(fmt::format("object_id:{}", object->GetId()));
+                obj_osi_internal.lnb.push_back(boundary);
+                return boundary;
+            };
+
+            const auto                                       instances = object->GetRepeatInstances(road);
+            std::vector<const roadmanager::RepeatInstance *> reference_instances;
+            for (const roadmanager::RepeatInstance &ri : instances)
+            {
+                auto emit_boundary = [&](const std::vector<roadmanager::ResolvedOutlineCorner> &points, const std::vector<double> &widths)
+                {
+                    if (points.size() < 2)
+                    {
+                        return;
+                    }
+                    osi3::LaneBoundary *boundary = create_boundary();
+
+                    const double ch = cos(ri.h);
+                    const double sh = sin(ri.h);
+                    for (size_t k = 0; k < points.size(); k++)
+                    {
+                        const roadmanager::ResolvedOutlineCorner &point          = points[k];
+                        auto                                      boundary_point = boundary->add_boundary_line();
+                        boundary_point->mutable_position()->set_x(ri.x + point.x * ch - point.y * sh);
+                        boundary_point->mutable_position()->set_y(ri.y + point.x * sh + point.y * ch);
+                        boundary_point->mutable_position()->set_z(point.z);
+                        boundary_point->set_height(point.height);
+                        boundary_point->set_width(widths[k]);
+                    }
+                };
+
+                if (object->GetNumberOfOutlines() == 0)
+                {
+                    if (ri.inst_len > SMALL_NUMBER)
+                    {
+                        roadmanager::ResolvedOutlineCorner start, end;
+                        start.x      = -ri.inst_len / 2.0 * cos(ri.p);
+                        end.x        = -start.x;
+                        start.z      = ri.z + ri.inst_len / 2.0 * sin(ri.p);
+                        end.z        = ri.z - ri.inst_len / 2.0 * sin(ri.p);
+                        start.height = end.height = ri.inst_hgt;
+                        emit_boundary({start, end}, {ri.inst_wid, ri.inst_wid});
+                    }
+                    continue;
+                }
+
+                for (unsigned int k = 0; k < ri.outline_corners.size(); k++)
+                {
+                    const roadmanager::Outline *outline = object->GetOutline(k);
+                    const auto                 &corners = ri.outline_corners[k];
+                    if (outline == nullptr || corners.size() < 2)
+                    {
+                        continue;
+                    }
+                    if (object->IsRepeatDiscrete() && outline->closed_ &&
+                        outline->GetCountourType() != roadmanager::Outline::ContourType::CONTOUR_TYPE_QUAD_STRIP)
+                    {
+                        // Closed repeat footprints describe the instances, not the boundary path.
+                        if (reference_instances.empty() || reference_instances.back() != &ri)
+                        {
+                            reference_instances.push_back(&ri);
+                        }
+                        continue;
+                    }
+                    std::vector<roadmanager::ResolvedOutlineCorner> points;
+                    std::vector<double>                             widths;
+                    if (outline->GetCountourType() == roadmanager::Outline::ContourType::CONTOUR_TYPE_QUAD_STRIP && corners.size() >= 4 &&
+                        corners.size() % 2 == 0)
+                    {
+                        // Only quad strips guarantee matching sides in forward/reverse order.
+                        for (size_t l = 0; l < corners.size() / 2; l++)
+                        {
+                            const auto                        &right = corners[l];
+                            const auto                        &left  = corners[corners.size() - 1 - l];
+                            roadmanager::ResolvedOutlineCorner point;
+                            point.x      = (right.x + left.x) / 2.0;
+                            point.y      = (right.y + left.y) / 2.0;
+                            point.z      = (right.z + left.z) / 2.0;
+                            point.height = (right.height + left.height) / 2.0;
+                            points.push_back(point);
+                            widths.push_back(std::hypot(right.x - left.x, right.y - left.y));
+                        }
+                    }
+                    else
+                    {
+                        points = corners;
+                        if (outline->closed_ &&
+                            (points.front().x != points.back().x || points.front().y != points.back().y || points.front().z != points.back().z))
+                        {
+                            points.push_back(points.front());
+                        }
+                        widths.assign(points.size(), ri.inst_wid);
+                    }
+                    emit_boundary(points, widths);
+                }
+            }
+            if (reference_instances.size() >= 2)
+            {
+                osi3::LaneBoundary *boundary = create_boundary();
+                for (const roadmanager::RepeatInstance *ri : reference_instances)
+                {
+                    auto point = boundary->add_boundary_line();
+                    point->mutable_position()->set_x(ri->x);
+                    point->mutable_position()->set_y(ri->y);
+                    point->mutable_position()->set_z(ri->z);
+                    point->set_width(ri->inst_wid);
+                    point->set_height(ri->inst_hgt);
+                }
             }
         }
     }

@@ -3,6 +3,9 @@
 ### DRAFT
 
 - Split continuous OpenDRIVE repeat objects into adjoining OSI polygons with individual elevations instead of one flat polygon.
+- Report OpenDRIVE barrier and railing objects also as OSI lane boundaries of type BARRIER, preserving their elevation and height profiles.
+- For repeated barriers/railings with closed outlines, connect instance reference positions with one OSI BARRIER boundary instead of tracing each footprint. Non-repeated outlines retain vertex-based boundaries.
+- Preserve and repeat authored road-object outlines with nominally zero gap for `distance="0"`, retaining outline scaling. Without an authored outline, sweep the repeat/object width and height as a continuous profile.
 
 ### 2026-12-08 Version 3.12.2
 

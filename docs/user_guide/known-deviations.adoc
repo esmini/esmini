@@ -78,7 +78,17 @@ The `Stochastic` class defines `randomSeed` as a double, but esmini parses the e
 [#deviations-opendrive]
 === OpenDRIVE
 
-No known deviations are currently documented. This does not imply complete feature coverage or correctness.
+==== Repeating objects with outlines
+
+esmini permits scaling of authored outlines using the repeat's `lengthStart`/`lengthEnd`, `widthStart`/`widthEnd`, and `heightStart`/`heightEnd` attributes. This allows repeated shapes to vary in size without duplicating their outline definitions.
+
+When an object has an authored outline and `repeat distance="0"`, esmini places individual outline instances with nominally zero longitudinal gap rather than deriving and sweeping a cross-section from an arbitrary outline. The placement step is the scaled outline's extent along `s`; zero-extent outlines are skipped. Without an authored outline, `distance="0"` generates a continuous rectangular profile from the repeat/object width and height.
+
+For compatibility with older maps, repeated `cornerRoad` outlines remain supported alongside `cornerLocal` outlines.
+
+See link:scenario-features.html#_repeated_objects[Scenario features / Repeated objects] for placement and scaling details.
+
+*Standard reference:* https://publications.pages.asam.net/standards/ASAM_OpenDRIVE/ASAM_OpenDRIVE_Specification/v1.9.0/specification/13_objects/13_04_repeating_objects.html[OpenDRIVE v1.9.0 / 13.4 Repeating objects]. The specification describes `distance="0"` as profile extrusion, requires repeated outlines to use `cornerLocal`, and disallows repeat dimension attributes for outlined objects.
 
 esmini-specific `userData` extensions, such as marking lateral offset, object color, and texture mapping, are documented in link:scenario-features.html#_road_objects[Scenario features / Road objects]. These use an extension mechanism and are not classified as deviations here.
 
