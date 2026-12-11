@@ -139,6 +139,26 @@ static int GetRoadInfo(int handle, double lookahead_distance, void* data, int lo
     return static_cast<int>(retval);
 }
 
+// Apply the "seed" option, if set, so that random choices (e.g. junction selection) are repeatable
+static void ApplySeedOption()
+{
+    std::string seed_str = SE_Env::Inst().GetOptions().GetOptionValue("seed");
+    if (seed_str.empty())
+    {
+        return;
+    }
+
+    try
+    {
+        SE_Env::Inst().GetRand().SetSeed(static_cast<unsigned int>(std::stoul(seed_str)));
+        LOG_INFO("Using specified seed {}", seed_str);
+    }
+    catch (const std::exception&)
+    {
+        LOG_ERROR("Invalid seed value: {}", seed_str);
+    }
+}
+
 extern "C"
 {
     RM_DLL_API int RM_Init(const char* odrFilename)
@@ -164,6 +184,7 @@ extern "C"
             return -1;
         }
         odrManager = roadmanager::Position::GetOpenDrive();
+        ApplySeedOption();
 
         return 0;
     }
@@ -176,6 +197,7 @@ extern "C"
             return -1;
         }
         odrManager = roadmanager::Position::GetOpenDrive();
+        ApplySeedOption();
 
         return 0;
     }
