@@ -115,7 +115,8 @@ namespace roadgeom
                                                                          const std::function<void(size_t, double&, double&, double&)>& corner_pos_fn = {},
                                                                          double                                                        height_scale = 1.0,
                                                                          osg::Texture2D*                                               texture = nullptr,
-                                                                         double                                                        texture_scale = 1.0);
+                                                                         double                                                        texture_scale = 1.0,
+                                                                         const std::function<osg::Vec3d(size_t)>&                      normal_fn = {});
         // Create curvature-aware outline geometry for each instance of a repeated object (separate copies).
         // cornerRoad corners are re-evaluated on the road per instance; cornerLocal corners keep a fixed shape.
         void CreateRepeatedOutlineObjects(roadmanager::RMObject*                          object,

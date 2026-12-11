@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenDRIVE>
+    <header revMajor="1" revMinor="7" name="Road object orientation" version="1.00" date="2026-12-11" north="0" south="0" east="0" west="0"/>
+    <road name="slope" length="20" id="1" junction="-1">
+        <planView>
+            <geometry s="0" x="0" y="0" hdg="0" length="20"><line/></geometry>
+        </planView>
+        <elevationProfile><elevation s="0" a="0.5" b="0.1" c="0.005" d="0"/></elevationProfile>
+        <lateralProfile><superelevation s="0" a="0.2" b="0" c="0" d="0"/></lateralProfile>
+        <lanes>
+            <laneSection s="0"><center><lane id="0" type="none" level="false"/></center></laneSection>
+        </lanes>
+        <objects>
+            <object id="1" name="upright" type="pole" s="2" t="0" zOffset="0" length="1" width="2" height="4"/>
+            <object id="2" name="explicit" type="pole" s="4" t="0" zOffset="0" length="1" width="2" height="4" hdg="0.3" pitch="0.2" roll="-0.1" perpToRoad="false"/>
+            <object id="3" name="perpendicular" type="pole" s="6" t="0" zOffset="0" length="1" width="2" height="4" hdg="0.7" pitch="0.8" roll="0.4" perpToRoad="true"/>
+            <object id="4" name="repeated" type="pole" s="8" t="0" zOffset="0" length="1" width="2" height="4" hdg="0.7" perpToRoad="true">
+                <repeat s="8" length="4" distance="4" tStart="0" tEnd="0" zOffsetStart="0" zOffsetEnd="0" heightStart="4" heightEnd="4"/>
+            </object>
+        </objects>
+    </road>
+</OpenDRIVE>

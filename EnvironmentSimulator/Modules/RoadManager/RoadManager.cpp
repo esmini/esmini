@@ -5704,6 +5704,7 @@ bool OpenDrive::ParseOpenDriveXML(const pugi::xml_document& doc)
                                              pos.GetY(),
                                              pos.GetZ(),
                                              pos.GetHRoad());
+                obj->SetPerpToRoad(object.attribute("perpToRoad").as_bool());
 
                 pugi::xml_node outlines_node = object.child("outlines");
                 if (outlines_node.empty())
@@ -6223,6 +6224,21 @@ void Repeat::ResolvePosition(Road* road, double offset, Position& position) cons
     position.SetHeadingRelative(GetHeadingOffset());
 }
 
+void RMObject::ResolveOrientation(const Position& position, double heading_offset, double& h, double& p, double& r) const
+{
+    if (perp_to_road_)
+    {
+        double matrix[3][3];
+        R0R12EulerAngles(position.GetHRoad(), position.GetPRoad(), position.GetRRoad(), heading_ + heading_offset, 0.0, 0.0, h, p, r, matrix);
+    }
+    else
+    {
+        h = position.GetHRoad() + heading_ + heading_offset;
+        p = perp_to_road_ ? 0.0 : pitch_;
+        r = perp_to_road_ ? 0.0 : roll_;
+    }
+}
+
 std::vector<std::array<double, 3>> RepeatInstance::GetMarkingPoints(const ObjectMarking& marking, std::vector<id_t>* missing_corners) const
 {
     std::vector<std::array<double, 3>> points;
@@ -6312,6 +6328,7 @@ std::vector<RepeatInstance> RMObject::GetRepeatInstances(Road* road) const
                 // extrusion offset by scale_hgt, while markings stay at the object floor (scale_hgt = 1)
                 // so they extend/shrink with the edge but do not move up/down with the height scaling.
                 double wx, wy, z_base, z_unit;
+                double nx = 0.0, ny = 0.0, nz = 1.0;
                 if (OutlineCornerRoad* cr = dynamic_cast<OutlineCornerRoad*>(corner))
                 {
                     // Authored road coordinates override the initial placement; repeats add only their progression.
@@ -6325,6 +6342,13 @@ std::vector<RepeatInstance> RMObject::GetRepeatInstances(Road* road) const
                     wy     = cp.GetY();
                     z_base = cp.GetZ();
                     z_unit = cr->dz_;
+                    if (perp_to_road_)
+                    {
+                        const double h = cp.GetHRoad(), p = cp.GetPRoad(), r = cp.GetRRoad();
+                        nx = cos(h) * sin(p) * cos(r) + sin(h) * sin(r);
+                        ny = sin(h) * sin(p) * cos(r) - cos(h) * sin(r);
+                        nz = cos(p) * cos(r);
+                    }
                 }
                 else
                 {
@@ -6342,6 +6366,17 @@ std::vector<RepeatInstance> RMObject::GetRepeatInstances(Road* road) const
                     wy              = ri.y + su * sh + sv * ch;
                     z_base          = ri.z;
                     z_unit          = zloc;
+                    if (perp_to_road_)
+                    {
+                        const double cp = cos(ri.p), sp = sin(ri.p), cos_roll = cos(ri.r), sr = sin(ri.r);
+                        nx     = ch * sp * cos_roll + sh * sr;
+                        ny     = sh * sp * cos_roll - ch * sr;
+                        nz     = cp * cos_roll;
+                        wx     = ri.x + su * ch * cp + sv * (ch * sp * sr - sh * cos_roll) + zloc * ri.scale_hgt * nx;
+                        wy     = ri.y + su * sh * cp + sv * (sh * sp * sr + ch * cos_roll) + zloc * ri.scale_hgt * ny;
+                        z_base = ri.z - su * sp + sv * cp * sr;
+                        z_unit = zloc * nz;
+                    }
                 }
 
                 // Store in the instance local frame: R(-h) * (world - instance position)
@@ -6354,6 +6389,9 @@ std::vector<RepeatInstance> RMObject::GetRepeatInstances(Road* road) const
                 rc.z            = z_base + z_unit * ri.scale_hgt;
                 rc.height       = corner->GetHeight() * ri.scale_hgt;
                 rc.marking_z    = z_base + z_unit;
+                rc.nx           = nx;
+                rc.ny           = ny;
+                rc.nz           = nz;
                 group.push_back(rc);
             }
 
@@ -6374,9 +6412,18 @@ std::vector<RepeatInstance> RMObject::GetRepeatInstances(Road* road) const
         ri.x        = GetX();
         ri.y        = GetY();
         ri.z        = GetZ() + GetZOffset();
-        ri.h        = GetH() + GetHOffset();
-        ri.p        = GetPitch();
-        ri.r        = GetRoll();
+        if (road != nullptr)
+        {
+            Position pos;
+            pos.SetTrackPos(road->GetId(), ri.s, ri.t);
+            ResolveOrientation(pos, 0.0, ri.h, ri.p, ri.r);
+        }
+        else
+        {
+            ri.h = GetH() + GetHOffset();
+            ri.p = GetPitch();
+            ri.r = GetRoll();
+        }
         resolve_corners(ri);
         instances.push_back(ri);
         return instances;
@@ -6455,9 +6502,7 @@ std::vector<RepeatInstance> RMObject::GetRepeatInstances(Road* road) const
         ri.x = pos.GetX();
         ri.y = pos.GetY();
         ri.z = pos.GetZ() + ri.z_off;
-        ri.h = pos.GetH() + GetHOffset();
-        ri.p = pos.GetP();
-        ri.r = pos.GetR();
+        ResolveOrientation(pos, h_offset, ri.h, ri.p, ri.r);
         resolve_corners(ri);
         instances.push_back(ri);
         cur_s += step;

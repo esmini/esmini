@@ -1,6 +1,6 @@
 <?xml version="1.0" standalone="yes"?>
 <OpenDRIVE>
-   <header revMajor="1" revMinor="6" name="" version="1.00" date="Wed Jul  1 07:28:45 2020" north="0.0" south="0.0" east="0.0" west="0.0">
+   <header revMajor="1" revMinor="7" name="" version="1.00" date="Wed Jul  1 07:28:45 2020" north="0.0" south="0.0" east="0.0" west="0.0">
     </header>
    <road name="dummy road" length="400" id="0" junction="-1">
       <link/>
@@ -65,8 +65,8 @@
          </laneSection>
       </lanes>
       <objects>
-         <object type="vegetation" name="" id="0" s="210" t="-12" zOffset="0.00" orientation="none" length="15.0" width="5.0" height="3.0" hdg="0.3" pitch="0.0" roll="0.00"/>
-         <object type="obstacle" name="" id="1" s="190" t="7.5" zOffset="0.00" orientation="none" length="5.0" width="1.0" height="1.0" hdg="1.57" pitch="0.0" roll="0.00">
+         <object type="vegetation" name="" id="0" s="210" t="-12" zOffset="-0.5" orientation="none" length="15.0" width="5.0" height="3.5" hdg="0.3" pitch="0.0" roll="0.00"/>
+         <object type="obstacle" name="" id="1" s="190" t="7.5" zOffset="0.0" orientation="none" length="5.0" width="1.0" height="1.0" hdg="1.57" pitch="0.0" roll="0.00">
             <userData code="texture" value="checkers.png"/>
             <userData code="textureScale" value="0.5"/>
          </object>
@@ -95,11 +95,11 @@
                </outline>
             </outlines>
          </object>
-         <object type="barrier" name="../models/fence_plank_and_pole.osgb" id="4" s="200.0" t="5.0" zOffset="0.0" orientation="none" hdg="0.0" pitch="0.0" roll="0.0">
+         <object type="barrier" name="../models/fence_plank_and_pole.osgb" id="4" s="200.0" t="5.0" zOffset="0.0" orientation="none" hdg="0.0" pitch="0.0" roll="0.0" perpToRoad="true">
             <repeat s="200" length="100" distance="0.0" tStart="5.0" tEnd="5.0" heightStart="2.0" heightEnd="2.0" zOffsetStart="0.0" zOffsetEnd="0.0"/>
          </object>
          <object type="obstacle" name="../models/fence_pole.osgb" id="5" s="302.7" t="5.0" zOffset="0.0" orientation="none" hdg="0.0" pitch="0.0" roll="0.0"/>
-         <object type="vegetation" name="../models/hedge.osgb" id="6" s="40" t="1.35" zOffset="0.0" orientation="none" hdg="3.14159" pitch="0.0" roll="0.0">
+         <object type="vegetation" name="../models/hedge.osgb" id="6" s="40" t="1.35" zOffset="0.0" orientation="none" hdg="3.14159" pitch="0.0" roll="0.0" perpToRoad="true">
             <repeat s="180" length="50" distance="0.0" tStart="-5.0" tEnd="-5.0" heightStart="1.5" heightEnd="1.5" zOffsetStart="0.0" zOffsetEnd="0.0"/>
          </object>
          <object type="obstacle" name="cone-100" id="7" s="180" t="4" zOffset="0.0"/>
