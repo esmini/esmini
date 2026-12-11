@@ -5729,15 +5729,31 @@ namespace roadmanager
     class ClothoidSplineShape : public Shape
     {
     public:
+        struct Motion
+        {
+            double speed                   = 0.0;
+            double acceleration            = 0.0;
+            double middle_speed            = 0.0;
+            double middle_acceleration     = 0.0;
+            double standstill_duration     = 0.0;
+            double segment_progress        = 0.0;
+            double segment_length          = 0.0;
+            bool   has_speed               = false;
+            bool   has_acceleration        = false;
+            bool   has_middle_speed        = false;
+            bool   has_middle_acceleration = false;
+        };
+
         class Segment
         {
         public:
-            Segment(Position *posStart, double curvStart, double curvEnd, double length, double h_offset, double time)
+            Segment(Position *posStart, double curvStart, double curvEnd, double length, double h_offset, double time, Motion motion)
                 : curvStart_(curvStart),
                   curvEnd_(curvEnd),
                   length_(length),
                   h_offset_(h_offset),
-                  time_(time)
+                  time_(time),
+                  motion_(motion)
             {
                 if (posStart != nullptr)
                 {
@@ -5765,6 +5781,7 @@ namespace roadmanager
                 length_    = other.length_;
                 h_offset_  = other.h_offset_;
                 time_      = other.time_;
+                motion_    = other.motion_;
             }
             ~Segment()
             {
@@ -5784,6 +5801,7 @@ namespace roadmanager
             double    length_;
             double    h_offset_;
             double    time_;
+            Motion    motion_;
         };
 
         ClothoidSplineShape() : Shape(ShapeType::CLOTHOID_SPLINE)
@@ -5791,7 +5809,20 @@ namespace roadmanager
         }
         ~ClothoidSplineShape();
 
-        void   AddSegment(Position *posStart, double curvStart, double curvEnd, double length, double h_offset, double time);
+        void AddSegment(Position *posStart, double curvStart, double curvEnd, double length, double h_offset, double time, Motion motion);
+        void SetMotionEnd(Motion motion);
+        bool HasMotion() const
+        {
+            return has_motion_;
+        }
+        int GetCurrentMotionSegment() const
+        {
+            return current_motion_segment_;
+        }
+        Motion GetCurrentMotion() const
+        {
+            return current_motion_;
+        }
         int    Evaluate(double p, TrajectoryParamType ptype, TrajVertex &pos);
         int    Evaluate(double p, TrajectoryParamType ptype);
         int    EvaluateInternal(double s, idx_t segment_idx, TrajVertex &pos);
@@ -5823,6 +5854,11 @@ namespace roadmanager
         std::vector<roadmanager::Spiral> spirals_;  // make use of the OpenDRIVE clothoid definition
         double                           length_   = 0.0;
         double                           time_end_ = 0.0;
+        Motion                           motion_end_;
+        Motion                           current_motion_;
+        int                              current_motion_segment_ = -1;
+        bool                             has_motion_             = false;
+        bool                             has_motion_end_         = false;
     };
 
     /**
@@ -5896,18 +5932,21 @@ namespace roadmanager
         {
             return shape_->GetLength();
         }
-        double        GetTime() const;
-        double        GetSpeed() const;
-        int           GetPosMode() const;
-        double        GetS() const;
-        void          SetS(double s, bool evaluate = true);
-        double        GetStartTime();
-        double        GetDuration();
-        double        GetHTrue() const;
-        bool          IsHSetExplicitly();
-        double        GetH() const;
-        void          Evaluate();  // evaluate for current s-value
-        RMTrajectory *Copy();
+        double                      GetTime() const;
+        double                      GetSpeed() const;
+        ClothoidSplineShape::Motion GetMotion() const;
+        int                         GetMotionSegment() const;
+        bool                        HasMotion() const;
+        int                         GetPosMode() const;
+        double                      GetS() const;
+        void                        SetS(double s, bool evaluate = true);
+        double                      GetStartTime();
+        double                      GetDuration();
+        double                      GetHTrue() const;
+        bool                        IsHSetExplicitly();
+        double                      GetH() const;
+        void                        Evaluate();  // evaluate for current s-value
+        RMTrajectory               *Copy();
 
         Shape      *shape_;
         std::string name_;

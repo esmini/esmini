@@ -19,6 +19,8 @@ Improvements and fixes:
 - Enable position snap to route in followRoad controller
   - resolved road position, from XY, will then be along route
 - Fix incorrect ghost restart speed after deactivating OverrideControllerAction
+- Add experimental support for OSC 1.4 ClothoidSpline MotionStart/MotionEnd speed and acceleration
+- Sample ClothoidSpline segment endpoints and retain reverse heading through standstill for smoother transitions
 - Add experimental Copilot instructions, skills and smoke-test agent
 
 ### 2026-11-25 Version 3.12.1

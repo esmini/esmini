@@ -194,7 +194,7 @@ Common classes
         polyLine                               Yes
         clothoid                               Yes
         nurbs                                  Yes
-        ClothoidSpline (v1.3)                  Yes
+        ClothoidSpline (v1.3)                  Yes (MotionStart/MotionEnd v1.4)
     Route
         closed                                 No
         ParameterDeclaration                   No

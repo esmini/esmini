@@ -14460,7 +14460,7 @@ ClothoidSplineShape::~ClothoidSplineShape()
     segments_.clear();
 }
 
-void ClothoidSplineShape::AddSegment(Position* posStart, double curvStart, double curvEnd, double length, double h_offset, double time)
+void ClothoidSplineShape::AddSegment(Position* posStart, double curvStart, double curvEnd, double length, double h_offset, double time, Motion motion)
 {
     length_ += length;
 
@@ -14489,8 +14489,17 @@ void ClothoidSplineShape::AddSegment(Position* posStart, double curvStart, doubl
         curvEnd = curvStart;
     }
 
-    segments_.emplace_back(posStart, curvStart, curvEnd, length, h_offset, time);
+    segments_.emplace_back(posStart, curvStart, curvEnd, length, h_offset, time, motion);
     spirals_.emplace_back(Spiral());  // Add one spiral per trajectory segment
+    has_motion_ = has_motion_ || motion.has_speed || motion.has_acceleration || motion.has_middle_speed || motion.has_middle_acceleration ||
+                  motion.standstill_duration > 0.0;
+}
+
+void ClothoidSplineShape::SetMotionEnd(Motion motion)
+{
+    motion_end_     = motion;
+    has_motion_end_ = true;
+    has_motion_     = has_motion_ || motion.has_speed || motion.has_acceleration;
 }
 
 int ClothoidSplineShape::Evaluate(double p, TrajectoryParamType ptype, TrajVertex& pos)
@@ -14549,9 +14558,46 @@ int ClothoidSplineShape::Evaluate(double p, TrajectoryParamType ptype, TrajVerte
         p = 0.0;
     }
 
+    double       segment_start_s = 0.0;
+    unsigned int segment         = 0;
+    while (segment + 1 < segments_.size() && p >= segment_start_s + segments_[segment].length_ - SMALL_NUMBER)
+    {
+        segment_start_s += segments_[segment].length_;
+        segment++;
+    }
+
+    if (has_motion_)
+    {
+        current_motion_segment_          = static_cast<int>(segment);
+        current_motion_                  = segments_[segment].motion_;
+        current_motion_.segment_length   = segments_[segment].length_;
+        current_motion_.segment_progress = segments_[segment].length_ > SMALL_NUMBER ? (p - segment_start_s) / segments_[segment].length_ : 0.0;
+        if (has_motion_end_ && p >= length_ - SMALL_NUMBER)
+        {
+            current_motion_segment_ = static_cast<int>(segments_.size());
+            current_motion_         = motion_end_;
+        }
+    }
+
     pline_.Evaluate(p, pos, i);
+    if (segment < spirals_.size())
+    {
+        TrajVertex exact_heading;
+        if (EvaluateInternal(p - segment_start_s, segment, exact_heading) == 0)
+        {
+            pos.h_true = exact_heading.h;
+        }
+    }
 
     pos.s = p;
+    if (current_motion_.has_speed)
+    {
+        pos.speed = current_motion_.speed;
+    }
+    if (current_motion_.has_acceleration)
+    {
+        pos.acc = current_motion_.acceleration;
+    }
 
     return 0;
 }
@@ -14636,8 +14682,7 @@ void ClothoidSplineShape::Freeze(Position* ref_pos)
 void ClothoidSplineShape::CalculatePolyLine()
 {
     // Create polyline placeholder representation
-    double       stepLen = 1.0;
-    unsigned int steps   = static_cast<unsigned int>(length_ / stepLen);
+    const double stepLen = 0.1;
     pline_.Reset(true);
     pline_.interpolation_mode_ = PolyLineBase::InterpolationMode::INTERPOLATE_SEGMENT;
     TrajVertex v;
@@ -14648,20 +14693,31 @@ void ClothoidSplineShape::CalculatePolyLine()
         return;
     }
 
-    unsigned int j          = 0;
-    double       length_sum = 0;
-
-    for (unsigned int i = 0; i < steps + 1; i++)
+    unsigned int        j          = 0;
+    double              length_sum = 0;
+    std::vector<double> sample_s{0.0};
+    double              segment_start_s = 0.0;
+    for (const Segment& segment : segments_)
     {
-        if (i < steps)
+        unsigned int steps = static_cast<unsigned int>(std::ceil(segment.length_ / stepLen));
+        for (unsigned int i = 1; i <= steps; i++)
         {
-            if (i * stepLen > length_sum + segments_[j].length_ - SMALL_NUMBER)
+            sample_s.push_back(segment_start_s + std::min(i * stepLen, segment.length_));
+        }
+        segment_start_s += segment.length_;
+    }
+
+    for (double s : sample_s)
+    {
+        if (s < length_ - SMALL_NUMBER)
+        {
+            while (j + 1 < segments_.size() && s >= length_sum + segments_[j].length_ - SMALL_NUMBER)
             {
                 // step segment
                 length_sum += segments_[j].length_;
                 j++;
             }
-            EvaluateInternal(i * stepLen - length_sum, j, v);
+            EvaluateInternal(s - length_sum, j, v);
         }
         else
         {
@@ -14675,8 +14731,8 @@ void ClothoidSplineShape::CalculatePolyLine()
         v.z      = pos.GetZ();
         v.h_true = v.h;
 
-        v.param = v.s = i * stepLen;
-        v.time        = segments_.front().time_ + (i * stepLen / length_) * segments_.back().time_;
+        v.param = v.s = s;
+        v.time        = segments_.front().time_ + (length_ > SMALL_NUMBER ? s / length_ : 0.0) * segments_.back().time_;
 
         pline_.AddVertex(v);
     }
@@ -14712,7 +14768,11 @@ Shape* ClothoidSplineShape::Copy()
     shape->segments_.clear();
     for (auto& s : segments_)
     {
-        shape->AddSegment(s.posStart_, s.curvStart_, s.curvEnd_, s.length_, s.h_offset_, s.time_);
+        shape->AddSegment(s.posStart_, s.curvStart_, s.curvEnd_, s.length_, s.h_offset_, s.time_, s.motion_);
+    }
+    if (has_motion_end_)
+    {
+        shape->SetMotionEnd(motion_end_);
     }
     shape->spirals_ = spirals_;
     shape->CalculatePolyLine();
@@ -16398,6 +16458,29 @@ double RMTrajectory::GetTime() const
 double RMTrajectory::GetSpeed() const
 {
     return shape_ ? shape_->current_val_.speed : 0.0;
+}
+
+ClothoidSplineShape::Motion RMTrajectory::GetMotion() const
+{
+    if (shape_ && shape_->type_ == Shape::ShapeType::CLOTHOID_SPLINE)
+    {
+        return static_cast<ClothoidSplineShape*>(shape_)->GetCurrentMotion();
+    }
+    return {};
+}
+
+int RMTrajectory::GetMotionSegment() const
+{
+    if (shape_ && shape_->type_ == Shape::ShapeType::CLOTHOID_SPLINE)
+    {
+        return static_cast<ClothoidSplineShape*>(shape_)->GetCurrentMotionSegment();
+    }
+    return -1;
+}
+
+bool RMTrajectory::HasMotion() const
+{
+    return shape_ && shape_->type_ == Shape::ShapeType::CLOTHOID_SPLINE && static_cast<ClothoidSplineShape*>(shape_)->HasMotion();
 }
 
 int RMTrajectory::GetPosMode() const

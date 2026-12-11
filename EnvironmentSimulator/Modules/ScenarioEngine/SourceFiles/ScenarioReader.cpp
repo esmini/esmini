@@ -1417,11 +1417,12 @@ roadmanager::RMTrajectory *ScenarioReader::parseTrajectory(pugi::xml_node node)
                             rm_pos = pos->GetRMPos();
                         }
 
-                        double curvStart  = std::nan("");  // default is to use end curvature of previous segment
-                        double curvEnd    = std::nan("");  // default is to use start curvature of current segment
-                        double length     = strtod(parameters.ReadAttribute(segmentNode, "length"));
-                        double h_offset   = strtod(parameters.ReadAttribute(segmentNode, "hOffset"));
-                        double time_start = strtod(parameters.ReadAttribute(segmentNode, "timeStart"));
+                        double                                   curvStart  = std::nan("");  // default is to use end curvature of previous segment
+                        double                                   curvEnd    = std::nan("");  // default is to use start curvature of current segment
+                        double                                   length     = strtod(parameters.ReadAttribute(segmentNode, "length"));
+                        double                                   h_offset   = strtod(parameters.ReadAttribute(segmentNode, "hOffset"));
+                        double                                   time_start = strtod(parameters.ReadAttribute(segmentNode, "timeStart"));
+                        roadmanager::ClothoidSplineShape::Motion motion;
 
                         if (!segmentNode.attribute("curvatureStart").empty())
                         {
@@ -1441,7 +1442,75 @@ roadmanager::RMTrajectory *ScenarioReader::parseTrajectory(pugi::xml_node node)
                             curvEnd = strtod(parameters.ReadAttribute(segmentNode, "curvEnd"));
                         }
 
-                        clothoidspline->AddSegment(rm_pos, curvStart, curvEnd, length, h_offset, time_start);
+                        if (!segmentNode.attribute("standstillDuration").empty())
+                        {
+                            motion.standstill_duration = strtod(parameters.ReadAttribute(segmentNode, "standstillDuration"));
+                            if (motion.standstill_duration < 0.0)
+                            {
+                                LOG_ERROR_AND_QUIT("ClothoidSplineSegment standstillDuration must not be negative");
+                            }
+                        }
+
+                        pugi::xml_node motionStartNode = segmentNode.child("MotionStart");
+                        if (motionStartNode)
+                        {
+                            if (motionStartNode.attribute("speed_longitudinal").empty() &&
+                                motionStartNode.attribute("acceleration_longitudinal").empty())
+                            {
+                                LOG_ERROR_AND_QUIT("MotionStart must specify speed_longitudinal and/or acceleration_longitudinal");
+                            }
+                            if (!motionStartNode.attribute("speed_longitudinal").empty())
+                            {
+                                motion.speed     = strtod(parameters.ReadAttribute(motionStartNode, "speed_longitudinal"));
+                                motion.has_speed = true;
+                            }
+                            if (!motionStartNode.attribute("acceleration_longitudinal").empty())
+                            {
+                                motion.acceleration     = strtod(parameters.ReadAttribute(motionStartNode, "acceleration_longitudinal"));
+                                motion.has_acceleration = true;
+                            }
+                        }
+
+                        pugi::xml_node motionMiddleNode = segmentNode.child("MotionMiddle");
+                        if (motionMiddleNode)
+                        {
+                            if (motionMiddleNode.attribute("speed_longitudinal").empty() &&
+                                motionMiddleNode.attribute("acceleration_longitudinal").empty())
+                            {
+                                LOG_ERROR_AND_QUIT("MotionMiddle must specify speed_longitudinal and/or acceleration_longitudinal");
+                            }
+                            if (!motionMiddleNode.attribute("speed_longitudinal").empty())
+                            {
+                                motion.middle_speed     = strtod(parameters.ReadAttribute(motionMiddleNode, "speed_longitudinal"));
+                                motion.has_middle_speed = true;
+                            }
+                            if (!motionMiddleNode.attribute("acceleration_longitudinal").empty())
+                            {
+                                motion.middle_acceleration     = strtod(parameters.ReadAttribute(motionMiddleNode, "acceleration_longitudinal"));
+                                motion.has_middle_acceleration = true;
+                            }
+                        }
+
+                        clothoidspline->AddSegment(rm_pos, curvStart, curvEnd, length, h_offset, time_start, motion);
+                    }
+                    else if (std::string(segmentNode.name()) == "MotionEnd")
+                    {
+                        roadmanager::ClothoidSplineShape::Motion motion;
+                        if (segmentNode.attribute("speed_longitudinal").empty() && segmentNode.attribute("acceleration_longitudinal").empty())
+                        {
+                            LOG_ERROR_AND_QUIT("MotionEnd must specify speed_longitudinal and/or acceleration_longitudinal");
+                        }
+                        if (!segmentNode.attribute("speed_longitudinal").empty())
+                        {
+                            motion.speed     = strtod(parameters.ReadAttribute(segmentNode, "speed_longitudinal"));
+                            motion.has_speed = true;
+                        }
+                        if (!segmentNode.attribute("acceleration_longitudinal").empty())
+                        {
+                            motion.acceleration     = strtod(parameters.ReadAttribute(segmentNode, "acceleration_longitudinal"));
+                            motion.has_acceleration = true;
+                        }
+                        clothoidspline->SetMotionEnd(motion);
                     }
                     else
                     {
