@@ -11019,8 +11019,7 @@ Position::ReturnCode Position::MoveToConnectingRoad(RoadLink*         road_link,
             else if (junctionSelectorAngle >= 0.0)
             {
                 // Find the link best matching selected angle
-                idx_t  best_road_index  = 0;
-                double min_heading_diff = 1E10;  // set huge number
+                std::vector<double> heading_diffs(n_connections, 1E10);
                 for (unsigned int i = 0; i < n_connections; i++)
                 {
                     LaneRoadLaneConnection lane_road_lane_connection =
@@ -11047,17 +11046,29 @@ Position::ReturnCode Position::MoveToConnectingRoad(RoadLink*         road_link,
 
                     // Compare heading angle difference, find smallest
                     double deltaHeading = GetAngleInInterval2PI(GetAngleDifference(outHeading, GetHRoadInDrivingDirection()));
-                    double heading_diff = GetAbsAngleDifference(deltaHeading, junctionSelectorAngle);
-                    if (heading_diff < min_heading_diff ||  // closest angle so far
-                        (fabs(heading_diff - min_heading_diff) < SMALL_NUMBER &&
-                         SE_Env::Inst().GetRand().GetNumberBetween(0, 1) == 1))  // if angle is equal to previous candidate, randomize choice
+                    heading_diffs[i]    = GetAbsAngleDifference(deltaHeading, junctionSelectorAngle);
+                }
+
+                // Collect all candidates within SMALL_NUMBER of the closest angle, then pick one of them with equal probability.
+                // Evaluating ties against the overall minimum keeps the choice independent of connection order.
+                double             min_heading_diff = *std::min_element(heading_diffs.begin(), heading_diffs.end());
+                std::vector<idx_t> candidates;
+                for (unsigned int i = 0; i < n_connections; i++)
+                {
+                    if (heading_diffs[i] - min_heading_diff < SMALL_NUMBER)
                     {
-                        // closest heading so far, or equal to previous candidate
-                        min_heading_diff = heading_diff;
-                        best_road_index  = i;
+                        candidates.push_back(i);
                     }
                 }
-                connection_idx = best_road_index;
+                if (candidates.size() == 1)
+                {
+                    connection_idx = candidates[0];  // no tie, don't consume any random number
+                }
+                else
+                {
+                    int rnd_idx    = SE_Env::Inst().GetRand().GetNumberBetween(0, static_cast<int>(candidates.size()) - 1);
+                    connection_idx = candidates[static_cast<size_t>(rnd_idx)];
+                }
             }
             else  // randomize
             {
