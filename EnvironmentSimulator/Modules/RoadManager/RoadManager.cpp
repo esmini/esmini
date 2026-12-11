@@ -9474,7 +9474,7 @@ void OpenDrive::CreateTunnelOSIPointsAndObjects()
 
             if (tunnel->generate_3D_model)
             {
-                // pick points for tessellation
+                // Retain the 10 m samples for tessellation and per-segment OSI elevations.
                 for (unsigned int i = 0; i < 2; i++)
                 {
                     Outline* outline = new Outline(tunnel->id_, Outline::FillType::FILL_TYPE_UNDEFINED, true);
@@ -9491,19 +9491,16 @@ void OpenDrive::CreateTunnelOSIPointsAndObjects()
                                 int          wallside = (j == 0) ? -1 : 1;  // right side is -1, left side is +1
                                 unsigned int index    = (wallside == -1) ? step : (steps - step);
 
-                                if (keep[i][index])
-                                {
-                                    double t_offset = (side * wallside < 0) ? 0.0 : wallside * TUNNEL_WALL_THICKNESS;  // offset for wall side
+                                double t_offset = (side * wallside < 0) ? 0.0 : wallside * TUNNEL_WALL_THICKNESS;  // offset for wall side
 
-                                    tpoint_struct& p = tpoint[i][index];
+                                tpoint_struct& p = tpoint[i][index];
 
-                                    // center_s must be the object reference s (tunnel->s_) since the corner s (p.s) is
-                                    // absolute; resolve_corners computes corner_s = ri.s + (corner_s - center_s), so a
-                                    // zero center_s would add the object s twice and shift the tunnel along the road.
-                                    OutlineCorner* corner = static_cast<OutlineCorner*>(
-                                        new OutlineCornerRoad(road->GetId(), p.s, p.t + t_offset, 0.0, TUNNEL_HEIGHT, tunnel->s_, 0.0, 0.0));
-                                    outline->AddCorner(corner);
-                                }
+                                // center_s must be the object reference s (tunnel->s_) since the corner s (p.s) is
+                                // absolute; resolve_corners computes corner_s = ri.s + (corner_s - center_s), so a
+                                // zero center_s would add the object s twice and shift the tunnel along the road.
+                                OutlineCorner* corner = static_cast<OutlineCorner*>(
+                                    new OutlineCornerRoad(road->GetId(), p.s, p.t + t_offset, 0.0, TUNNEL_HEIGHT, tunnel->s_, 0.0, 0.0));
+                                outline->AddCorner(corner);
                             }
                         }
 

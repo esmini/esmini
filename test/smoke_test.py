@@ -69,6 +69,9 @@ class TestSuite(unittest.TestCase):
             for index, obj in enumerate(segments):
                 with self.subTest(object_id=object_id, segment=index):
                     self.assertIn(f"object_id:{object_id}", obj.source_reference[0].identifier)
+                    expected_type = (obj.classification.TYPE_BUILDING if object_id == 4
+                                     else obj.classification.TYPE_BARRIER)
+                    self.assertEqual(obj.classification.type, expected_type)
                     self.assertEqual(len(obj.base.base_polygon), 4)
                     self.assertAlmostEqual(obj.base.dimension.height, height)
                     elevations.append(obj.base.position.z)
@@ -80,12 +83,34 @@ class TestSuite(unittest.TestCase):
                             self.assertAlmostEqual(previous[1], current[1])
             self.assertGreater(max(elevations) - min(elevations), 1.0)
 
+        # Tunnel 1 is represented by two walls and a roof, each with 26 segments.
+        tunnel_components = [objects[start:start + 26] for start in (45, 71, 97)]
+        for segments, height in zip(tunnel_components, (4.5, 4.5, 2.0)):
+            self.assertEqual(len(segments), 26)
+            elevations = []
+            for index, obj in enumerate(segments):
+                with self.subTest(tunnel_height=height, segment=index):
+                    self.assertIn("object_id:1", obj.source_reference[0].identifier)
+                    self.assertEqual(len(obj.base.base_polygon), 4)
+                    self.assertAlmostEqual(obj.base.dimension.height, height)
+                    elevations.append(obj.base.position.z)
+                    if index > 0:
+                        for previous_corner, current_corner in ((1, 0), (2, 3)):
+                            previous = world_vertex(segments[index - 1].base, previous_corner)
+                            current = world_vertex(obj.base, current_corner)
+                            self.assertAlmostEqual(previous[0], current[0])
+                            self.assertAlmostEqual(previous[1], current[1])
+            self.assertGreater(max(elevations) - min(elevations), 1.0)
+        for wall, roof in zip(tunnel_components[0], tunnel_components[2]):
+            self.assertAlmostEqual(wall.base.position.z + wall.base.dimension.height / 2,
+                                   roof.base.position.z - roof.base.dimension.height / 2)
+
         # Generated tunnel components already have STRUCTURE boundaries; only the
-        # three authored barriers should get additional BARRIER boundaries.
-        self.assertEqual(len(barriers), 3)
+        # two authored barriers should get additional BARRIER boundaries.
+        self.assertEqual(len(barriers), 2)
         ids = {obj.id.value for obj in objects}
         for boundary, object_id, width, height in zip(
-                barriers, (2, 3, 4), (10.0, 10.0, 39.5), (5.0, 5.0, 2.0)):
+                barriers, (2, 3), (10.0, 10.0), (5.0, 5.0)):
             self.assertNotIn(boundary.id.value, ids)
             ids.add(boundary.id.value)
             self.assertIn(f"object_id:{object_id}", boundary.source_reference[0].identifier)
