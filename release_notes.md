@@ -2,6 +2,7 @@
 
 ### DRAFT
 
+- Align OpenDRIVE object models and bounding boxes with their specified pitch and roll, and support `perpToRoad`, including outlines and continuous profiles. OSI represents curved outlines using planar approximations.
 - Split continuous OpenDRIVE repeat objects into adjoining OSI polygons with individual elevations instead of one flat polygon.
 - Report OpenDRIVE barrier and railing objects also as OSI lane boundaries of type BARRIER, preserving their elevation and height profiles.
 - For repeated barriers/railings with closed outlines, connect instance reference positions with one OSI BARRIER boundary instead of tracing each footprint. Non-repeated outlines retain vertex-based boundaries.

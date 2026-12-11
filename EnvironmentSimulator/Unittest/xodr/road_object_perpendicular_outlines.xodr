@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenDRIVE>
+    <header revMajor="1" revMinor="7" name="Perpendicular outlines" version="1.00" date="2026-12-11" north="0" south="0" east="0" west="0"/>
+    <road name="slope" length="40" id="1" junction="-1">
+        <planView><geometry s="0" x="0" y="0" hdg="0" length="40"><line/></geometry></planView>
+        <elevationProfile><elevation s="0" a="0" b="0.1" c="0.002" d="0"/></elevationProfile>
+        <lateralProfile><superelevation s="0" a="0.2" b="0" c="0" d="0"/></lateralProfile>
+        <lanes><laneSection s="0"><center><lane id="0" type="none" level="false"/></center></laneSection></lanes>
+        <objects>
+            <object id="1" name="local" type="pole" s="4" t="0" zOffset="0" length="2" width="2" height="2" hdg="0.4" pitch="0.8" roll="0.6" perpToRoad="true">
+                <outlines><outline id="0" closed="true">
+                    <cornerLocal id="0" u="-1" v="-1" z="0.25" height="2"/>
+                    <cornerLocal id="1" u="1" v="-1" z="0.25" height="2"/>
+                    <cornerLocal id="2" u="1" v="1" z="0.25" height="2"/>
+                    <cornerLocal id="3" u="-1" v="1" z="0.25" height="2"/>
+                </outline></outlines>
+            </object>
+            <object id="2" name="repeated" type="pole" s="10" t="0" zOffset="0" length="2" width="2" height="2" hdg="0.4" perpToRoad="true">
+                <repeat s="10" length="4" distance="4" tStart="0" tEnd="0" zOffsetStart="0" zOffsetEnd="0" heightStart="2" heightEnd="2"/>
+                <outlines><outline id="0" closed="true">
+                    <cornerLocal id="0" u="-1" v="-1" z="0" height="2"/>
+                    <cornerLocal id="1" u="1" v="-1" z="0" height="2"/>
+                    <cornerLocal id="2" u="1" v="1" z="0" height="2"/>
+                    <cornerLocal id="3" u="-1" v="1" z="0" height="2"/>
+                </outline></outlines>
+            </object>
+            <object id="3" name="continuous" type="barrier" s="20" t="0" zOffset="0" length="2" width="1" height="2" perpToRoad="true">
+                <repeat s="20" length="6" distance="0" tStart="0" tEnd="0" zOffsetStart="0" zOffsetEnd="0" widthStart="1" widthEnd="1" heightStart="2" heightEnd="2"/>
+            </object>
+        </objects>
+    </road>
+</OpenDRIVE>
