@@ -2025,6 +2025,17 @@ namespace roadmanager
     class TrafficLight : public Signal
     {
     public:
+        struct BulbDefinition
+        {
+            size_t      index  = 0;
+            double      v      = 0.0;
+            double      z      = 0.0;
+            double      width  = 0.0;
+            double      height = 0.0;
+            std::string type;
+            bool        has_geometry = false;
+        };
+
         class Lamp
         {
         public:
@@ -2160,13 +2171,21 @@ namespace roadmanager
                      double             h);
 
         void SetTrafficLightInfo();
+        void ConfigureBulbs(const std::vector<BulbDefinition> &bulbs);
         void ResetState();
         void UpdateState(const std::string &state);
         void CheckValidLampModes(const std::string &input) const;
+        void AddIndication(const std::string &name, const std::string &state);
+        void ApplyIndication(const std::string &name);
 
         size_t GetNrLamps() const
         {
             return nr_lamps_;
+        }
+
+        bool HasCustomBulbLayout() const
+        {
+            return has_custom_bulb_layout_;
         }
 
         Lamp *GetLamp(size_t index)
@@ -2190,20 +2209,22 @@ namespace roadmanager
         }
 
     private:
-        size_t            nr_lamps_;
+        size_t            nr_lamps_               = 0;
+        bool              has_custom_bulb_layout_ = false;
         std::vector<Lamp> lamps_;
-        TrafficLightType  light_type_;
+        TrafficLightType  light_type_ = TrafficLightType::TYPE_UNDEFINED;
 
         // State (from OpenSCENARIO)
-        std::string                               state_;
-        std::vector<std::string>                  state_vector_;
-        std::unordered_map<std::string, LampMode> lamp_mode_map_ = {{"unknown", LampMode::MODE_UNKNOWN},
-                                                                    {"other", LampMode::MODE_OTHER},
-                                                                    {"off", LampMode::MODE_OFF},
-                                                                    {"on", LampMode::MODE_CONSTANT},
-                                                                    {"flashing", LampMode::MODE_FLASHING},
-                                                                    {"counting", LampMode::MODE_COUNTING},
-                                                                    {"broken", LampMode::MODE_OTHER}};
+        std::string                                  state_;
+        std::vector<std::string>                     state_vector_;
+        std::unordered_map<std::string, std::string> indications_;
+        std::unordered_map<std::string, LampMode>    lamp_mode_map_ = {{"unknown", LampMode::MODE_UNKNOWN},
+                                                                       {"other", LampMode::MODE_OTHER},
+                                                                       {"off", LampMode::MODE_OFF},
+                                                                       {"on", LampMode::MODE_CONSTANT},
+                                                                       {"flashing", LampMode::MODE_FLASHING},
+                                                                       {"counting", LampMode::MODE_COUNTING},
+                                                                       {"broken", LampMode::MODE_OTHER}};
     };
 
     class OutlineCorner
@@ -3907,10 +3928,12 @@ namespace roadmanager
         std::vector<std::pair<id_t, std::string>> road_ids_;
         std::vector<std::pair<id_t, std::string>> junction_ids_;
         std::vector<Signal *>                     dynamic_signals_;
-        bool                                      roads_sorted_ = true;
-        idx_t                                     FindRoadIdxById(id_t id) const;
-        id_t                                      LookupIdFromStr(std::vector<std::pair<id_t, std::string>> &ids, const std::string &id_str);
-        bool                                      ParseOpenDriveXML(const pugi::xml_document &doc);
+        std::unordered_map<std::string, std::unordered_map<std::string, std::string>> signal_regulations_;
+        std::unordered_map<std::string, std::vector<TrafficLight::BulbDefinition>>    signal_bulb_layouts_;
+        bool                                                                          roads_sorted_ = true;
+        idx_t                                                                         FindRoadIdxById(id_t id) const;
+        id_t LookupIdFromStr(std::vector<std::pair<id_t, std::string>> &ids, const std::string &id_str);
+        bool ParseOpenDriveXML(const pugi::xml_document &doc);
     };
 
     typedef struct

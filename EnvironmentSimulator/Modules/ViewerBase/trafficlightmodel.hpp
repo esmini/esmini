@@ -18,11 +18,18 @@
 #include <osg/Geode>
 #include <osg/Texture2D>
 #include <string>
+#include <vector>
+
+namespace roadmanager
+{
+    class TrafficLight;
+}
 
 class TrafficLightModel
 {
 public:
     TrafficLightModel(unsigned int n_lights, std::string texture_filename);
+    TrafficLightModel(roadmanager::TrafficLight& traffic_light);
     osg::ref_ptr<osg::Geode>                     CreateOpenBox();
     osg::ref_ptr<osg::Switch>                    CreateFrontSwitchNode(int index, osg::ref_ptr<osg::Texture2D> texture);
     osg::ref_ptr<osg::PositionAttitudeTransform> GetTx()

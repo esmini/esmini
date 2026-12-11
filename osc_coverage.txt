@@ -20,7 +20,7 @@ OpenSCENARIO
         RoadNetwork
             LogicFile                                                          Yes
             SceneGraphFile                                                     Yes
-            TrafficSignals                                                     No
+            TrafficSignals                                                     Partly (compound signal controller phase subset)
             UsedArea (1.1)                                                     No
         Entities
             ScenarioObject
@@ -289,8 +289,8 @@ Common classes
             SimulationTimeCondition            Yes
             StoryboardElementStateCondition	   yes
             UserDefinedValueCondition          No
-            TrafficSignalCondition             No
-            TrafficSignalControllerCondition   No
+            TrafficSignalCondition             Partly (inline bulb indications)
+            TrafficSignalControllerCondition   Partly (phase name)
             VariableCondition (1.2)            No
     ConditionGroup                             Yes
     BoundingBox                                Yes

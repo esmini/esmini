@@ -21,6 +21,7 @@
 #include <vector>
 #include "OSCUtils.hpp"
 #include "OSCPosition.hpp"
+#include "OSCTrafficSignalController.hpp"
 #include "logger.hpp"
 #include "VehiclePool.hpp"
 
@@ -318,23 +319,34 @@ namespace scenarioengine
     class TrafficSignalStateAction : public OSCGlobalAction
     {
     public:
-        std::string                name_;
-        std::string                value_;
-        roadmanager::TrafficLight* trafficlight_;
+        std::string                                      name_;
+        std::string                                      value_;
+        roadmanager::TrafficLight*                       trafficlight_;
+        TrafficSignalController*                         controller_;
+        std::string                                      phase_;
+        bool                                             has_controller_phase_ = false;
+        std::vector<TrafficSignalController::ActiveBulb> active_bulbs_;
+        bool                                             has_inline_indication_ = false;
 
         TrafficSignalStateAction(StoryBoardElement* parent)
             : OSCGlobalAction(ActionType::INFRASTRUCTURE, parent),
               name_(""),
               value_(""),
-              trafficlight_(nullptr)
+              trafficlight_(nullptr),
+              controller_(nullptr)
         {
         }
 
         TrafficSignalStateAction(const TrafficSignalStateAction& action) : OSCGlobalAction(ActionType::INFRASTRUCTURE, action.parent_)
         {
-            name_         = action.name_;
-            value_        = action.value_;
-            trafficlight_ = action.trafficlight_;
+            name_                  = action.name_;
+            value_                 = action.value_;
+            trafficlight_          = action.trafficlight_;
+            controller_            = action.controller_;
+            phase_                 = action.phase_;
+            has_controller_phase_  = action.has_controller_phase_;
+            active_bulbs_          = action.active_bulbs_;
+            has_inline_indication_ = action.has_inline_indication_;
         }
 
         OSCGlobalAction* Copy()

@@ -2026,6 +2026,10 @@ Viewer::Viewer(roadmanager::OpenDrive* odrManager,
         environment_ = roadGeom->root_;
         env_origin2odr_->addChild(environment_);
     }
+    if (roadGeom->GetSignalBoundingBoxes() != nullptr)
+    {
+        root_origin2odr_->addChild(roadGeom->GetSignalBoundingBoxes());
+    }
 
     // Since the generated 3D model is based on OSI features, let's hide those
     ClearNodeMaskBits(NodeMask::NODE_MASK_ODR_FEATURES);

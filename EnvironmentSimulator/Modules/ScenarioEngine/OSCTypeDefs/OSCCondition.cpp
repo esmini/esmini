@@ -709,6 +709,26 @@ void TrigByTrafficSignal::SetSignal()
                 LOG_ERROR_AND_QUIT("TrafficSignalCondition: Traffic signal with id {} isn't a valid signal", this->signalName_);
             }
 
+            if (has_indication_)
+            {
+                std::vector<std::string> state(traffic_light_->GetNrLamps(), "off");
+                for (const auto& bulb : active_bulbs_)
+                {
+                    if (bulb.index >= state.size())
+                    {
+                        LOG_ERROR_AND_QUIT("TrafficSignalCondition: Active bulb index {} is out of range for signal {}", bulb.index, signalName_);
+                    }
+                    state[bulb.index] = bulb.frequency > 0.0 && bulb.duty_cycle < 1.0 ? "flashing" : "on";
+                }
+                for (const std::string& bulb_state : state)
+                {
+                    if (!signalState_.empty())
+                    {
+                        signalState_ += ';';
+                    }
+                    signalState_ += bulb_state;
+                }
+            }
             traffic_light_->CheckValidLampModes(this->signalState_);
             return;
         }
@@ -726,6 +746,19 @@ bool TrigByTrafficSignal::CheckCondition(double sim_time)
 std::string TrigByTrafficSignal::GetAdditionalLogInfo()
 {
     return fmt::format("TrafficSignal signalName={} signalState={}", signalName_, signalState_);
+}
+
+bool TrigByTrafficSignalController::CheckCondition(double sim_time)
+{
+    (void)sim_time;
+    return controller_ != nullptr && controller_->GetCurrentPhase() == phase_;
+}
+
+std::string TrigByTrafficSignalController::GetAdditionalLogInfo()
+{
+    return fmt::format("TrafficSignalController phase={} currentPhase={}",
+                       phase_,
+                       controller_ == nullptr ? "NOT_FOUND" : controller_->GetCurrentPhase());
 }
 
 bool TrigByTimeHeadway::CheckCondition(double sim_time)

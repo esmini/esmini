@@ -50,6 +50,7 @@
 #include <time.h>
 #include <limits>
 #include <algorithm>
+#include <cmath>
 #include <map>
 #include <sstream>
 #include <string>
@@ -486,6 +487,63 @@ void TrafficLight::SetTrafficLightInfo()
     }
 }
 
+void TrafficLight::ConfigureBulbs(const std::vector<BulbDefinition>& bulbs)
+{
+    if (bulbs.empty())
+    {
+        LOG_ERROR_AND_QUIT("TrafficLight {} has an empty signal head", GetId());
+        return;
+    }
+
+    std::vector<BulbDefinition> ordered = bulbs;
+    std::sort(ordered.begin(), ordered.end(), [](const BulbDefinition& lhs, const BulbDefinition& rhs) { return lhs.index < rhs.index; });
+    for (size_t i = 0; i < ordered.size(); ++i)
+    {
+        if (ordered[i].index != i)
+        {
+            LOG_ERROR_AND_QUIT("TrafficLight {} signal head bulb indices must be unique and contiguous from zero", GetId());
+            return;
+        }
+    }
+
+    has_custom_bulb_layout_ = true;
+    lamps_.clear();
+    lamps_.reserve(ordered.size());
+    nr_lamps_ = ordered.size();
+    state_.clear();
+    state_vector_.clear();
+
+    for (size_t i = 0; i < ordered.size(); ++i)
+    {
+        const BulbDefinition& bulb  = ordered[i];
+        LampColor             color = LampColor::COLOR_UNKNOWN;
+        if (bulb.type == "100020")
+        {
+            color = LampColor::COLOR_RED;
+        }
+        else if (bulb.type == "100008")
+        {
+            color = LampColor::COLOR_YELLOW;
+        }
+        else if (bulb.type == "100012")
+        {
+            color = LampColor::COLOR_GREEN;
+        }
+
+        double lamp_width  = bulb.width > 0.0 ? bulb.width : GetWidth();
+        double lamp_height = bulb.height > 0.0 ? bulb.height : GetHeight() / static_cast<double>(nr_lamps_);
+        double v           = bulb.has_geometry ? bulb.v : 0.0;
+        double z           = GetZ() + GetZOffset() + bulb.z;
+        if (!bulb.has_geometry)
+        {
+            z += lamp_height / 2.0 + lamp_height * static_cast<double>(nr_lamps_ - 1 - i);
+        }
+        double x = GetX() - std::sin(GetH()) * v;
+        double y = GetY() + std::cos(GetH()) * v;
+        lamps_.emplace_back(GetNewGlobalId(), x, y, z, lamp_width, lamp_height, LampIcon::ICON_NONE, color);
+    }
+}
+
 void TrafficLight::ResetState()
 {
     state_.clear();
@@ -552,6 +610,24 @@ void TrafficLight::CheckValidLampModes(const std::string& input) const
                            GetNrLamps(),
                            valid_tokens);
     }
+}
+
+void TrafficLight::AddIndication(const std::string& name, const std::string& state)
+{
+    CheckValidLampModes(state);
+    indications_[name] = state;
+}
+
+void TrafficLight::ApplyIndication(const std::string& name)
+{
+    auto indication = indications_.find(name);
+    if (indication == indications_.end())
+    {
+        LOG_ERROR_AND_QUIT("TrafficLight {} has no indication '{}'", GetId(), name);
+        return;
+    }
+    UpdateState(indication->second);
+    SetHasOSCAction(true);
 }
 
 void Signal::SetAllValidLanes(Signal* sig, Road* r)
@@ -4316,6 +4392,96 @@ bool OpenDrive::ParseOpenDriveXML(const pugi::xml_document& doc)
         }
     }
 
+    signal_regulations_.clear();
+    signal_bulb_layouts_.clear();
+    for (pugi::xml_node regulation : node.child("defaultRegulations").children("signalRegulations"))
+    {
+        std::string type        = regulation.attribute("type").value();
+        std::string subtype     = regulation.attribute("subType").value();
+        std::string key         = Signal::GetCombinedTypeSubtypeValueStr(type, subtype, "");
+        auto&       indications = signal_regulations_[key];
+
+        std::vector<TrafficLight::BulbDefinition> bulbs;
+        for (pugi::xml_node bulb : regulation.child("signalHead").children("signalBulb"))
+        {
+            TrafficLight::BulbDefinition definition;
+            definition.index        = static_cast<size_t>(bulb.attribute("index").as_uint());
+            definition.v            = bulb.attribute("v").as_double();
+            definition.z            = bulb.attribute("z").as_double();
+            definition.width        = bulb.attribute("width").as_double();
+            definition.height       = bulb.attribute("height").as_double();
+            definition.type         = bulb.attribute("type").value();
+            definition.has_geometry = true;
+            bulbs.push_back(definition);
+        }
+        bool has_signal_head = !bulbs.empty();
+        if (has_signal_head)
+        {
+            signal_bulb_layouts_[key] = bulbs;
+        }
+
+        auto   type_info  = traffic_light_type_map.find(key);
+        size_t lamp_count = has_signal_head ? bulbs.size() : type_info == traffic_light_type_map.end() ? 0 : type_info->second.nr_lamps;
+        if (lamp_count == 0)
+        {
+            size_t highest_index   = 0;
+            bool   has_active_bulb = false;
+            for (pugi::xml_node indication : regulation.child("signalIndications").children("signalIndication"))
+            {
+                for (pugi::xml_node bulb : indication.children("activeBulb"))
+                {
+                    highest_index   = std::max(highest_index, static_cast<size_t>(bulb.attribute("index").as_uint()));
+                    has_active_bulb = true;
+                }
+            }
+            if (has_active_bulb)
+            {
+                lamp_count = highest_index + 1;
+            }
+        }
+        if (lamp_count == 0)
+        {
+            LOG_ERROR_AND_QUIT("Signal regulation '{}' has no signal bulbs or active bulb indices", key);
+        }
+        else if (!has_signal_head && type_info == traffic_light_type_map.end())
+        {
+            auto& fallback_bulbs = signal_bulb_layouts_[key];
+            fallback_bulbs.resize(lamp_count);
+            for (size_t i = 0; i < lamp_count; ++i)
+            {
+                fallback_bulbs[i].index = i;
+            }
+        }
+
+        for (pugi::xml_node indication : regulation.child("signalIndications").children("signalIndication"))
+        {
+            std::string              name = indication.attribute("name").value();
+            std::vector<std::string> state(lamp_count, "off");
+            for (pugi::xml_node bulb : indication.children("activeBulb"))
+            {
+                size_t index = static_cast<size_t>(bulb.attribute("index").as_uint());
+                if (index >= lamp_count)
+                {
+                    LOG_ERROR_AND_QUIT("Signal indication '{}' has out-of-range bulb index {}", name, index);
+                }
+                double duty_cycle = bulb.attribute("dutyCycle").as_double(1.0);
+                double frequency  = bulb.attribute("frequency").as_double(0.0);
+                state[index]      = frequency > 0.0 && duty_cycle < 1.0 ? "flashing" : "on";
+            }
+
+            std::string value;
+            for (const std::string& bulb_state : state)
+            {
+                if (!value.empty())
+                {
+                    value += ';';
+                }
+                value += bulb_state;
+            }
+            indications[name] = value;
+        }
+    }
+
     EstablishUniqueIds(node, "road", road_ids_);
     EstablishUniqueIds(node, "junction", junction_ids_);
 
@@ -5536,10 +5702,12 @@ bool OpenDrive::ParseOpenDriveXML(const pugi::xml_document& doc)
 
                     Position pos(r->GetId(), s, t);
 
-                    Signal* sig;
-                    if (country == "opendrive" && country_revision < 2013 && dynamic)  // why country_revision < 2013??
+                    Signal*     sig;
+                    std::string regulation_key  = Signal::GetCombinedTypeSubtypeValueStr(type, subtype, value);
+                    bool        has_regulations = signal_regulations_.count(regulation_key) != 0;
+                    if (country == "opendrive" && dynamic && (country_revision < 2013 || has_regulations))
                     {
-                        sig = new TrafficLight(s,
+                        sig                    = new TrafficLight(s,
                                                t,
                                                ids,
                                                name,
@@ -5563,6 +5731,20 @@ bool OpenDrive::ParseOpenDriveXML(const pugi::xml_document& doc)
                                                pos.GetY(),
                                                pos.GetZ(),
                                                pos.GetHRoad() + (orientation == Signal::Orientation::NEGATIVE ? M_PI : 0.0));
+                        auto light_regulations = signal_regulations_.find(regulation_key);
+                        auto bulb_layout       = signal_bulb_layouts_.find(regulation_key);
+                        if (bulb_layout != signal_bulb_layouts_.end())
+                        {
+                            static_cast<TrafficLight*>(sig)->ConfigureBulbs(bulb_layout->second);
+                        }
+                        if (light_regulations != signal_regulations_.end())
+                        {
+                            auto* traffic_light = static_cast<TrafficLight*>(sig);
+                            for (const auto& indication : light_regulations->second)
+                            {
+                                traffic_light->AddIndication(indication.first, indication.second);
+                            }
+                        }
                     }
                     else
                     {

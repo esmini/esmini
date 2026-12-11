@@ -25,6 +25,7 @@
 #include "Controller.hpp"
 
 #include <iostream>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -84,6 +85,9 @@ namespace scenarioengine
 
         // RoadNetwork
         void                       parseRoadNetwork(RoadNetwork& roadNetwork);
+        void                       parseTrafficSignalControllers();
+        void                       UpdateTrafficSignalControllers(double dt);
+        TrafficSignalController*   GetTrafficSignalController(const std::string& name) const;
         void                       parseOSCFile(OSCFile& file, pugi::xml_node fileNode);
         roadmanager::RMTrajectory* parseTrajectory(pugi::xml_node node);
 
@@ -191,7 +195,8 @@ namespace scenarioengine
 
         const char* GetOSCString();
 
-        std::vector<Controller*> controller_;
+        std::vector<Controller*>                              controller_;
+        std::vector<std::unique_ptr<TrafficSignalController>> traffic_signal_controllers_;
 
         static Parameters parameters;  // static to enable set via callback during creation of object
         static Parameters variables;
