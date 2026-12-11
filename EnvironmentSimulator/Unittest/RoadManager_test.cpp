@@ -4679,6 +4679,62 @@ static RMObject *FindRoadObjectById(Road *road, id_t id)
 // The mirrored neighbour parking2 uses the same offset sign as parking1: the marking chain is
 // normalized to a consistent (CCW) winding before the offset is applied, so a single sign shifts
 // both objects' markings the intended way.
+TEST(RoadObjectOrientationTest, UprightExplicitAndPerpendicularInstances)
+{
+    ASSERT_TRUE(Position::LoadOpenDrive("../../../EnvironmentSimulator/Unittest/xodr/road_object_orientation.xodr"));
+    Road *road = Position::GetOpenDrive()->GetRoadById(1);
+    ASSERT_NE(road, nullptr);
+    auto upright         = FindRoadObjectById(road, 1)->GetRepeatInstances(road);
+    auto explicit_angles = FindRoadObjectById(road, 2)->GetRepeatInstances(road);
+    auto perpendicular   = FindRoadObjectById(road, 3)->GetRepeatInstances(road);
+    auto repeated        = FindRoadObjectById(road, 4)->GetRepeatInstances(road);
+    ASSERT_EQ(upright.size(), 1u);
+    ASSERT_EQ(explicit_angles.size(), 1u);
+    ASSERT_EQ(perpendicular.size(), 1u);
+    ASSERT_EQ(repeated.size(), 2u);
+    EXPECT_DOUBLE_EQ(upright[0].p, 0.0);
+    EXPECT_DOUBLE_EQ(upright[0].r, 0.0);
+    EXPECT_NEAR(explicit_angles[0].h, 0.3, 1e-9);
+    EXPECT_NEAR(explicit_angles[0].p, 0.2, 1e-9);
+    EXPECT_NEAR(explicit_angles[0].r, -0.1, 1e-9);
+
+    for (const auto &instance : {perpendicular[0], repeated[0], repeated[1]})
+    {
+        Position road_pos;
+        road_pos.SetTrackPos(1, instance.s, instance.t);
+        const double pitch = road_pos.GetPRoad();
+        const double roll  = road_pos.GetRRoad();
+        const double nx    = sin(pitch) * cos(roll);
+        const double ny    = -sin(roll);
+        const double nz    = cos(pitch) * cos(roll);
+        EXPECT_NEAR(cos(instance.h) * sin(instance.p) * cos(instance.r) + sin(instance.h) * sin(instance.r), nx, 1e-9);
+        EXPECT_NEAR(sin(instance.h) * sin(instance.p) * cos(instance.r) - cos(instance.h) * sin(instance.r), ny, 1e-9);
+        EXPECT_NEAR(cos(instance.p) * cos(instance.r), nz, 1e-9);
+    }
+}
+
+TEST(RoadObjectOrientationTest, RepeatedExplicitAnglesDoNotFollowRoad)
+{
+    pugi::xml_document doc;
+    ASSERT_TRUE(doc.load_file("../../../EnvironmentSimulator/Unittest/xodr/road_object_orientation.xodr"));
+    auto object                      = doc.child("OpenDRIVE").child("road").child("objects").find_child_by_attribute("object", "id", "4");
+    object.attribute("perpToRoad")   = "false";
+    object.append_attribute("pitch") = 0.2;
+    object.append_attribute("roll")  = -0.1;
+    std::ostringstream xml;
+    doc.save(xml);
+    ASSERT_TRUE(Position::LoadOpenDriveFromXMLString(xml.str().c_str()));
+    Road *road = Position::GetOpenDrive()->GetRoadById(1);
+    ASSERT_NE(road, nullptr);
+    const auto instances = FindRoadObjectById(road, 4)->GetRepeatInstances(road);
+    ASSERT_EQ(instances.size(), 2u);
+    for (const auto &instance : instances)
+    {
+        EXPECT_NEAR(instance.p, 0.2, 1e-9);
+        EXPECT_NEAR(instance.r, -0.1, 1e-9);
+    }
+}
+
 TEST(RoadObjectMarkingTest, SideMarkingsLateralOffset)
 {
     ASSERT_EQ(Position::LoadOpenDrive("../../../resources/xodr/parking_demo.xodr"), true);

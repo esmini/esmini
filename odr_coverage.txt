@@ -80,6 +80,7 @@ OpenDRIVE                           YES
 | | | | | |-rule                    NO
 | |-objects                         YES
 | | |-object                        YES
+| | | |-@perpToRoad                 YES (1.7; continuous OSI outlines use planar segments)
 | | | |-repeat                      YES
 | | | |-outlines                    YES
 | | | | |-outline                   YES

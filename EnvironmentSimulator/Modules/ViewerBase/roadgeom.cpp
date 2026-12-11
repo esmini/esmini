@@ -1495,6 +1495,23 @@ namespace roadgeom
         return geode;
     }
 
+    static std::function<void(size_t, double&, double&, double&)> MakeInstanceOutlineCornerPosFn(const roadmanager::RepeatInstance& ri,
+                                                                                                 roadmanager::Outline*              outline,
+                                                                                                 unsigned int                       outline_index);
+
+    static std::function<osg::Vec3d(size_t)> MakeInstanceOutlineNormalFn(const roadmanager::RepeatInstance& ri, unsigned int outline_index)
+    {
+        return [&ri, outline_index](size_t index)
+        {
+            if (outline_index < ri.outline_corners.size() && index < ri.outline_corners[outline_index].size())
+            {
+                const auto& c = ri.outline_corners[outline_index][index];
+                return osg::Vec3d(c.nx, c.ny, c.nz);
+            }
+            return osg::Vec3d(0, 0, 1);
+        };
+    }
+
     int RoadGeom::CreateRoadSignsAndObjects(roadmanager::OpenDrive*  od,
                                             const osg::Vec3d&        origin,
                                             bool                     stand_in_model,
@@ -1692,8 +1709,15 @@ namespace roadgeom
                 {
                     for (size_t j = 0; j < static_cast<unsigned int>(object->GetNumberOfOutlines()); j++)
                     {
-                        roadmanager::Outline*    outline = object->GetOutline(j);
-                        osg::ref_ptr<osg::Group> olgroup = CreateOutlineObject(outline, color, origin, {}, 1.0, texture, object->GetTextureScale());
+                        roadmanager::Outline* outline              = object->GetOutline(j);
+                        const auto&           instances_for_object = get_instances();
+                        const bool            use_pose             = object->GetPerpToRoad() && !instances_for_object.empty();
+                        auto pos_fn = use_pose ? MakeInstanceOutlineCornerPosFn(instances_for_object.front(), outline, static_cast<unsigned int>(j))
+                                               : std::function<void(size_t, double&, double&, double&)>{};
+                        auto normal_fn = use_pose ? MakeInstanceOutlineNormalFn(instances_for_object.front(), static_cast<unsigned int>(j))
+                                                  : std::function<osg::Vec3d(size_t)>{};
+                        osg::ref_ptr<osg::Group> olgroup =
+                            CreateOutlineObject(outline, color, origin, pos_fn, 1.0, texture, object->GetTextureScale(), normal_fn);
                         if (olgroup != nullptr)
                         {
                             SetNodeName(*olgroup,
@@ -1720,8 +1744,6 @@ namespace roadgeom
                 }
                 else
                 {
-                    double orientation = object->GetOrientation() == roadmanager::Signal::Orientation::NEGATIVE ? M_PI : 0.0;
-
                     // absolute path or relative to current directory
                     std::string filename = object->GetName();
 
@@ -1772,9 +1794,15 @@ namespace roadgeom
                             {
                                 for (unsigned int j = 0; j < object->GetNumberOfOutlines(); j++)
                                 {
-                                    roadmanager::Outline*    outline = object->GetOutline(j);
+                                    roadmanager::Outline* outline              = object->GetOutline(j);
+                                    const auto&           instances_for_object = get_instances();
+                                    const bool            use_pose             = object->GetPerpToRoad() && !instances_for_object.empty();
+                                    auto                  pos_fn = use_pose ? MakeInstanceOutlineCornerPosFn(instances_for_object.front(), outline, j)
+                                                                            : std::function<void(size_t, double&, double&, double&)>{};
+                                    auto                  normal_fn =
+                                        use_pose ? MakeInstanceOutlineNormalFn(instances_for_object.front(), j) : std::function<osg::Vec3d(size_t)>{};
                                     osg::ref_ptr<osg::Group> olgroup =
-                                        CreateOutlineObject(outline, color, origin, {}, 1.0, texture, object->GetTextureScale());
+                                        CreateOutlineObject(outline, color, origin, pos_fn, 1.0, texture, object->GetTextureScale(), normal_fn);
                                     if (olgroup != nullptr)
                                     {
                                         SetNodeName(*olgroup,
@@ -1969,12 +1997,9 @@ namespace roadgeom
                                                          static_cast<float>(pos.GetY() - origin[1]),
                                                          static_cast<float>(object->GetZOffset() + pos.GetZ())));
 
-                            // First align to road orientation
-                            osg::Quat quatRoad(osg::Quat(pos.GetR(), osg::X_AXIS, pos.GetP(), osg::Y_AXIS, pos.GetH(), osg::Z_AXIS));
-                            // Specified local rotation
-                            osg::Quat quatLocal(orientation + object->GetHOffset(), osg::Vec3(osg::Z_AXIS));  // Heading
-                            // Combine
-                            clone->setAttitude(quatLocal * quatRoad);
+                            double heading, pitch, roll;
+                            object->ResolveOrientation(pos, 0.0, heading, pitch, roll);
+                            clone->setAttitude(osg::Quat(roll, osg::X_AXIS, pitch, osg::Y_AXIS, heading, osg::Z_AXIS));
                         }
                         else  // repeated objects (separate or continuous)
                         {
@@ -2016,11 +2041,7 @@ namespace roadgeom
                             {
                                 if (rep->GetLengthStart() > SMALL_NUMBER || rep->GetLengthEnd() > SMALL_NUMBER)
                                 {
-                                    scale_x = (rep->GetLengthAt(factor) / cos(h_offset)) / dim_x;
-                                }
-                                else
-                                {
-                                    scale_x = (abs(h_offset) < M_PI_2 - SMALL_NUMBER) ? scale_x / cos(h_offset) : LARGE_NUMBER;
+                                    scale_x = rep->GetLengthAt(factor) / dim_x;
                                 }
                                 if (rep->GetWidthStart() > SMALL_NUMBER || rep->GetWidthEnd() > SMALL_NUMBER)
                                 {
@@ -2044,14 +2065,9 @@ namespace roadgeom
                                                              static_cast<float>(pos.GetY() - origin[1]),
                                                              static_cast<float>(pos.GetZ() + zOffset)));
 
-                                // First align to road orientation
-                                osg::Quat quatRoad(osg::Quat(pos.GetR(), osg::X_AXIS, pos.GetP(), osg::Y_AXIS, pos.GetH(), osg::Z_AXIS));
-
-                                // Specified local rotation
-                                osg::Quat quatLocal(object->GetHOffset(), osg::Vec3(osg::Z_AXIS));  // Heading
-
-                                // Combine
-                                clone->setAttitude(quatLocal * quatRoad);
+                                double heading, pitch, roll;
+                                object->ResolveOrientation(pos, h_offset, heading, pitch, roll);
+                                clone->setAttitude(osg::Quat(roll, osg::X_AXIS, pitch, osg::Y_AXIS, heading, osg::Z_AXIS));
                             }
 
                             // increase current s according to distance
@@ -2154,7 +2170,7 @@ namespace roadgeom
                 }
 
                 // Wireframe and solid bounding box representations (toggle with the same view modes).
-                CreateObjectBoundingBoxes(object, road, object->IsRepeatDiscrete() ? get_instances() : instances, color, origin, objGroup.get());
+                CreateObjectBoundingBoxes(object, road, get_instances(), color, origin, objGroup.get());
 
                 // Object markings (e.g. parking space lines, crosswalk stripes)
                 if (object->GetNumberOfMarkings() > 0)
@@ -2263,9 +2279,11 @@ namespace roadgeom
         {
             for (unsigned int j = 0; j < object->GetNumberOfOutlines(); j++)
             {
-                roadmanager::Outline*    outline       = object->GetOutline(j);
-                auto                     corner_pos_fn = MakeInstanceOutlineCornerPosFn(ri, outline, j);
-                osg::ref_ptr<osg::Group> olgroup = CreateOutlineObject(outline, color, origin, corner_pos_fn, ri.scale_hgt, texture, texture_scale);
+                roadmanager::Outline* outline       = object->GetOutline(j);
+                auto                  corner_pos_fn = MakeInstanceOutlineCornerPosFn(ri, outline, j);
+                auto                  normal_fn = object->GetPerpToRoad() ? MakeInstanceOutlineNormalFn(ri, j) : std::function<osg::Vec3d(size_t)>{};
+                osg::ref_ptr<osg::Group> olgroup =
+                    CreateOutlineObject(outline, color, origin, corner_pos_fn, ri.scale_hgt, texture, texture_scale, normal_fn);
                 if (olgroup != nullptr)
                 {
                     SetNodeName(*olgroup,
@@ -2286,7 +2304,8 @@ namespace roadgeom
                                                            const std::function<void(size_t, double&, double&, double&)>& corner_pos_fn,
                                                            double                                                        height_scale,
                                                            osg::Texture2D*                                               texture,
-                                                           double                                                        texture_scale)
+                                                           double                                                        texture_scale,
+                                                           const std::function<osg::Vec3d(size_t)>&                      normal_fn)
     {
         if (outline == 0)
         {
@@ -2295,6 +2314,7 @@ namespace roadgeom
 
         // Per-corner extrusion height, scaled by the repeat height factor (1.0 when not repeated/scaled).
         auto cornerHeight = [&](roadmanager::OutlineCorner* corner) { return corner->GetHeight() * height_scale; };
+        auto normal       = [&](size_t index) { return normal_fn ? normal_fn(index) : osg::Vec3d(0, 0, 1); };
 
         // Lift flat (zero height) outlines slightly to avoid z-fighting with the road surface, keeping them below road marks
         bool   flat   = std::all_of(outline->corner_.begin(),
@@ -2340,9 +2360,8 @@ namespace roadgeom
             double                      x, y, z;
             roadmanager::OutlineCorner* corner = outline->corner_[i];
             getPos(i, x, y, z);
-            (*vertices_sides)[i * 2 + 0].set(static_cast<float>(x - origin[0]),
-                                             static_cast<float>(y - origin[1]),
-                                             static_cast<float>(z + cornerHeight(corner)));
+            const osg::Vec3d top = osg::Vec3d(x, y, z) + normal(i) * cornerHeight(corner) - origin;
+            (*vertices_sides)[i * 2 + 0].set(top);
             (*vertices_sides)[i * 2 + 1].set(static_cast<float>(x - origin[0]), static_cast<float>(y - origin[1]), static_cast<float>(z));
 
             if (i > 0)
@@ -2360,9 +2379,7 @@ namespace roadgeom
             // top and bottom shapes
             if (outline->GetCountourType() == roadmanager::Outline::ContourType::CONTOUR_TYPE_POLYGON)
             {
-                (*vertices_top)[i].set(static_cast<float>(x - origin[0]),
-                                       static_cast<float>(y - origin[1]),
-                                       static_cast<float>(z + cornerHeight(corner)));
+                (*vertices_top)[i].set(top);
                 (*vertices_bottom)[outline->corner_.size() - 1 - i].set(static_cast<float>(x - origin[0]),
                                                                         static_cast<float>(y - origin[1]),
                                                                         static_cast<float>(z));
@@ -2393,12 +2410,8 @@ namespace roadgeom
                 getPos(left_index, xl, yl, zl);
                 getPos(right_index, xr, yr, zr);
 
-                (*vertices_top)[i].set(static_cast<float>(xr - origin[0]),
-                                       static_cast<float>(yr - origin[1]),
-                                       static_cast<float>(zr + cornerHeight(outline->corner_[right_index])));
-                (*vertices_top)[i + 1].set(static_cast<float>(xl - origin[0]),
-                                           static_cast<float>(yl - origin[1]),
-                                           static_cast<float>(zl + cornerHeight(outline->corner_[right_index])));
+                (*vertices_top)[i].set(osg::Vec3d(xr, yr, zr) + normal(right_index) * cornerHeight(outline->corner_[right_index]) - origin);
+                (*vertices_top)[i + 1].set(osg::Vec3d(xl, yl, zl) + normal(left_index) * cornerHeight(outline->corner_[left_index]) - origin);
                 (*vertices_bottom)[i].set(static_cast<float>(xl - origin[0]), static_cast<float>(yl - origin[1]), static_cast<float>(zl));
                 (*vertices_bottom)[i + 1].set(static_cast<float>(xr - origin[0]), static_cast<float>(yr - origin[1]), static_cast<float>(zr));
 
@@ -2534,6 +2547,8 @@ namespace roadgeom
                             double inst_y,
                             double inst_z,
                             double inst_h,
+                            double inst_p,
+                            double inst_r,
                             double loc_cx,
                             double loc_cy,
                             double inst_len,
@@ -2558,7 +2573,7 @@ namespace roadgeom
             osg::ref_ptr<osg::PositionAttitudeTransform> wire_tx = new osg::PositionAttitudeTransform;
             osg::ref_ptr<osg::PositionAttitudeTransform> fill_tx = new osg::PositionAttitudeTransform;
             const osg::Vec3 p(static_cast<float>(inst_x - origin[0]), static_cast<float>(inst_y - origin[1]), static_cast<float>(inst_z - origin[2]));
-            const osg::Quat q(inst_h, osg::Vec3(osg::Z_AXIS));
+            const osg::Quat q(inst_r, osg::X_AXIS, inst_p, osg::Y_AXIS, inst_h, osg::Z_AXIS);
             wire_tx->setPosition(p);
             fill_tx->setPosition(p);
             wire_tx->setAttitude(q);
@@ -2590,8 +2605,12 @@ namespace roadgeom
                 {
                     corner_pos_fn = MakeInstanceOutlineCornerPosFn(*ri_ptr, outline, j);
                 }
-                osg::ref_ptr<osg::Group> fill = CreateOutlineObject(outline, color, origin, corner_pos_fn, height_scale, texture, texture_scale);
-                osg::ref_ptr<osg::Group> wire = CreateOutlineObject(outline, color, origin, corner_pos_fn, height_scale, texture, texture_scale);
+                auto normal_fn =
+                    ri_ptr != nullptr && object->GetPerpToRoad() ? MakeInstanceOutlineNormalFn(*ri_ptr, j) : std::function<osg::Vec3d(size_t)>{};
+                osg::ref_ptr<osg::Group> fill =
+                    CreateOutlineObject(outline, color, origin, corner_pos_fn, height_scale, texture, texture_scale, normal_fn);
+                osg::ref_ptr<osg::Group> wire =
+                    CreateOutlineObject(outline, color, origin, corner_pos_fn, height_scale, texture, texture_scale, normal_fn);
                 if (fill != nullptr)
                 {
                     bb_fill->addChild(fill.get());
@@ -2603,29 +2622,19 @@ namespace roadgeom
             }
         };
 
-        const bool            separate_copies = object->IsRepeatDiscrete();
-        const bool            has_outlines    = object->GetNumberOfOutlines() > 0;
-        roadmanager::Position pos;
-
+        const bool separate_copies = object->IsRepeatDiscrete();
+        const bool has_outlines    = object->GetNumberOfOutlines() > 0;
         if (!separate_copies)
         {
-            pos.SetTrackPosMode(road->GetId(),
-                                object->GetS(),
-                                object->GetT(),
-                                roadmanager::Position::PosMode::H_REL | roadmanager::Position::PosMode::Z_REL |
-                                    roadmanager::Position::PosMode::P_REL | roadmanager::Position::PosMode::R_REL);
-
-            const double inst_h = pos.GetH() + object->GetHOffset();
-            const double inst_z = pos.GetZ() + object->GetZOffset();
-
             if (has_outlines)
             {
                 // Actual outline shape (unique s/t per corner), placed via each corner's own road position.
-                emit_outline_shape(nullptr);
+                emit_outline_shape(object->GetPerpToRoad() && !instances.empty() ? &instances.front() : nullptr);
             }
-            else
+            else if (!instances.empty())
             {
-                emit_box(pos.GetX(), pos.GetY(), inst_z, inst_h, 0.0, 0.0, object->GetLength(), object->GetWidth(), object->GetHeight());
+                const roadmanager::RepeatInstance& ri = instances.front();
+                emit_box(ri.x, ri.y, ri.z, ri.h, ri.p, ri.r, 0.0, 0.0, ri.inst_len, ri.inst_wid, ri.inst_hgt);
             }
         }
         else
@@ -2641,7 +2650,7 @@ namespace roadgeom
                 }
                 else
                 {
-                    emit_box(ri.x, ri.y, ri.z, ri.h, 0.0, 0.0, ri.inst_len, ri.inst_wid, ri.inst_hgt);
+                    emit_box(ri.x, ri.y, ri.z, ri.h, ri.p, ri.r, 0.0, 0.0, ri.inst_len, ri.inst_wid, ri.inst_hgt);
                 }
             }
         }

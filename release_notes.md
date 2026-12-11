@@ -14,6 +14,7 @@
 - Preserve and repeat authored road-object outlines with nominally zero gap for `distance="0"`, retaining outline scaling. Without an authored outline, sweep the repeat/object width and height as a continuous profile.
 - Fix repeated `cornerRoad` outlines being shifted by the object's `s`/`t`: preserve their initial absolute road coordinates and apply only repeat progression and scaling.
 - object `s`/`t` is used for geometric reference point when repeating individual instances and for any lane_boundary
+- Align OpenDRIVE object models and bounding boxes with their specified pitch and roll, and support `perpToRoad`, including outlines and continuous profiles. OSI represents curved outlines using planar approximations.
 
 - Support dateTime, unsignedInt and unsignedShort parameters and variables.
 - Validate parameter value constraint groups after startup overrides and catalog assignments; violations prevent scenario execution.

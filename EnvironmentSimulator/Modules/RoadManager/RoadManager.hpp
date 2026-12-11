@@ -2636,6 +2636,9 @@ namespace roadmanager
         double z         = 0.0;           // world z (incl. scaled base extrusion offset)
         double height    = 0.0;           // scaled corner extrusion height
         double marking_z = 0.0;           // world z for markings: object floor (no height scaling). x/y are shared with the outline edge.
+        double nx        = 0.0;
+        double ny        = 0.0;
+        double nz        = 1.0;
     };
 
     struct RepeatInstance
@@ -2807,6 +2810,15 @@ namespace roadmanager
         {
             return roll_;
         }
+        void SetPerpToRoad(bool value)
+        {
+            perp_to_road_ = value;
+        }
+        bool GetPerpToRoad() const
+        {
+            return perp_to_road_;
+        }
+        void   ResolveOrientation(const Position &position, double heading_offset, double &h, double &p, double &r) const;
         double GetZOffset() const
         {
             return z_offset_;
@@ -2994,6 +3006,7 @@ namespace roadmanager
         double                     heading_;
         double                     pitch_;
         double                     roll_;
+        bool                       perp_to_road_ = false;
         std::vector<Outline *>     outlines_;
         Repeat                    *repeat_ = nullptr;
         std::vector<Repeat *>      repeats_;

@@ -906,12 +906,22 @@ int OSIReporter::UpdateOSIStationaryObjectODR(roadmanager::RMObject *object, con
             const int start = base->base_polygon_size();
             for (const roadmanager::ResolvedOutlineCorner &corner : corners)
             {
-                // The resolved corner is already in the instance local frame
                 osi3::Vector2d *vec = base->add_base_polygon();
-                vec->set_x(corner.x);
-                vec->set_y(corner.y);
+                if (object->GetPerpToRoad())
+                {
+                    const double cp = cos(ri.p), sp = sin(ri.p), cr = cos(ri.r), sr = sin(ri.r);
+                    const double dz = corner.z - ri.z;
+                    vec->set_x(cp * corner.x - sp * dz);
+                    vec->set_y(sp * sr * corner.x + cr * corner.y + cp * sr * dz);
+                    z_sum += sp * cr * corner.x - sr * corner.y + cp * cr * dz;
+                }
+                else
+                {
+                    vec->set_x(corner.x);
+                    vec->set_y(corner.y);
+                    z_sum += corner.z;
+                }
                 height_sum += corner.height;
-                z_sum += corner.z;
                 corner_count++;
             }
 
@@ -933,7 +943,7 @@ int OSIReporter::UpdateOSIStationaryObjectODR(roadmanager::RMObject *object, con
 
         if (corner_count == 0)
         {
-            base_z = ri.z;
+            base_z = object->GetPerpToRoad() ? 0.0 : ri.z;
             return 0.0;
         }
 
@@ -1064,9 +1074,16 @@ int OSIReporter::UpdateOSIStationaryObjectODR(roadmanager::RMObject *object, con
         obj_osi_internal.sobj->mutable_base()->mutable_dimension()->set_length(ri.inst_len);
 
         // Set OSI Stationary Object Position (OSI origin is the center of the bounding box)
-        obj_osi_internal.sobj->mutable_base()->mutable_position()->set_x(ri.x);
-        obj_osi_internal.sobj->mutable_base()->mutable_position()->set_y(ri.y);
-        obj_osi_internal.sobj->mutable_base()->mutable_position()->set_z(base_z + height / 2.0);
+        const double half_height = height / 2.0;
+        const bool   is_box      = object->GetNumberOfOutlines() == 0;
+        const bool   tilted      = is_box || object->GetPerpToRoad();
+        const double offset      = half_height + (object->GetPerpToRoad() && !is_box ? base_z : 0.0);
+        const double dx          = tilted ? offset * (cos(ri.h) * sin(ri.p) * cos(ri.r) + sin(ri.h) * sin(ri.r)) : 0.0;
+        const double dy          = tilted ? offset * (sin(ri.h) * sin(ri.p) * cos(ri.r) - cos(ri.h) * sin(ri.r)) : 0.0;
+        const double dz          = tilted ? offset * cos(ri.p) * cos(ri.r) : half_height;
+        obj_osi_internal.sobj->mutable_base()->mutable_position()->set_x(ri.x + dx);
+        obj_osi_internal.sobj->mutable_base()->mutable_position()->set_y(ri.y + dy);
+        obj_osi_internal.sobj->mutable_base()->mutable_position()->set_z((object->GetPerpToRoad() && !is_box ? ri.z : base_z) + dz);
 
         if (!object->GetModel3DFullPath().empty())
         {
@@ -1124,13 +1141,35 @@ int OSIReporter::UpdateOSIStationaryObjectODR(roadmanager::RMObject *object, con
                 segment.y             = ri.y + center_x * sh + center_y * ch;
                 segment.inst_len      = max_x - min_x;
                 segment.inst_wid      = max_y - min_y;
+                if (object->GetPerpToRoad())
+                {
+                    double nx = 0.0, ny = 0.0, nz = 0.0;
+                    segment.z = 0.0;
+                    for (const auto &corner : polygon)
+                    {
+                        nx += corner.nx;
+                        ny += corner.ny;
+                        nz += corner.nz;
+                        segment.z += corner.z;
+                    }
+                    const double norm = sqrt(nx * nx + ny * ny + nz * nz);
+                    if (norm > SMALL_NUMBER)
+                    {
+                        nx /= norm;
+                        ny /= norm;
+                        nz /= norm;
+                        segment.r = asin(std::max(-1.0, std::min(1.0, nx * sh - ny * ch)));
+                        segment.p = atan2(nx * ch + ny * sh, nz);
+                    }
+                    segment.z /= static_cast<double>(polygon.size());
+                }
                 for (roadmanager::ResolvedOutlineCorner &corner : polygon)
                 {
                     corner.x -= center_x;
                     corner.y -= center_y;
                 }
 
-                // Keep pitch/roll zero: tilting a flat OSI polygon would move its shared XY edges.
+                // A single OSI polygon is planar; on curved roads each segment approximates its local surface.
                 emit_instance(segment);
             }
             corners.clear();
