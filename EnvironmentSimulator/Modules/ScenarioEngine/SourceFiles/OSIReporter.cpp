@@ -1092,8 +1092,7 @@ int OSIReporter::UpdateOSIStationaryObjectODR(roadmanager::RMObject *object, con
         }
     };
 
-    // For OSI we need to handle each repeat instance separately so that any road elevation changes can be considered as each
-    // polygon is flat and have its own elevation. I.e. the continuous object is approximated by multiple ones at individual z level
+    // Approximate continuous objects with flat OSI polygons at individual elevations.
     for (const roadmanager::RepeatInstance &resolved : resolved_instances)
     {
         roadmanager::RepeatInstance ri                    = resolved;
@@ -1103,16 +1102,16 @@ int OSIReporter::UpdateOSIStationaryObjectODR(roadmanager::RMObject *object, con
         {
             std::vector<roadmanager::ResolvedOutlineCorner> &corners = ri.outline_corners[k];
             const roadmanager::Outline                      *outline = object->GetOutline(k);
-            if (object->GetNumberOfRepeats() == 0 || outline == nullptr ||
-                outline->GetCountourType() != roadmanager::Outline::ContourType::CONTOUR_TYPE_QUAD_STRIP || corners.size() < 4 ||
-                corners.size() % 2 != 0)
+            if ((object->GetNumberOfRepeats() == 0 && object->GetTunnelComponentType() == roadmanager::RMObject::TunnelComponentType::NO_TUNNEL) ||
+                outline == nullptr || outline->GetCountourType() != roadmanager::Outline::ContourType::CONTOUR_TYPE_QUAD_STRIP ||
+                corners.size() < 4 || corners.size() % 2 != 0)
             {
                 has_remaining_outline = has_remaining_outline || !corners.empty();
                 continue;
             }
             has_segmented_outline = true;
 
-            // Continuous repeats store one side forwards and the other backwards. Reuse the same
+            // Quad strips store one side forwards and the other backwards. Reuse the same
             // edge vertices for neighboring OSI polygons, but give each segment its own elevation.
             roadmanager::RepeatInstance segment;
             segment.h = ri.h;

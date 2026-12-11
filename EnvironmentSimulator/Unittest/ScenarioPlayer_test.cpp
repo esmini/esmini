@@ -2788,7 +2788,7 @@ TEST_F(OSITunnelTestFixture, TestOSIBrokenRoadmarkCurve)
     // verify that only endpoints of individual roadmarks are reported on OSI
     // in curves roadmanager splits long lines into segments for smooth visualization
     // but OSI only reports the endpoints of the segments
-    EXPECT_EQ(osi_gt_ptr->lane_boundary_size(), 30);
+    EXPECT_EQ(osi_gt_ptr->lane_boundary_size(), 29);
     const osi3::LaneBoundary* lane_boundary = &osi_gt_ptr->lane_boundary().Get(5);
 
     EXPECT_EQ(lane_boundary->classification().type(), osi3::LaneBoundary_Classification_Type::LaneBoundary_Classification_Type_TYPE_DASHED_LINE);
@@ -2869,24 +2869,83 @@ TEST_F(OSITunnelTestFixture, TestOSITunnelBoundary)
     EXPECT_EQ(lane_boundary->boundary_line_size(), 23);
 }
 
-TEST_F(OSITunnelTestFixture, TestOSITunnelRoofZ)
+TEST_F(OSITunnelTestFixture, TestOSITunnelSegments)
 {
-    // tunnel 1 is represented by two walls followed by the roof, which is raised by the corner z offset (tunnel height)
-    const auto& objects = osi_gt_ptr->stationary_object();
-    const auto wall_it = std::find_if(objects.begin(), objects.end(), [](const osi3::StationaryObject& object) { return object.id().value() == 46; });
-    const auto roof_it = std::find_if(objects.begin(), objects.end(), [](const osi3::StationaryObject& object) { return object.id().value() == 48; });
-    ASSERT_NE(wall_it, objects.end());
-    ASSERT_NE(roof_it, objects.end());
-    const osi3::StationaryObject& wall = *wall_it;
-    const osi3::StationaryObject& roof = *roof_it;
-    EXPECT_NEAR(wall.base().dimension().height(), 4.5, 1e-3);
-    EXPECT_NEAR(wall.base().position().z(), 13.611, 1e-3);
-    EXPECT_NEAR(roof.base().dimension().height(), 2.0, 1e-3);
-    EXPECT_NEAR(roof.base().position().z(), 16.861, 1e-3);
-    // roof bottom at wall top
-    EXPECT_NEAR(roof.base().position().z() - roof.base().dimension().height() / 2.0,
-                wall.base().position().z() + wall.base().dimension().height() / 2.0,
-                1e-3);
+    const auto&        objects = osi_gt_ptr->stationary_object();
+    std::set<uint64_t> ids;
+    for (const auto& object : objects)
+    {
+        EXPECT_TRUE(ids.insert(object.id().value()).second);
+    }
+
+    unsigned int component_count = 0;
+    for (auto road_id : {1u, 2u})
+    {
+        Road* road = Position::GetOpenDrive()->GetRoadById(road_id);
+        ASSERT_NE(road, nullptr);
+        for (unsigned int i = 0; i < road->GetNumberOfObjects(); i++)
+        {
+            RMObject* object = road->GetRoadObject(i);
+            if (object->GetTunnelComponentType() == RMObject::TunnelComponentType::NO_TUNNEL)
+            {
+                continue;
+            }
+            component_count++;
+            SCOPED_TRACE(::testing::Message() << "road " << road_id << ", tunnel " << object->GetId() << ", component " << i);
+            EXPECT_NE(object->GetId(), 3u);  // generate3DModel=false
+            ASSERT_EQ(object->GetNumberOfOutlines(), 1u);
+            const auto instances = object->GetRepeatInstances(road);
+            ASSERT_EQ(instances.size(), 1u);
+            ASSERT_EQ(instances[0].outline_corners.size(), 1u);
+            const auto&  corners       = instances[0].outline_corners[0];
+            const size_t segment_count = static_cast<size_t>(object->GetLength() / 10.0) + 1;
+            ASSERT_EQ(corners.size(), 2 * (segment_count + 1));
+
+            int first = -1;
+            for (int j = 0; j < objects.size(); j++)
+            {
+                if (objects.Get(j).id().value() == object->GetGlobalId())
+                {
+                    first = j;
+                    break;
+                }
+            }
+            ASSERT_GE(first, 0);
+            ASSERT_LE(first + static_cast<int>(segment_count), objects.size());
+            double min_z = objects.Get(first).base().position().z();
+            double max_z = min_z;
+            for (size_t j = 0; j < segment_count; j++)
+            {
+                SCOPED_TRACE(j);
+                const auto& base = objects.Get(first + static_cast<int>(j)).base();
+                ASSERT_EQ(base.base_polygon_size(), 4);
+                EXPECT_DOUBLE_EQ(base.orientation().pitch(), 0.0);
+                EXPECT_DOUBLE_EQ(base.orientation().roll(), 0.0);
+                const size_t indices[] = {j, j + 1, corners.size() - 2 - j, corners.size() - 1 - j};
+                double       z_sum     = 0.0;
+                const double ch        = cos(instances[0].h);
+                const double sh        = sin(instances[0].h);
+                for (int k = 0; k < 4; k++)
+                {
+                    const auto& corner = corners[indices[k]];
+                    const auto& vertex = base.base_polygon(k);
+                    EXPECT_NEAR(base.position().x() + vertex.x() * ch - vertex.y() * sh, instances[0].x + corner.x * ch - corner.y * sh, 1e-9);
+                    EXPECT_NEAR(base.position().y() + vertex.x() * sh + vertex.y() * ch, instances[0].y + corner.x * sh + corner.y * ch, 1e-9);
+                    z_sum += corner.z;
+                }
+                const double height = object->GetTunnelComponentType() == RMObject::TunnelComponentType::TUNNEL_ROOF ? 2.0 : 4.5;
+                EXPECT_NEAR(base.dimension().height(), height, 1e-9);
+                EXPECT_NEAR(base.position().z() - height / 2.0, z_sum / 4.0, 1e-9);
+                min_z = std::min(min_z, base.position().z());
+                max_z = std::max(max_z, base.position().z());
+            }
+            if (segment_count > 1)
+            {
+                EXPECT_GT(max_z - min_z, 1.0);
+            }
+        }
+    }
+    EXPECT_EQ(component_count, 9u);
 }
 
 TEST_F(OSITunnelTestFixture, TestContinuousRepeatSegments)
@@ -2921,7 +2980,9 @@ TEST_F(OSITunnelTestFixture, TestContinuousRepeatSegments)
             }
             ASSERT_EQ(segment.source_reference_size(), 1);
             EXPECT_THAT(segment.source_reference(0).identifier(), ::testing::Contains("object_id:" + std::to_string(object->GetId())));
-            EXPECT_EQ(segment.classification().type(), osi3::StationaryObject_Classification_Type_TYPE_BARRIER);
+            EXPECT_EQ(segment.classification().type(),
+                      object_index == 2 ? osi3::StationaryObject_Classification_Type_TYPE_BUILDING
+                                        : osi3::StationaryObject_Classification_Type_TYPE_BARRIER);
             ASSERT_EQ(base.base_polygon_size(), 4);
             EXPECT_DOUBLE_EQ(base.orientation().pitch(), 0.0);
             EXPECT_DOUBLE_EQ(base.orientation().roll(), 0.0);
@@ -2967,7 +3028,7 @@ TEST_F(OSITunnelTestFixture, TestBarrierLaneBoundaries)
             barriers.push_back(&boundary);
         }
     }
-    ASSERT_EQ(barriers.size(), 3u);
+    ASSERT_EQ(barriers.size(), 2u);
     Road* road = Position::GetOpenDrive()->GetRoadById(1);
     ASSERT_NE(road, nullptr);
     for (size_t i = 0; i < barriers.size(); i++)
@@ -2987,7 +3048,7 @@ TEST_F(OSITunnelTestFixture, TestBarrierLaneBoundaries)
             EXPECT_NEAR(point.position().y(), (ry + ly) / 2.0, 1e-9);
             EXPECT_NEAR(point.position().z(), (rz + lz) / 2.0, 1e-9);
             EXPECT_NEAR(point.width(), std::hypot(rx - lx, ry - ly), 1e-9);
-            EXPECT_NEAR(point.height(), i == 2 ? 2.0 : 5.0, 1e-9);
+            EXPECT_NEAR(point.height(), 5.0, 1e-9);
         }
     }
 }
