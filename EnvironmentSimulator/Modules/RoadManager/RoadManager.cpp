@@ -10234,30 +10234,24 @@ Position::XYZ2TrackPos(double x3, double y3, double z3, int mode, bool connected
             // Check for straight line
             if (fabs(osip_first.h - osip_second.h) < 1e-5)  // Select threshold to avoid precision issues in calculations
             {
-                double px, py, l1, l2;
-                double offset = 0.0;
-
-                if (fabs(osip_closest.r) > SMALL_NUMBER && fabs(osip_closest.p) > SMALL_NUMBER)
+                // Project along the road cross-section direction (osip_closest.nx, osip_closest.ny),
+                // which accounts for both road reference heading (independent of laneOffset chord tilt)
+                // and 3D pitch+roll cross-section skew when both pitch and roll are non-zero.
+                const double dx    = osip_second.x - osip_first.x;
+                const double dy    = osip_second.y - osip_first.y;
+                const double denom = GetCrossProduct2D(dx, dy, osip_closest.nx, osip_closest.ny);
+                const double scale = GetLengthOfVector2D(dx, dy) * GetLengthOfVector2D(osip_closest.nx, osip_closest.ny);
+                if (fabs(denom) > SMALL_NUMBER * scale)  // i.e. cross-section direction not parallel to the segment
                 {
-                    // normals are not perpendicular to segment in 2D, projected points needs to be offseted
-                    double angle = GetSignedAngleBetweenVectors(cos(osip_closest.h), sin(osip_closest.h), osip_closest.nx, osip_closest.ny);
-                    double dt    = DistanceFromPointToLine2DWithAngle(x3, y3, osip_first.x, osip_first.y, osip_closest.h);
-                    offset       = dt / AVOID_ZERO(tan(angle));
+                    const double numer = GetCrossProduct2D(x3 - osip_first.x, y3 - osip_first.y, osip_closest.nx, osip_closest.ny);
+                    sNorm              = numer / denom;
                 }
-
-                ProjectPointOnLine2D(x3 + offset * cos(osip_first.h),  // apply offset for the non perpendicular normals
-                                     y3 + offset * sin(osip_first.h),  // apply offset for the non perpendicular normals
-                                     osip_first.x,
-                                     osip_first.y,
-                                     osip_second.x,
-                                     osip_second.y,
-                                     px,
-                                     py);
-
-                // Find relative position of projected point on line segment
-                l1    = GetLengthOfLine2D(osip_first.x, osip_first.y, px, py);
-                l2    = GetLengthOfLine2D(osip_first.x, osip_first.y, osip_second.x, osip_second.y);
-                sNorm = l1 / l2;
+                else
+                {
+                    // Degenerate segment or cross-section direction, fall back to signed projection along the segment
+                    const double l2_sq = dx * dx + dy * dy;
+                    sNorm = l2_sq > SMALL_NUMBER * SMALL_NUMBER ? GetDotProduct2D(x3 - osip_first.x, y3 - osip_first.y, dx, dy) / l2_sq : 0.0;
+                }
             }
             else
             {

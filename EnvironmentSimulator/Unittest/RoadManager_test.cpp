@@ -4605,6 +4605,184 @@ TEST(PositionTest, TestClosestPosOnPitchedAndRolledRoadsFromXY)
     EXPECT_NEAR(pos.GetZ(), 10.0, 1e-2);
 }
 
+// Verify XY -> TrackPos projection on a straight road with varying laneOffset
+// (including rotated heading and simultaneous pitch + roll)
+TEST(PositionTest, TestXYToTrackPosOnStraightRoadWithVaryingLaneOffset)
+{
+    const double hdg   = 0.6;
+    const double width = 3.5;
+
+    // 1. Rotated straight road with linear laneOffset = 0.25 * s (analytic world XY, both sides)
+    const char *xodr_linear = R"(<?xml version="1.0" encoding="UTF-8"?>
+<OpenDRIVE>
+  <header revMajor="1" revMinor="6" name="linear_lane_offset" version="1.0"/>
+  <road name="r1" length="20.0" id="1" junction="-1">
+    <planView>
+      <geometry s="0.0" x="0.0" y="0.0" hdg="0.6" length="20.0"><line/></geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="0.0" b="0.25" c="0.0" d="0.0"/>
+      <laneSection s="0.0">
+        <left><lane id="1" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/></lane></left>
+        <center><lane id="0" type="none" level="false"/></center>
+        <right><lane id="-1" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/></lane></right>
+      </laneSection>
+    </lanes>
+  </road>
+</OpenDRIVE>)";
+
+    ASSERT_TRUE(Position::GetOpenDrive()->LoadOpenDriveFromXMLString(xodr_linear));
+    for (int lane_id : {-1, 1})
+    {
+        for (double s_true : {1.5, 5.25, 8.885, 14.2, 18.75})
+        {
+            const double off_true   = 0.05;
+            const double t_analytic = 0.25 * s_true + (lane_id > 0 ? 0.5 * width : -0.5 * width) + off_true;
+            const double x_analytic = s_true * cos(hdg) - t_analytic * sin(hdg);
+            const double y_analytic = s_true * sin(hdg) + t_analytic * cos(hdg);
+
+            Position pos;
+            pos.SetInertiaPos(x_analytic, y_analytic, hdg);
+            EXPECT_EQ(pos.GetTrackId(), 1);
+            EXPECT_EQ(pos.GetLaneId(), lane_id);
+            EXPECT_NEAR(pos.GetS(), s_true, 1e-3);
+            EXPECT_NEAR(pos.GetOffset(), off_true, 1e-3);
+        }
+    }
+
+    // 2. Constant laneOffset control
+    const char *xodr_const = R"(<?xml version="1.0" encoding="UTF-8"?>
+<OpenDRIVE>
+  <header revMajor="1" revMinor="6" name="const_lane_offset" version="1.0"/>
+  <road name="r1" length="20.0" id="1" junction="-1">
+    <planView>
+      <geometry s="0.0" x="0.0" y="0.0" hdg="0.6" length="20.0"><line/></geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/>
+      <laneSection s="0.0">
+        <center><lane id="0" type="none" level="false"/></center>
+        <right><lane id="-1" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/></lane></right>
+      </laneSection>
+    </lanes>
+  </road>
+</OpenDRIVE>)";
+
+    ASSERT_TRUE(Position::GetOpenDrive()->LoadOpenDriveFromXMLString(xodr_const));
+    {
+        const double s_true     = 8.885;
+        const double off_true   = 0.05;
+        const double t_analytic = 3.5 - 0.5 * width + off_true;
+        const double x_analytic = s_true * cos(hdg) - t_analytic * sin(hdg);
+        const double y_analytic = s_true * sin(hdg) + t_analytic * cos(hdg);
+        Position     pos;
+        pos.SetInertiaPos(x_analytic, y_analytic, hdg);
+        EXPECT_EQ(pos.GetTrackId(), 1);
+        EXPECT_EQ(pos.GetLaneId(), -1);
+        EXPECT_NEAR(pos.GetS(), s_true, 1e-3);
+        EXPECT_NEAR(pos.GetOffset(), off_true, 1e-3);
+    }
+
+    // 3. Simultaneous pitch + roll with varying laneOffset (positive and negative slope)
+    const char *xodr_pr_pos = R"(<?xml version="1.0" encoding="UTF-8"?>
+<OpenDRIVE>
+  <header revMajor="1" revMinor="6" name="pr_pos_lane_offset" version="1.0"/>
+  <road name="r1" length="20.0" id="1" junction="-1">
+    <planView>
+      <geometry s="0.0" x="0.0" y="0.0" hdg="0.6" length="20.0"><line/></geometry>
+    </planView>
+    <elevationProfile><elevation s="0.0" a="10.0" b="0.15" c="0.0" d="0.0"/></elevationProfile>
+    <lateralProfile><superelevation s="0.0" a="0.20" b="0.0" c="0.0" d="0.0"/></lateralProfile>
+    <lanes>
+      <laneOffset s="0.0" a="0.0" b="0.25" c="0.0" d="0.0"/>
+      <laneSection s="0.0">
+        <center><lane id="0" type="none" level="false"/></center>
+        <right><lane id="-1" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/></lane></right>
+      </laneSection>
+    </lanes>
+  </road>
+</OpenDRIVE>)";
+
+    const char *xodr_pr_neg = R"(<?xml version="1.0" encoding="UTF-8"?>
+<OpenDRIVE>
+  <header revMajor="1" revMinor="6" name="pr_neg_lane_offset" version="1.0"/>
+  <road name="r1" length="20.0" id="1" junction="-1">
+    <planView>
+      <geometry s="0.0" x="0.0" y="0.0" hdg="0.6" length="20.0"><line/></geometry>
+    </planView>
+    <elevationProfile><elevation s="0.0" a="10.0" b="0.15" c="0.0" d="0.0"/></elevationProfile>
+    <lateralProfile><superelevation s="0.0" a="0.20" b="0.0" c="0.0" d="0.0"/></lateralProfile>
+    <lanes>
+      <laneOffset s="0.0" a="5.0" b="-0.25" c="0.0" d="0.0"/>
+      <laneSection s="0.0">
+        <center><lane id="0" type="none" level="false"/></center>
+        <right><lane id="-1" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/></lane></right>
+      </laneSection>
+    </lanes>
+  </road>
+</OpenDRIVE>)";
+
+    for (const char *xodr_pr : {xodr_pr_pos, xodr_pr_neg})
+    {
+        ASSERT_TRUE(Position::GetOpenDrive()->LoadOpenDriveFromXMLString(xodr_pr));
+        Position ref;
+        ref.SetLanePos(1, -1, 8.885, 0.05);
+        Position pos;
+        pos.SetInertiaPos(ref.GetX(), ref.GetY(), ref.GetH());
+        EXPECT_EQ(pos.GetTrackId(), 1);
+        EXPECT_EQ(pos.GetLaneId(), -1);
+        EXPECT_NEAR(pos.GetS(), 8.885, 1e-3);
+        EXPECT_NEAR(pos.GetOffset(), 0.05, 1e-3);
+        EXPECT_NEAR(pos.GetZ(), ref.GetZ(), 1e-3);
+    }
+}
+
+// Points far from the road reference line can be closest to an OSI point whose segment does not contain the point's
+// cross-section. Then the projection must extrapolate along the straight road (signed), not mirror around the vertex.
+TEST(PositionTest, TestXYToTrackPosSignedExtrapolationOnStraightRoad)
+{
+    const double hdg = 0.6;
+
+    const char *xodr = R"(<?xml version="1.0" encoding="UTF-8"?>
+<OpenDRIVE>
+  <header revMajor="1" revMinor="6" name="signed_extrapolation" version="1.0"/>
+  <road name="r1" length="20.0" id="1" junction="-1">
+    <planView>
+      <geometry s="0.0" x="0.0" y="0.0" hdg="0.6" length="20.0"><line/></geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="0.0" b="1.0" c="0.0" d="0.0"/>
+      <laneSection s="0.0">
+        <left><lane id="1" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/></lane></left>
+        <center><lane id="0" type="none" level="false"/></center>
+        <right><lane id="-1" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/></lane></right>
+      </laneSection>
+      <laneSection s="10.0">
+        <left><lane id="1" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/></lane></left>
+        <center><lane id="0" type="none" level="false"/></center>
+        <right><lane id="-1" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/></lane></right>
+      </laneSection>
+    </lanes>
+  </road>
+</OpenDRIVE>)";
+
+    ASSERT_TRUE(Position::GetOpenDrive()->LoadOpenDriveFromXMLString(xodr));
+
+    const struct
+    {
+        double s;      // analytic s of query point
+        double t;      // analytic t of query point, relative road reference line
+        double s_exp;  // expected s, clamped to road length
+    } cases[] = {{19.999, -15.0, 19.999}, {-0.01, 15.0, 0.0}, {20.01, -15.0, 20.0}};
+
+    for (const auto &c : cases)
+    {
+        Position pos;
+        pos.SetInertiaPos(c.s * cos(hdg) - c.t * sin(hdg), c.s * sin(hdg) + c.t * cos(hdg), hdg);
+        EXPECT_EQ(pos.GetTrackId(), 1);
+        EXPECT_NEAR(pos.GetS(), c.s_exp, 1e-3) << "s " << c.s << " t " << c.t;
+    }
+}
 TEST(LaneType, TestLaneTypeMasks)
 {
     EXPECT_EQ(roadmanager::Lane::LaneType::LANE_TYPE_NONE, 1 << 0);
