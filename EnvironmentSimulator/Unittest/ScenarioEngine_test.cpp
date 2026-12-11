@@ -1356,6 +1356,138 @@ TEST(TrajectoryTest, FollowTrajectoryReverse)
     delete se;
 }
 
+TEST(TrajectoryTest, FollowParkingTrajectoryMotion)
+{
+    const double    dt = 0.05;
+    ScenarioEngine* se = new ScenarioEngine("../../../resources/xosc/parking_trajectory.xosc");
+    ASSERT_NE(se, nullptr);
+    ASSERT_EQ(se->entities_.object_.size(), 3u);
+    scenario_step(se, 0.0);
+
+    Object*      car0   = se->entities_.object_[0];
+    Object*      car1   = se->entities_.object_[1];
+    Object*      car2   = se->entities_.object_[2];
+    const double car0_x = car0->pos_.GetX();
+    const double car0_y = car0->pos_.GetY();
+    const double car1_x = car1->pos_.GetX();
+    const double car1_y = car1->pos_.GetY();
+    ASSERT_NE(car2->pos_.GetTrajectory(), nullptr);
+    const auto& trajectory_samples = car2->pos_.GetTrajectory()->shape_->pline_.vertex_;
+    ASSERT_GT(trajectory_samples.size(), 1u);
+    for (std::size_t i = 1; i < trajectory_samples.size(); i++)
+    {
+        EXPECT_LE(trajectory_samples[i].s - trajectory_samples[i - 1].s, 0.100001);
+    }
+    EXPECT_NEAR(trajectory_samples.back().s, car2->pos_.GetTrajectory()->GetLength(), 1e-9);
+
+    const double first_segment_end  = 9.84253638167414;
+    const double second_segment_end = first_segment_end + 4.362466115547133;
+    const double trajectory_end     = second_segment_end + 4.048295601102551;
+    const double second_segment_mid = first_segment_end + 4.362466115547133 * 0.5;
+    const double third_segment_mid  = second_segment_end + 4.048295601102551 * 0.5;
+    for (double segment_end : {first_segment_end, second_segment_end, trajectory_end})
+    {
+        bool sample_found = false;
+        for (const auto& sample : trajectory_samples)
+        {
+            sample_found = sample_found || fabs(sample.s - segment_end) < 1e-9;
+        }
+        EXPECT_TRUE(sample_found);
+    }
+
+    while (se->getSimulationTime() < 0.6)
+    {
+        scenario_step(se, dt);
+    }
+    EXPECT_NEAR(car2->GetSpeed(), 1.0, 1e-6);
+    EXPECT_GT(car2->pos_.GetTrajectoryS(), 0.0);
+    EXPECT_LT(car2->pos_.GetTrajectoryS(), first_segment_end);
+
+    double heading_before_reverse = car2->pos_.GetH();
+    while (car2->pos_.GetTrajectoryS() < first_segment_end - 1e-6 && se->getSimulationTime() < 15.0)
+    {
+        heading_before_reverse = car2->pos_.GetH();
+        scenario_step(se, dt);
+    }
+    EXPECT_NEAR(car2->pos_.GetTrajectoryS(), first_segment_end, 1e-3);
+    EXPECT_NEAR(car2->GetSpeed(), 0.0, 1e-6);
+    EXPECT_LT(GetAbsAngleDifference(car2->pos_.GetH(), heading_before_reverse), 0.1);
+    const double second_segment_start_time = se->getSimulationTime();
+    while (se->getSimulationTime() < second_segment_start_time + 0.5)
+    {
+        scenario_step(se, dt);
+    }
+    EXPECT_NEAR(car2->pos_.GetTrajectoryS(), first_segment_end, 1e-6);
+    EXPECT_NEAR(car2->GetSpeed(), 0.0, 1e-6);
+    const double reverse_standstill_heading    = car2->pos_.GetH();
+    double       heading_before_reverse_motion = reverse_standstill_heading;
+    while (car2->GetSpeed() >= 0.0 && se->getSimulationTime() < 25.0)
+    {
+        heading_before_reverse_motion = car2->pos_.GetH();
+        scenario_step(se, dt);
+    }
+    EXPECT_LT(GetAbsAngleDifference(car2->pos_.GetH(), heading_before_reverse_motion), 0.1);
+
+    while (car2->pos_.GetTrajectoryS() < second_segment_mid - 1e-6 && se->getSimulationTime() < 25.0)
+    {
+        scenario_step(se, dt);
+    }
+    EXPECT_NEAR(car2->GetSpeed(), -1.0, 1e-6);
+    EXPECT_GE(car2->pos_.GetTrajectoryS(), second_segment_mid - 1e-6);
+    EXPECT_LT(car2->pos_.GetTrajectoryS(), second_segment_end);
+    ASSERT_NE(car2->pos_.GetTrajectory(), nullptr);
+    EXPECT_GT(GetAbsAngleDifference(car2->pos_.GetH(), car2->pos_.GetTrajectory()->GetHTrue()), M_PI_2);
+
+    double heading_before_forward = car2->pos_.GetH();
+    while (car2->pos_.GetTrajectoryS() < second_segment_end - 1e-6 && se->getSimulationTime() < 32.0)
+    {
+        heading_before_forward = car2->pos_.GetH();
+        scenario_step(se, dt);
+    }
+    EXPECT_NEAR(car2->pos_.GetTrajectoryS(), second_segment_end, 1e-3);
+    EXPECT_NEAR(car2->GetSpeed(), 0.0, 1e-6);
+    EXPECT_LT(GetAbsAngleDifference(car2->pos_.GetH(), heading_before_forward), 0.1);
+    const double third_segment_start_time = se->getSimulationTime();
+    while (se->getSimulationTime() < third_segment_start_time + 0.5)
+    {
+        scenario_step(se, dt);
+    }
+    EXPECT_NEAR(car2->pos_.GetTrajectoryS(), second_segment_end, 1e-6);
+    EXPECT_NEAR(car2->GetSpeed(), 0.0, 1e-6);
+
+    while (car2->pos_.GetTrajectoryS() < third_segment_mid - 1e-6 && se->getSimulationTime() < 40.0)
+    {
+        scenario_step(se, dt);
+    }
+    EXPECT_NEAR(car2->GetSpeed(), 1.0, 1e-6);
+    EXPECT_GE(car2->pos_.GetTrajectoryS(), third_segment_mid - 1e-6);
+    EXPECT_LT(car2->pos_.GetTrajectoryS(), trajectory_end);
+
+    while (car2->pos_.GetTrajectoryS() < trajectory_end - 1e-6 && se->getSimulationTime() < 45.0)
+    {
+        scenario_step(se, dt);
+    }
+    EXPECT_NEAR(car2->GetSpeed(), 0.0, 1e-6);
+    const double parked_x = car2->pos_.GetX();
+    const double parked_y = car2->pos_.GetY();
+    const double parked_time = se->getSimulationTime();
+    while (se->getSimulationTime() < parked_time + 0.2)
+    {
+        scenario_step(se, dt);
+    }
+
+    EXPECT_NEAR(car2->pos_.GetX(), parked_x, 1e-6);
+    EXPECT_NEAR(car2->pos_.GetY(), parked_y, 1e-6);
+    EXPECT_NEAR(car0->GetSpeed(), 0.0, 1e-6);
+    EXPECT_NEAR(car0->pos_.GetX(), car0_x, 1e-6);
+    EXPECT_NEAR(car0->pos_.GetY(), car0_y, 1e-6);
+    EXPECT_NEAR(car1->GetSpeed(), 0.0, 1e-6);
+    EXPECT_NEAR(car1->pos_.GetX(), car1_x, 1e-6);
+    EXPECT_NEAR(car1->pos_.GetY(), car1_y, 1e-6);
+
+    delete se;
+}
+
 TEST(TrajectoryTest, PullAwayFromEndOfRoad)
 {
     // Car stands still at end of road (before start of road), then pulls away along a trajectory

@@ -1197,6 +1197,10 @@ namespace scenarioengine
         double                     initialDistanceOffset_;
         int                        initialHeadingSign_;
         int                        movingDirection_;
+        int                        motion_segment_index_;
+        double                     motion_acceleration_;
+        double                     motion_start_speed_;
+        double                     motion_standstill_remaining_;
         bool                       explicit_h_active_;
         bool                       ignore_heading_for_motion_;
 
@@ -1215,6 +1219,10 @@ namespace scenarioengine
               initialDistanceOffset_(0),
               initialHeadingSign_(1),
               movingDirection_(1),
+              motion_segment_index_(-1),
+              motion_acceleration_(0.0),
+              motion_start_speed_(0.0),
+              motion_standstill_remaining_(0.0),
               explicit_h_active_(false),
               ignore_heading_for_motion_(false)
         {
@@ -1226,19 +1234,23 @@ namespace scenarioengine
                                static_cast<unsigned int>(ControlDomainMasks::DOMAIN_MASK_LAT_AND_LONG))
         {
             SetName(action.GetName());
-            traj_                      = action.traj_->Copy();
-            timing_domain_             = action.timing_domain_;
-            timing_scale_              = action.timing_scale_;
-            timing_offset_             = action.timing_offset_;
-            initialDistanceOffset_     = action.timing_offset_;
-            following_mode_            = action.following_mode_;
-            time_                      = 0;
-            start_time_                = 0;
-            traj_start_time_           = 0;
-            initialHeadingSign_        = action.initialHeadingSign_;
-            movingDirection_           = action.movingDirection_;
-            explicit_h_active_         = action.explicit_h_active_;
-            ignore_heading_for_motion_ = action.ignore_heading_for_motion_;
+            traj_                        = action.traj_->Copy();
+            timing_domain_               = action.timing_domain_;
+            timing_scale_                = action.timing_scale_;
+            timing_offset_               = action.timing_offset_;
+            initialDistanceOffset_       = action.timing_offset_;
+            following_mode_              = action.following_mode_;
+            time_                        = 0;
+            start_time_                  = 0;
+            traj_start_time_             = 0;
+            initialHeadingSign_          = action.initialHeadingSign_;
+            movingDirection_             = action.movingDirection_;
+            motion_segment_index_        = action.motion_segment_index_;
+            motion_acceleration_         = action.motion_acceleration_;
+            motion_start_speed_          = action.motion_start_speed_;
+            motion_standstill_remaining_ = action.motion_standstill_remaining_;
+            explicit_h_active_           = action.explicit_h_active_;
+            ignore_heading_for_motion_   = action.ignore_heading_for_motion_;
         }
 
         ~FollowTrajectoryAction();
