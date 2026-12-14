@@ -1,5 +1,15 @@
 ## esmini release notes
 
+### Upcoming
+
+- Visualize steering, throttle and BrakePercent overrides in the FollowGhost controller.
+  - Overrides replace trail following only in the corresponding active control domain.
+  - Steering uses the simple vehicle model's road wheel angle directly; throttle/brake scale its acceleration/deceleration, without reversing.
+  - Steering maxRate produces a linear ramp to the target without overshoot (interpreted as rad/s in the simple model); an omitted rate changes the angle immediately.
+  - Throttle and BrakePercent maxRate independently ramp the applied pedal values (normalized [0..1] per second), starting from zero; omitted rates apply immediately.
+  - Deactivating a pedal override clears its applied value.
+  - BrakeForce and maxTorque are not modeled in this first step.
+
 ### 2026-12-08 Version 3.12.2
 
 Improvements and fixes:

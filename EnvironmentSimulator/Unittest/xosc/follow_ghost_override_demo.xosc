@@ -1,0 +1,170 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+   <FileHeader description="Demonstrate overrideControllerAction in followGhost" author="esmini team" revMajor="1" revMinor="4"
+      date="2026-12-14T16:00:00" />
+   <ParameterDeclarations>
+   </ParameterDeclarations>
+   <CatalogLocations>
+      <VehicleCatalog>
+         <Directory path="../xosc/Catalogs/Vehicles" />
+      </VehicleCatalog>
+      <ControllerCatalog>
+         <Directory path="../xosc/Catalogs/Controllers" />
+      </ControllerCatalog>
+   </CatalogLocations>
+   <RoadNetwork>
+      <LogicFile filepath="../xodr/mw_100m.xodr" />
+   </RoadNetwork>
+   <Entities>
+      <ScenarioObject name="Ego">
+         <CatalogReference catalogName="VehicleCatalog" entryName="car_white" />
+         <ObjectController>
+            <CatalogReference catalogName="ControllerCatalog" entryName="followGhost">
+               <ParameterAssignments>
+                  <ParameterAssignment parameterRef="HeadStartTime" value="2.0" />
+                  <ParameterAssignment parameterRef="FollowMode" value="time" />
+               </ParameterAssignments>
+            </CatalogReference>
+         </ObjectController>
+      </ScenarioObject>
+   </Entities>
+   <Storyboard>
+      <Init>
+         <Actions>
+            <Private entityRef="Ego">
+               <PrivateAction>
+                  <TeleportAction>
+                     <Position>
+                        <LanePosition roadId="1" laneId="-4" s="105" offset="0.0" />
+                     </Position>
+                  </TeleportAction>
+               </PrivateAction>
+               <PrivateAction>
+                  <LongitudinalAction>
+                     <SpeedAction>
+                        <SpeedActionDynamics dynamicsShape="step" dynamicsDimension="time" value="0.0" />
+                        <SpeedActionTarget>
+                           <AbsoluteTargetSpeed value="${50/3.6}" />
+                        </SpeedActionTarget>
+                     </SpeedAction>
+                  </LongitudinalAction>
+               </PrivateAction>
+               <PrivateAction>
+                  <ActivateControllerAction longitudinal="true" lateral="true" />
+               </PrivateAction>
+            </Private>
+         </Actions>
+      </Init>
+      <Story name="MyStory">
+         <Act name="MyAct">
+            <ManeuverGroup maximumExecutionCount="1" name="MyMG">
+               <Actors selectTriggeringEntities="false">
+                  <EntityRef entityRef="Ego" />
+               </Actors>
+               <Maneuver name="MyManeuver">
+                  <Event name="BrakeEvent" priority="override">
+                     <Action name="BrakeAction">
+                        <PrivateAction>
+                           <ControllerAction>
+                              <OverrideControllerValueAction>
+                                 <Throttle value="0.0" active="true" maxRate="0.7" />
+                                 <Brake active="true">
+                                    <BrakePercent value="0.8" maxRate="0.4" />
+                                 </Brake>
+                              </OverrideControllerValueAction>
+                           </ControllerAction>
+                        </PrivateAction>
+                     </Action>
+                     <StartTrigger>
+                        <ConditionGroup>
+                           <Condition conditionEdge="none" delay="0.0" name="TrigAction">
+                              <ByValueCondition>
+                                 <SimulationTimeCondition rule="greaterOrEqual" value="2.0" />
+                              </ByValueCondition>
+                           </Condition>
+                        </ConditionGroup>
+                     </StartTrigger>
+                  </Event>
+                  <Event name="AccelerateEvent" priority="override">
+                     <Action name="AccelerateAction">
+                        <PrivateAction>
+                           <ControllerAction>
+                              <OverrideControllerValueAction>
+                                 <Brake active="true">
+                                    <BrakePercent value="0.0" />
+                                 </Brake>
+                                 <Throttle value="0.6" active="true" maxRate="0.4" />
+                              </OverrideControllerValueAction>
+                           </ControllerAction>
+                        </PrivateAction>
+                     </Action>
+                     <StartTrigger>
+                        <ConditionGroup>
+                           <Condition conditionEdge="none" delay="0.0" name="TrigAction">
+                              <ByValueCondition>
+                                 <SimulationTimeCondition rule="greaterOrEqual" value="5.0" />
+                              </ByValueCondition>
+                           </Condition>
+                        </ConditionGroup>
+                     </StartTrigger>
+                  </Event>
+                  <Event name="SteerEvent" priority="override">
+                     <Action name="SteerAction">
+                        <PrivateAction>
+                           <ControllerAction>
+                              <OverrideControllerValueAction>
+                                 <SteeringWheel value="0.15" active="true" maxRate="0.08" />
+                                 <Brake active="true">
+                                    <BrakePercent value="0.6" maxRate="0.5" />
+                                 </Brake>
+                              </OverrideControllerValueAction>
+                           </ControllerAction>
+                        </PrivateAction>
+                     </Action>
+                     <StartTrigger>
+                        <ConditionGroup>
+                           <Condition conditionEdge="none" delay="0.0" name="TrigAction">
+                              <ByValueCondition>
+                                 <SimulationTimeCondition rule="greaterOrEqual" value="8.0" />
+                              </ByValueCondition>
+                           </Condition>
+                        </ConditionGroup>
+                     </StartTrigger>
+                  </Event>
+                  <Event name="ReleaseEvent" priority="override">
+                     <Action name="ReleaseAction">
+                        <PrivateAction>
+                           <ControllerAction>
+                              <OverrideControllerValueAction>
+                                 <SteeringWheel active="false" value="0.0" />
+                                 <Throttle active="false" value="0.0" />
+                                 <Brake active="false" value="0.0" />
+                              </OverrideControllerValueAction>
+                           </ControllerAction>
+                        </PrivateAction>
+                     </Action>
+                     <StartTrigger>
+                        <ConditionGroup>
+                           <Condition conditionEdge="none" delay="0.0" name="TrigAction">
+                              <ByValueCondition>
+                                 <SimulationTimeCondition rule="greaterOrEqual" value="10.0" />
+                              </ByValueCondition>
+                           </Condition>
+                        </ConditionGroup>
+                     </StartTrigger>
+                  </Event>
+               </Maneuver>
+            </ManeuverGroup>
+         </Act>
+      </Story>
+      <StopTrigger>
+         <ConditionGroup>
+            <Condition name="Quit" delay="0.0" conditionEdge="none">
+               <ByValueCondition>
+                  <SimulationTimeCondition value="17.0" rule="greaterOrEqual" />
+               </ByValueCondition>
+            </Condition>
+         </ConditionGroup>
+      </StopTrigger>
+   </Storyboard>
+</OpenSCENARIO>

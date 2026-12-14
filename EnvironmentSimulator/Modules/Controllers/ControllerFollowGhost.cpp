@@ -42,7 +42,9 @@ ControllerFollowGhost::ControllerFollowGhost(InitArgs* args)
       min_lookahead_speed_(0.1),
       lookahead_steering_(1.0),
       min_lookahead_steering_(1.0),
-      steering_speed_inertia_(0.01)
+      steering_speed_inertia_(0.01),
+      throttle_override_value_(0.0),
+      brake_override_value_(0.0)
 {
     if (args->properties->ValueExists("headstartTime"))
     {
@@ -213,6 +215,72 @@ void ControllerFollowGhost::Step(double timeStep)
 
     double diffH = asin(GetCrossProduct2D(egoDirGlobal[0], egoDirGlobal[1], diffGlobal[0], diffGlobal[1]));
 
+    // Default is to control both steering and throttle. But any active override controller values will take precedence.
+    vehicle_.SetSteeringDisabled(false);
+    vehicle_.SetThrottleDisabled(false);
+
+    const auto apply_rate = [timeStep](double current, double target, double max_rate)
+    {
+        if (max_rate >= 0.0)
+        {
+            const double max_change = max_rate * timeStep;
+            return current + CLAMP(target - current, -max_change, max_change);
+        }
+        return target;
+    };
+
+    if (IsActiveOnDomains(static_cast<unsigned int>(ControlDomainMasks::DOMAIN_MASK_LAT)))
+    {
+        const auto& steering = object_->overrideActionList[Object::OverrideType::OVERRIDE_STEERING_WHEEL];
+        if (steering.active)
+        {
+            vehicle_.SetSteeringDisabled(true);
+            // First-step visualization: use the steering wheel angle as the model's road wheel angle.
+            vehicle_.SetWheelAngle(apply_rate(vehicle_.wheelAngle_, CLAMP(steering.value, -M_PI / 3.0, M_PI / 3.0), steering.maxRate));
+            object_->dirty_.SetBits(Object::DirtyBit::WHEEL_ANGLE);
+        }
+    }
+    if (IsActiveOnDomains(static_cast<unsigned int>(ControlDomainMasks::DOMAIN_MASK_LONG)))
+    {
+        const auto& throttle      = object_->overrideActionList[Object::OverrideType::OVERRIDE_THROTTLE];
+        const auto& brake         = object_->overrideActionList[Object::OverrideType::OVERRIDE_BRAKE];
+        const bool  brake_percent = brake.value_type == static_cast<int>(Object::OverrideBrakeType::Percent);
+        if (!throttle.active)
+        {
+            throttle_override_value_ = 0.0;
+        }
+        if (!brake.active || !brake_percent)
+        {
+            brake_override_value_ = 0.0;
+        }
+        if (throttle.active || brake.active)
+        {
+            if (brake.active && !brake_percent)
+            {
+                LOG_WARN_ONCE("FollowGhost only supports BrakePercent overrides, ignoring BrakeForce");
+            }
+            if (throttle.active || (brake.active && brake_percent))
+            {
+                vehicle_.SetThrottleDisabled(true);
+                if (throttle.active)
+                {
+                    throttle_override_value_ = apply_rate(throttle_override_value_, CLAMP(throttle.value, 0.0, 1.0), throttle.maxRate);
+                }
+                if (brake.active && brake_percent)
+                {
+                    brake_override_value_ = apply_rate(brake_override_value_, CLAMP(brake.value, 0.0, 1.0), brake.maxRate);
+                }
+                const double acceleration = throttle_override_value_ * vehicle_.GetMaxAcc() - brake_override_value_ * vehicle_.GetMaxDec();
+                vehicle_.SetSpeed(CLAMP(vehicle_.speed_ + acceleration * timeStep, 0.0, vehicle_.GetMaxSpeed()));
+            }
+        }
+    }
+    else
+    {
+        throttle_override_value_ = 0.0;
+        brake_override_value_    = 0.0;
+    }
+
     // Update driver model target values
     vehicle_.DrivingControlTarget(timeStep, speed_point.speed, diffH);
 
@@ -242,6 +310,8 @@ void ControllerFollowGhost::Step(double timeStep)
 
 int ControllerFollowGhost::Activate(const ControlActivationMode (&mode)[static_cast<unsigned int>(ControlDomains::COUNT)])
 {
+    throttle_override_value_ = 0.0;
+    brake_override_value_    = 0.0;
     if (object_)
     {
         vehicle_.Reset();

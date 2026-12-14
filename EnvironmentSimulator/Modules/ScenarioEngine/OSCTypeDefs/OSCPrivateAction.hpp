@@ -553,7 +553,7 @@ namespace scenarioengine
         roadmanager::CoordinateSystem cs_;
 
         LatDistanceAction(StoryBoardElement* parent)
-            : OSCPrivateAction(OSCPrivateAction::ActionType::LAT_DISTANCE, parent, static_cast<unsigned int>(ControlDomains::DOMAIN_LAT)),
+            : OSCPrivateAction(OSCPrivateAction::ActionType::LAT_DISTANCE, parent, static_cast<unsigned int>(ControlDomainMasks::DOMAIN_MASK_LAT)),
               target_object_(0),
               distance_(0),
               dist_type_(DistType::DISTANCE),
@@ -570,7 +570,9 @@ namespace scenarioengine
         }
 
         LatDistanceAction(const LatDistanceAction& action)
-            : OSCPrivateAction(OSCPrivateAction::ActionType::LAT_DISTANCE, action.parent_, static_cast<unsigned int>(ControlDomains::DOMAIN_LAT))
+            : OSCPrivateAction(OSCPrivateAction::ActionType::LAT_DISTANCE,
+                               action.parent_,
+                               static_cast<unsigned int>(ControlDomainMasks::DOMAIN_MASK_LAT))
         {
             SetName(action.GetName());
             target_object_ = action.target_object_;

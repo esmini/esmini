@@ -155,7 +155,7 @@ OpenSCENARIO
                                                         maxDeceleration        Yes
                                                         maxSpeed               Yes
                                                 displacement (1.1)             Yes
-                                        OverrideControllerActionValue          Yes
+                                        OverrideControllerActionValue          Yes  API state; FollowGhost visualizes steering, throttle and BrakePercent including rates (no BrakeForce/torque limits)
                                             OverrideThrottleAction             Yes
                                             OverrideBrakeAction                Yes
                                                 BrakeInput (1.2)               Yes

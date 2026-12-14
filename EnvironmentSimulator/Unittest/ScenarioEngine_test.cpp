@@ -2389,6 +2389,344 @@ TEST(ControllerTest, TestFollowReferenceController)
     delete se;
 }
 
+class FollowGhostOverrideTest : public ::testing::TestWithParam<const char*>
+{
+};
+
+TEST_P(FollowGhostOverrideTest, IndependentDomainsAndRelease)
+{
+    pugi::xml_document doc;
+    ASSERT_TRUE(doc.load_file("../../../EnvironmentSimulator/Unittest/xosc/follow_ghost_override_test.xosc"));
+    auto parameters = doc.child("OpenSCENARIO").child("ParameterDeclarations");
+    parameters.find_child_by_attribute("name", "follow_mode").attribute("value").set_value(GetParam());
+    for (const char* rate : {"steering_rate", "throttle_rate", "brake_rate"})
+    {
+        parameters.find_child_by_attribute("name", rate).attribute("value").set_value(-1.0);
+    }
+
+    ScenarioEngine engine(doc);
+    scenario_step(&engine, 0.0);
+    ASSERT_EQ(engine.entities_.object_.size(), 2);
+    auto* ego   = engine.entities_.object_[0];
+    auto* ghost = ego->GetGhost();
+    ASSERT_NE(ghost, nullptr);
+    const double dt = 0.1;
+    while (engine.getSimulationTime() < 2.2 - SMALL_NUMBER)
+    {
+        scenario_step(&engine, dt);
+    }
+
+    EXPECT_NEAR(ego->wheel_angle_, 0.1, 1e-6);
+    EXPECT_NEAR(ego->GetSpeed(), 10.0, 1e-6);
+    EXPECT_GT(ego->pos_.GetY(), -1.5);
+    EXPECT_NEAR(ghost->pos_.GetY(), -1.535, 1e-3);
+    EXPECT_FALSE(ghost->overrideActionList[Object::OVERRIDE_STEERING_WHEEL].active);
+
+    auto& steering  = ego->overrideActionList[Object::OVERRIDE_STEERING_WHEEL];
+    auto& throttle  = ego->overrideActionList[Object::OVERRIDE_THROTTLE];
+    auto& brake     = ego->overrideActionList[Object::OVERRIDE_BRAKE];
+    throttle.active = true;
+    throttle.value  = 0.5;
+    brake.active    = true;
+    brake.value     = 0.5;
+    double speed    = ego->GetSpeed();
+    scenario_step(&engine, dt);
+    EXPECT_NEAR(ego->GetSpeed(), speed - 0.5, 1e-6);
+    EXPECT_NEAR(ego->wheel_angle_, 0.1, 1e-6);
+
+    throttle.active = false;
+    brake.value     = 0.0;
+    speed           = ego->GetSpeed();
+    scenario_step(&engine, dt);
+    EXPECT_NEAR(ego->GetSpeed(), speed, 1e-6);
+    brake.active    = false;
+    throttle.active = true;
+    throttle.value  = 0.0;
+    scenario_step(&engine, dt);
+    EXPECT_NEAR(ego->GetSpeed(), speed, 1e-6);
+
+    throttle.active = false;
+    brake.active    = true;
+    brake.value     = 1.0;
+    while (engine.getSimulationTime() < 3.9 - SMALL_NUMBER)
+    {
+        scenario_step(&engine, dt);
+    }
+    EXPECT_DOUBLE_EQ(ego->GetSpeed(), 0.0);
+    EXPECT_NEAR(ego->wheel_angle_, 0.1, 1e-6);
+
+    while (engine.getSimulationTime() < 5.5 - SMALL_NUMBER)
+    {
+        scenario_step(&engine, dt);
+    }
+    EXPECT_FALSE(steering.active);
+    EXPECT_FALSE(throttle.active);
+    EXPECT_FALSE(brake.active);
+    EXPECT_NEAR(ego->GetSpeed(), ghost->GetSpeed(), 1e-3);
+    EXPECT_GT(fabs(ego->wheel_angle_ - 0.1), 0.01);
+}
+
+TEST_P(FollowGhostOverrideTest, InactiveDomains)
+{
+    for (bool lateral_active : {false, true})
+    {
+        SCOPED_TRACE(lateral_active);
+        pugi::xml_document doc;
+        ASSERT_TRUE(doc.load_file("../../../EnvironmentSimulator/Unittest/xosc/follow_ghost_override_test.xosc"));
+        auto parameters = doc.child("OpenSCENARIO").child("ParameterDeclarations");
+        parameters.find_child_by_attribute("name", "follow_mode").attribute("value").set_value(GetParam());
+        parameters.find_child_by_attribute("name", "steering_rate").attribute("value").set_value(-1.0);
+        parameters.find_child_by_attribute("name", "throttle_active").attribute("value").set_value(lateral_active);
+        parameters.find_child_by_attribute("name", "brake_active").attribute("value").set_value(lateral_active);
+        if (lateral_active)
+        {
+            doc.select_node("//OverrideControllerValueAction/Brake/BrakePercent").node().set_name("BrakeForce");
+        }
+        auto activation = doc.child("OpenSCENARIO")
+                              .child("Storyboard")
+                              .child("Init")
+                              .child("Actions")
+                              .child("Private")
+                              .last_child()
+                              .child("ControllerAction")
+                              .first_child();
+        activation.attribute("lateral").set_value(lateral_active);
+        activation.attribute("longitudinal").set_value(!lateral_active);
+        ScenarioEngine engine(doc);
+        auto&          logger          = txtLogger;
+        const auto     buffer_capacity = logger.GetBufferCapacity();
+        logger.SetBufferCapacity(1024);
+        scenario_step(&engine, 0.0);
+        while (engine.getSimulationTime() < 3.0 - SMALL_NUMBER)
+        {
+            scenario_step(&engine, 0.1);
+        }
+        bool brake_force_warning = false;
+        for (const auto& message : logger.GetBuffer())
+        {
+            brake_force_warning |= message.find("FollowGhost only supports BrakePercent overrides") != std::string::npos;
+        }
+        logger.SetBufferCapacity(buffer_capacity);
+        EXPECT_FALSE(brake_force_warning);
+        auto* ego = engine.entities_.object_[0];
+        EXPECT_NEAR(ego->GetSpeed(), 10.0, 1e-6);
+        EXPECT_NEAR(ego->wheel_angle_, lateral_active ? 0.1 : 0.0, 1e-6);
+        if (!lateral_active)
+        {
+            EXPECT_NEAR(ego->pos_.GetY(), -1.535, 1e-3);
+        }
+    }
+}
+
+TEST_P(FollowGhostOverrideTest, SteeringRate)
+{
+    pugi::xml_document doc;
+    ASSERT_TRUE(doc.load_file("../../../EnvironmentSimulator/Unittest/xosc/follow_ghost_override_test.xosc"));
+    auto parameters = doc.child("OpenSCENARIO").child("ParameterDeclarations");
+    parameters.find_child_by_attribute("name", "follow_mode").attribute("value").set_value(GetParam());
+    parameters.find_child_by_attribute("name", "steering_value").attribute("value").set_value(0.03);
+    ScenarioEngine engine(doc);
+    scenario_step(&engine, 0.0);
+    while (engine.getSimulationTime() < 2.0 - SMALL_NUMBER)
+    {
+        scenario_step(&engine, 0.1);
+    }
+    auto* ego      = engine.entities_.object_[0];
+    auto& steering = ego->overrideActionList[Object::OVERRIDE_STEERING_WHEEL];
+    ASSERT_TRUE(steering.active);
+    EXPECT_NEAR(ego->wheel_angle_, 0.0, 1e-6);
+    for (int step = 1; step <= 7; step++)
+    {
+        scenario_step(&engine, 0.1);
+        EXPECT_NEAR(ego->wheel_angle_, std::min(0.005 * step, 0.03), 1e-6);
+        EXPECT_NEAR(ego->GetSpeed(), 10.0, 1e-6);
+    }
+
+    steering.value = -0.02;
+    scenario_step(&engine, 0.2);
+    EXPECT_NEAR(ego->wheel_angle_, 0.02, 1e-6);
+    scenario_step(&engine, 0.05);
+    EXPECT_NEAR(ego->wheel_angle_, 0.0175, 1e-6);
+    steering.maxRate = 0.0;
+    scenario_step(&engine, 0.1);
+    EXPECT_NEAR(ego->wheel_angle_, 0.0175, 1e-6);
+    steering.maxRate = 1.0;
+    scenario_step(&engine, 0.1);
+    EXPECT_NEAR(ego->wheel_angle_, -0.02, 1e-6);
+    steering.value   = 0.5;
+    steering.maxRate = 0.05;
+    scenario_step(&engine, 0.0);
+    EXPECT_NEAR(ego->wheel_angle_, -0.02, 1e-6);
+    steering.maxRate = -1.0;
+    scenario_step(&engine, 0.1);
+    EXPECT_NEAR(ego->wheel_angle_, 0.5, 1e-6);
+    steering.value   = 2.0;
+    steering.maxRate = 100.0;
+    scenario_step(&engine, 0.1);
+    EXPECT_NEAR(ego->wheel_angle_, M_PI / 3.0, 1e-6);
+}
+
+TEST_P(FollowGhostOverrideTest, PedalRates)
+{
+    for (auto type : {Object::OVERRIDE_THROTTLE, Object::OVERRIDE_BRAKE})
+    {
+        SCOPED_TRACE(type);
+        pugi::xml_document doc;
+        ASSERT_TRUE(doc.load_file("../../../EnvironmentSimulator/Unittest/xosc/follow_ghost_override_test.xosc"));
+        auto parameters = doc.child("OpenSCENARIO").child("ParameterDeclarations");
+        parameters.find_child_by_attribute("name", "follow_mode").attribute("value").set_value(GetParam());
+        parameters.find_child_by_attribute("name", "steering_active").attribute("value").set_value(false);
+        parameters.find_child_by_attribute("name", type == Object::OVERRIDE_THROTTLE ? "throttle_active" : "brake_active")
+            .attribute("value")
+            .set_value(true);
+        ScenarioEngine engine(doc);
+        scenario_step(&engine, 0.0);
+        while (engine.getSimulationTime() < 2.0 - SMALL_NUMBER)
+        {
+            scenario_step(&engine, 0.1);
+        }
+        auto*        ego            = engine.entities_.object_[0];
+        auto&        pedal          = ego->overrideActionList[type];
+        auto&        other          = ego->overrideActionList[type == Object::OVERRIDE_THROTTLE ? Object::OVERRIDE_BRAKE : Object::OVERRIDE_THROTTLE];
+        const double scale          = type == Object::OVERRIDE_THROTTLE ? 10.0 : -20.0;
+        const auto   step_and_check = [&](double dt, double level)
+        {
+            const double speed = ego->GetSpeed();
+            scenario_step(&engine, dt);
+            EXPECT_NEAR(ego->GetSpeed(), speed + scale * level * dt, 1e-6);
+            EXPECT_NEAR(ego->wheel_angle_, 0.0, 1e-6);
+        };
+
+        ASSERT_TRUE(pedal.active);
+        for (int step = 1; step <= 7; step++)
+        {
+            step_and_check(0.1, std::min(0.05 * step, 0.3));
+        }
+        pedal.value = 0.1;
+        step_and_check(0.2, 0.2);
+        step_and_check(0.0, 0.2);
+        pedal.maxRate = 0.0;
+        step_and_check(0.1, 0.2);
+        pedal.maxRate = -1.0;
+        pedal.value   = 0.05;
+        step_and_check(0.1, 0.05);
+
+        pedal.active = false;
+        other.active = true;
+        other.value  = 0.0;
+        step_and_check(0.1, 0.0);
+        pedal.active  = true;
+        pedal.value   = 0.3;
+        pedal.maxRate = 0.5;
+        step_and_check(0.1, 0.05);
+
+        other.value        = 0.2;
+        other.maxRate      = 0.25;
+        const double speed = ego->GetSpeed();
+        scenario_step(&engine, 0.1);
+        const double other_scale = type == Object::OVERRIDE_THROTTLE ? -20.0 : 10.0;
+        EXPECT_NEAR(ego->GetSpeed(), speed + (scale * 0.1 + other_scale * 0.025) * 0.1, 1e-6);
+    }
+}
+
+TEST_P(FollowGhostOverrideTest, IndependentDomainsOnChangingGhostTrail)
+{
+    pugi::xml_document doc;
+    ASSERT_TRUE(doc.load_file("../../../EnvironmentSimulator/Unittest/xosc/follow_ghost_override_domains.xosc"));
+    doc.child("OpenSCENARIO").child("ParameterDeclarations").find_child_by_attribute("name", "follow_mode").attribute("value").set_value(GetParam());
+
+    ScenarioEngine engine(doc);
+    scenario_step(&engine, 0.0);
+    ASSERT_EQ(engine.entities_.object_.size(), 2);
+    auto* ego   = engine.entities_.object_[0];
+    auto* ghost = ego->GetGhost();
+    ASSERT_NE(ghost, nullptr);
+    bool       check_ghost_gap = false;
+    const auto advance_to      = [&](double time)
+    {
+        int steps = 0;
+        while (engine.getSimulationTime() < time - SMALL_NUMBER && steps++ < 250)
+        {
+            scenario_step(&engine, 0.1);
+            if (check_ghost_gap)
+            {
+                EXPECT_GT(ghost->pos_.GetX() - ego->pos_.GetX(), 5.0) << "time " << engine.getSimulationTime();
+            }
+        }
+        EXPECT_GE(engine.getSimulationTime(), time - SMALL_NUMBER);
+    };
+
+    advance_to(0.5);
+    EXPECT_TRUE(ego->overrideActionList[Object::OVERRIDE_STEERING_WHEEL].active);
+    EXPECT_FALSE(ego->overrideActionList[Object::OVERRIDE_THROTTLE].active);
+    EXPECT_NEAR(ego->wheel_angle_, 0.0, 1e-6);
+    EXPECT_NEAR(ego->pos_.GetY(), -6.0, 0.05);
+    EXPECT_GT(ghost->pos_.GetY(), -5.0);
+    EXPECT_LT(ghost->pos_.GetY(), -2.1);
+    EXPECT_NEAR(ego->GetSpeed(), 10.0, 1e-6);
+
+    advance_to(3.0);
+    EXPECT_NEAR(ego->pos_.GetY(), -6.0, 0.05);
+    EXPECT_NEAR(ghost->pos_.GetY(), -2.0, 0.05);
+    EXPECT_NEAR(ego->GetSpeed(), 10.0, 1e-6);
+
+    advance_to(4.5);
+    EXPECT_NEAR(ego->wheel_angle_, -0.045, 1e-6);
+    EXPECT_LT(ego->pos_.GetY(), -6.2);
+    EXPECT_NEAR(ego->GetSpeed(), 10.0, 1e-6);
+
+    advance_to(4.9);
+    EXPECT_TRUE(ego->overrideActionList[Object::OVERRIDE_STEERING_WHEEL].active);
+    EXPECT_LT(ego->pos_.GetY(), -6.8);
+
+    advance_to(5.5);
+    EXPECT_FALSE(ego->overrideActionList[Object::OVERRIDE_STEERING_WHEEL].active);
+    EXPECT_TRUE(ego->overrideActionList[Object::OVERRIDE_THROTTLE].active);
+    EXPECT_GT(ego->wheel_angle_, 0.01);
+    check_ghost_gap = true;
+
+    advance_to(6.0);
+    const double ghost_y_before_lane_change = ghost->pos_.GetY();
+    const double ego_y_before_lane_change   = ego->pos_.GetY();
+    advance_to(7.0);
+    EXPECT_GT(ghost->pos_.GetY(), ghost_y_before_lane_change + 2.0);
+    EXPECT_NEAR(ego->pos_.GetY(), ego_y_before_lane_change, 0.3);
+    const double lateral_error = fabs(ego->pos_.GetY() - ghost->pos_.GetY());
+    EXPECT_GT(lateral_error, 2.0);
+    EXPECT_NEAR(ego->GetSpeed(), 10.0, 1e-6);
+
+    advance_to(8.5);
+    EXPECT_FALSE(ego->overrideActionList[Object::OVERRIDE_STEERING_WHEEL].active);
+    EXPECT_TRUE(ego->overrideActionList[Object::OVERRIDE_THROTTLE].active);
+    EXPECT_GT(ego->wheel_angle_, 0.04);
+    EXPECT_GT(ego->pos_.GetY(), ego_y_before_lane_change + 1.0);
+    EXPECT_NEAR(ghost->pos_.GetY(), -2.0, 0.05);
+    EXPECT_NEAR(ego->GetSpeed(), 10.0, 1e-6);
+
+    advance_to(10.5);
+    EXPECT_LT(fabs(ego->pos_.GetY() - ghost->pos_.GetY()), 0.2);
+    EXPECT_LT(fabs(ego->pos_.GetY() - ghost->pos_.GetY()), lateral_error);
+    EXPECT_NEAR(ghost->GetSpeed(), 20.0, 1e-6);
+    EXPECT_NEAR(ego->GetSpeed(), 10.0, 1e-6);
+
+    advance_to(13.5);
+    EXPECT_NEAR(ghost->GetSpeed(), 5.0, 1e-6);
+    EXPECT_NEAR(ego->GetSpeed(), 10.0, 1e-6);
+    EXPECT_FALSE(ego->overrideActionList[Object::OVERRIDE_BRAKE].active);
+
+    advance_to(14.0);
+    EXPECT_NEAR(ghost->GetSpeed(), 0.0, 1e-6);
+    EXPECT_NEAR(ego->GetSpeed(), 10.0, 1e-6);
+
+    advance_to(14.5);
+    EXPECT_TRUE(ego->overrideActionList[Object::OVERRIDE_BRAKE].active);
+    EXPECT_NEAR(ego->GetSpeed(), 7.5, 1e-6);
+    advance_to(16.5);
+    EXPECT_NEAR(ego->GetSpeed(), 0.0, 1e-6);
+}
+
+INSTANTIATE_TEST_SUITE_P(FollowModes, FollowGhostOverrideTest, ::testing::Values("time", "position"));
+
 TEST(RoadOrientationTest, TestElevationPitchRoll)
 {
     double dt = 0.1;

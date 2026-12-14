@@ -328,7 +328,7 @@ A simple driver model. A ghost-twin performing the events a few seconds ahead. T
 
 [%autowidth,frame=none,grid=none]
 |===
-|*Domain*:|longitudinal and lateral (in combination only).
+|*Domain*:|longitudinal and/or lateral (independent).
 |*Properties*:
 a| [horizontal]
 `headstartTime`:: seconds
@@ -337,11 +337,14 @@ a| [horizontal]
 `minLookaheadSpeed`:: Minimum speed target look-ahead time (`time` mode) or distance (`position` mode)
 `lookaheadSteering`:: Pick target steering point from position at this look-ahead time (`time` mode) or distance (`position` mode)
 `minLookaheadSteering`:: Minimum steering target look-ahead time (`time` mode) or distance (`position` mode)
-|*Example*:| https://github.com/esmini/esmini/blob/master/resources/xosc/follow_ghost.xosc[follow_ghost.xosc]
+|*Example*:| https://github.com/esmini/esmini/blob/master/resources/xosc/follow_ghost.xosc[follow_ghost.xosc] +
+https://github.com/esmini/esmini/blob/master/EnvironmentSimulator/Unittest/xosc/follow_ghost_override_demo.xosc[follow_ghost_override_demo.xosc]
 |===
 
 .Illustration of separate look-ahead for speed and steering control
 image::ghost_targets.jpg[]
+
+The controller reacts to `OverrideControllerValueAction` steering, throttle and brake overrides: each replaces ghost following only in its corresponding active domain. Optional `maxRate` limits changes linearly (steering in radians/s, pedals in normalized units/s). Steering torque limits and `BrakeForce` are not modeled. Deactivating an override restarts the ghost at the entity's position.
 
 ==== ExternalController
 The entity will not be moved by the scenario. Instead its state (position, rotation ...) is expected to be reported from external simulator via API, e.g. SE_ReportObjectPos. Ghost trajectory can optionally be created for an external driver model to use as reference. +

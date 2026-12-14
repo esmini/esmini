@@ -395,6 +395,26 @@ class TestSuite(unittest.TestCase):
         self.assertTrue(re.search('^13.000, 1, Ego_ghost, 11.305, 359.873, -0.645, 1.549, 0.002, 0.000, 6.000, -0.000, 0.420', csv, re.MULTILINE))
         self.assertTrue(re.search('^13.500, 0, Ego, 11.002, 345.614, -0.617, 1.551, 0.002, 0.000, 10.000, -0.000, 0.133', csv, re.MULTILINE))
 
+    def test_follow_ghost_override_demo(self):
+        log, _, _, _ = run_scenario(
+            os.path.join(ESMINI_PATH, 'EnvironmentSimulator/Unittest/xosc/follow_ghost_override_demo.xosc'),
+            COMMON_ESMINI_ARGS)
+
+        for action in ('BrakeAction', 'AccelerateAction', 'SteerAction', 'ReleaseAction'):
+            self.assertIn(action + ' runningState -> endTransition -> completeState', log)
+        self.assertIn('Ghost restart done', log)
+        self.assertRegex(log, r'(?m)^\[17\.000\].* Quit: true$')
+
+        csv_lines = generate_csv().splitlines()
+        self.assertIn('1.500, 0, Ego, 125.833, -11.500, 0.000, 0.000, 0.000, 0.000, 13.889, 0.000, 0.660', csv_lines)
+        self.assertIn('4.500, 0, Ego, 148.658, -11.500, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 5.356', csv_lines)
+        self.assertIn('6.000, 0, Ego, 149.538, -11.500, 0.000, 0.000, 0.000, 0.000, 2.200, 0.000, 2.216', csv_lines)
+        self.assertIn('8.500, 0, Ego, 173.227, -11.401, 0.000, 0.036, 0.000, 0.000, 15.300, 0.040, 4.529', csv_lines)
+        self.assertIn('9.500, 0, Ego, 186.829, -9.606, 0.000, 0.260, 0.000, 0.000, 11.400, 0.120, 5.002', csv_lines)
+        self.assertIn('10.000, 0, Ego, 191.362, -8.040, 0.000, 0.395, 0.000, 0.000, 8.400, 0.150, 5.292', csv_lines)
+        self.assertIn('10.500, 0, Ego, 195.449, -7.121, 0.000, 0.119, 0.000, 0.000, 8.400, -0.149, 4.726', csv_lines)
+        self.assertIn('16.500, 0, Ego, 245.814, -8.044, 0.000, 0.001, 0.000, 0.000, 8.400, -0.001, 4.213', csv_lines)
+
     def test_heading_trig(self):
         log, _, _, _ = run_scenario(os.path.join(ESMINI_PATH, 'EnvironmentSimulator/Unittest/xosc/traj-heading-trig.xosc'), COMMON_ESMINI_ARGS)
 
@@ -877,18 +897,19 @@ class TestSuite(unittest.TestCase):
         csv = generate_csv()
         self.assertTrue(re.search('^-2.000, 0, Ego, 50.000, -1.535, 0.000, 0.000, 0.000, 0.000, 10.000, 0.000, 0.000', csv, re.MULTILINE))
         self.assertTrue(re.search('^-2.000, 1, Ego_ghost, 50.000, -1.535, 0.000, 0.000, 0.000, 0.000, 10.000, 0.000, 0.000', csv, re.MULTILINE))
-        self.assertTrue(re.search('^2.700, 0, Ego, 77.000, -1.481, 0.000, 0.026, 0.000, 0.000, 10.000, 0.026, 1.745', csv, re.MULTILINE))
-        self.assertTrue(re.search('^2.700, 1, Ego_ghost, 96.863, 0.250, 0.000, 6.213, 0.000, 0.000, 10.000, -0.067, 0.076', csv, re.MULTILINE))
+        # Steering overrides now change Ego's path and therefore the restarted ghost's trail.
+        self.assertTrue(re.search('^2.700, 0, Ego, 69.845, 9.430, 0.000, 1.728, 0.000, 0.000, 10.000, 0.500, 1.745', csv, re.MULTILINE))
+        self.assertTrue(re.search('^2.700, 1, Ego_ghost, 53.985, 14.727, 0.000, 3.837, 0.000, 0.000, 10.000, 0.629, 0.076', csv, re.MULTILINE))
         self.assertTrue(re.search('^2.700, -1, Ego_ghost_-1, 96.726, 1.242, 0.000, 0.171, 0.000, 0.000, 10.000, -0.074, 2.339', csv, re.MULTILINE))
-        self.assertTrue(re.search('^4.200, 0, Ego, 91.879, 0.283, 0.000, 0.162, 0.000, 0.000, 10.000, -0.014, 0.619', csv, re.MULTILINE))
-        self.assertTrue(re.search('^4.200, 1, Ego_ghost, 111.747, -1.523, 0.000, 6.235, 0.000, 0.000, 10.000, 0.067, 5.234', csv, re.MULTILINE))
+        self.assertTrue(re.search('^4.200, 0, Ego, 58.586, 16.729, 0.000, 3.349, 0.000, 0.000, 10.000, 0.500, 0.619', csv, re.MULTILINE))
+        self.assertTrue(re.search('^4.200, 1, Ego_ghost, 50.164, -1.535, 0.000, 3.142, 0.000, 0.000, 10.000, -0.929, 5.234', csv, re.MULTILINE))
         self.assertTrue(re.search('^4.200, -1, Ego_ghost_-1, 111.706, 1.535, 0.000, 0.000, 0.000, 0.000, 10.000, 0.000, 1.214', csv, re.MULTILINE))
-        self.assertTrue(re.search('^4.300, 0, Ego, 92.867, 0.439, 0.000, 0.155, 0.000, 0.000, 10.000, -0.021, 3.477', csv, re.MULTILINE))
-        self.assertTrue(re.search('^4.300, 1, Ego_ghost, 112.746, -1.535, 0.000, 0.000, 0.000, 0.000, 10.000, 0.142, 1.808', csv, re.MULTILINE))
-        self.assertTrue(re.search('^5.000, 0, Ego, 99.849, 0.381, 0.000, 6.176, 0.000, 0.000, 10.000, -0.062, 4.627', csv, re.MULTILINE))
-        self.assertTrue(re.search('^5.000, 1, Ego_ghost, 119.746, -1.535, 0.000, 0.000, 0.000, 0.000, 10.000, 0.000, 2.958', csv, re.MULTILINE))
-        self.assertTrue(re.search('^8.100, 0, Ego, 130.740, -1.605, 0.000, 0.004, 0.000, 0.000, 10.000, 0.002, 5.234', csv, re.MULTILINE))
-        self.assertTrue(re.search('^8.100, 1, Ego_ghost, 150.746, -1.535, 0.000, 0.000, 0.000, 0.000, 10.000, 0.000, 3.565', csv, re.MULTILINE))
+        self.assertTrue(re.search('^4.300, 0, Ego, 57.627, 16.444, 0.000, 3.457, 0.000, 0.000, 10.000, 0.500, 3.477', csv, re.MULTILINE))
+        self.assertTrue(re.search('^4.300, 1, Ego_ghost, 49.164, -1.535, 0.000, 3.142, 0.000, 0.000, 10.000, 0.000, 1.808', csv, re.MULTILINE))
+        self.assertTrue(re.search('^5.000, 0, Ego, 51.856, 12.611, 0.000, 3.962, 0.000, 0.000, 10.000, 0.212, 4.627', csv, re.MULTILINE))
+        self.assertTrue(re.search('^5.000, 1, Ego_ghost, 42.164, -1.535, 0.000, 3.142, 0.000, 0.000, 10.000, 0.000, 2.958', csv, re.MULTILINE))
+        self.assertTrue(re.search('^8.100, 0, Ego, 25.761, -1.437, 0.000, 3.205, 0.000, 0.000, 10.000, -0.038, 5.234', csv, re.MULTILINE))
+        self.assertTrue(re.search('^8.100, 1, Ego_ghost, 11.164, -1.535, 0.000, 3.142, 0.000, 0.000, 10.000, 0.000, 3.565', csv, re.MULTILINE))
 
     def test_maneuver_groups_x_3(self):
         log, _, _, _ = run_scenario(os.path.join(ESMINI_PATH, 'EnvironmentSimulator/Unittest/xosc/maneuver_groups_x_3.xosc'), COMMON_ESMINI_ARGS)
@@ -2502,7 +2523,7 @@ class TestSuite(unittest.TestCase):
 
         # Check some scenario events
         self.assertTrue(re.search('^.0.000.* FollowPolyLineTrajectoryAction initState -> startTransition -> runningState', log, re.MULTILINE)  is not None)
-        self.assertTrue(re.search('^.28.100.* Stopping Init Target LateralAction on conflicting Longitudinal domain\\(s\\)', log, re.MULTILINE)  is not None)
+        self.assertTrue(re.search('^.28.100.* Stopping Init Target LateralAction on conflicting Lateral domain\\(s\\)', log, re.MULTILINE)  is not None)
         self.assertTrue(re.search('^.32.000.* FollowNurbsTrajectoryAction initState -> startTransition -> runningState', log, re.MULTILINE)  is not None)
         self.assertTrue(re.search('^.65.100.* storyBoard runningState -> stopTransition -> completeState', log, re.MULTILINE)  is not None)
         self.assertTrue(re.search('^.*Closing', log, re.MULTILINE)  is not None)

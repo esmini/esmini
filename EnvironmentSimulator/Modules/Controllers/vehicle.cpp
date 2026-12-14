@@ -69,14 +69,19 @@ void Vehicle::SetMaxSpeed(double maxSpeed)
 
 void Vehicle::DrivingControlTarget(double dt, double target_speed, double heading_to_target)
 {
-    double acceleration = CLAMP(max_acc_ * (target_speed - speed_), -max_acc_, max_acc_);
+    if (!throttle_disabled_)
+    {
+        double acceleration = CLAMP(max_acc_ * (target_speed - speed_), -max_acc_, max_acc_);
 
-    speed_ += acceleration * dt;
-    speed_ = CLAMP(speed_, -max_speed_, max_speed_);
-
-    double steering_scale = 1.0 / (1 + steering_scale_ * speed_ * speed_);
-    wheelAngle_           = heading_to_target;
-    wheelAngle_           = CLAMP(wheelAngle_, -steering_scale * STEERING_MAX_ANGLE, steering_scale * STEERING_MAX_ANGLE);
+        speed_ += acceleration * dt;
+        speed_ = CLAMP(speed_, -max_speed_, max_speed_);
+    }
+    if (!steering_disabled_)
+    {
+        double steering_scale = 1.0 / (1 + steering_scale_ * speed_ * speed_);
+        wheelAngle_           = heading_to_target;
+        wheelAngle_           = CLAMP(wheelAngle_, -steering_scale * STEERING_MAX_ANGLE, steering_scale * STEERING_MAX_ANGLE);
+    }
 
     Update(dt);
 }

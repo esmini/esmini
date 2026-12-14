@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenSCENARIO>
+   <FileHeader revMajor="1" revMinor="3" date="2026-12-14T08:00:00" description="FollowGhost controller value overrides, for test" author="esmini team"/>
+   <ParameterDeclarations>
+      <ParameterDeclaration name="follow_mode" parameterType="string" value="position"/>
+      <ParameterDeclaration name="steering_active" parameterType="boolean" value="true"/>
+      <ParameterDeclaration name="throttle_active" parameterType="boolean" value="false"/>
+      <ParameterDeclaration name="brake_active" parameterType="boolean" value="false"/>
+      <ParameterDeclaration name="steering_value" parameterType="double" value="0.1"/>
+      <ParameterDeclaration name="steering_rate" parameterType="double" value="0.05"/>
+      <ParameterDeclaration name="throttle_rate" parameterType="double" value="0.5"/>
+      <ParameterDeclaration name="brake_rate" parameterType="double" value="0.5"/>
+   </ParameterDeclarations>
+   <CatalogLocations>
+      <VehicleCatalog>
+         <Directory path="../../../resources/xosc/Catalogs/Vehicles"/>
+      </VehicleCatalog>
+      <ControllerCatalog>
+         <Directory path="../../../resources/xosc/Catalogs/Controllers"/>
+      </ControllerCatalog>
+   </CatalogLocations>
+   <RoadNetwork>
+      <LogicFile filepath="../../../resources/xodr/straight_500m.xodr"/>
+   </RoadNetwork>
+   <Entities>
+      <ScenarioObject name="Ego">
+         <CatalogReference catalogName="VehicleCatalog" entryName="car_white"/>
+         <ObjectController>
+            <CatalogReference catalogName="ControllerCatalog" entryName="followGhost">
+               <ParameterAssignments>
+                  <ParameterAssignment parameterRef="HeadStartTime" value="2.0"/>
+                  <ParameterAssignment parameterRef="FollowMode" value="$follow_mode"/>
+               </ParameterAssignments>
+            </CatalogReference>
+         </ObjectController>
+      </ScenarioObject>
+   </Entities>
+   <Storyboard>
+      <Init>
+         <Actions>
+            <Private entityRef="Ego">
+               <PrivateAction>
+                  <TeleportAction>
+                     <Position>
+                        <LanePosition roadId="1" laneId="-1" offset="0" s="50"/>
+                     </Position>
+                  </TeleportAction>
+               </PrivateAction>
+               <PrivateAction>
+                  <LongitudinalAction>
+                     <SpeedAction>
+                        <SpeedActionDynamics dynamicsShape="step" value="0" dynamicsDimension="time"/>
+                        <SpeedActionTarget>
+                           <AbsoluteTargetSpeed value="10"/>
+                        </SpeedActionTarget>
+                     </SpeedAction>
+                  </LongitudinalAction>
+               </PrivateAction>
+               <PrivateAction>
+                  <ControllerAction>
+                     <ActivateControllerAction longitudinal="true" lateral="true"/>
+                  </ControllerAction>
+               </PrivateAction>
+            </Private>
+         </Actions>
+      </Init>
+      <Story name="Story">
+         <Act name="Act">
+            <ManeuverGroup name="ManeuverGroup" maximumExecutionCount="1">
+               <Actors selectTriggeringEntities="false">
+                  <EntityRef entityRef="Ego"/>
+               </Actors>
+               <Maneuver name="Overrides">
+                  <Event name="OverrideEvent" priority="override">
+                     <Action name="OverrideAction">
+                        <PrivateAction>
+                           <ControllerAction>
+                              <OverrideControllerValueAction>
+                                 <SteeringWheel active="$steering_active" value="$steering_value" maxRate="$steering_rate" maxTorque="0"/>
+                                 <Throttle active="$throttle_active" value="0.3" maxRate="$throttle_rate"/>
+                                 <Brake active="$brake_active">
+                                    <BrakePercent value="0.3" maxRate="$brake_rate"/>
+                                 </Brake>
+                              </OverrideControllerValueAction>
+                           </ControllerAction>
+                        </PrivateAction>
+                     </Action>
+                     <StartTrigger>
+                        <ConditionGroup>
+                           <Condition name="OverrideTrigger" delay="0" conditionEdge="none">
+                              <ByValueCondition>
+                                 <SimulationTimeCondition value="2" rule="greaterOrEqual"/>
+                              </ByValueCondition>
+                           </Condition>
+                        </ConditionGroup>
+                     </StartTrigger>
+                  </Event>
+                  <Event name="ReleaseEvent" priority="override">
+                     <Action name="ReleaseAction">
+                        <PrivateAction>
+                           <ControllerAction>
+                              <OverrideControllerValueAction>
+                                 <SteeringWheel active="false" value="0"/>
+                                 <Throttle active="false" value="0"/>
+                                 <Brake active="false">
+                                    <BrakePercent value="0"/>
+                                 </Brake>
+                              </OverrideControllerValueAction>
+                           </ControllerAction>
+                        </PrivateAction>
+                     </Action>
+                     <StartTrigger>
+                        <ConditionGroup>
+                           <Condition name="ReleaseTrigger" delay="0" conditionEdge="none">
+                              <ByValueCondition>
+                                 <SimulationTimeCondition value="4" rule="greaterOrEqual"/>
+                              </ByValueCondition>
+                           </Condition>
+                        </ConditionGroup>
+                     </StartTrigger>
+                  </Event>
+               </Maneuver>
+            </ManeuverGroup>
+         </Act>
+      </Story>
+      <StopTrigger>
+         <ConditionGroup>
+            <Condition name="StopTrigger" delay="0" conditionEdge="none">
+               <ByValueCondition>
+                  <SimulationTimeCondition value="6" rule="greaterOrEqual"/>
+               </ByValueCondition>
+            </Condition>
+         </ConditionGroup>
+      </StopTrigger>
+   </Storyboard>
+</OpenSCENARIO>

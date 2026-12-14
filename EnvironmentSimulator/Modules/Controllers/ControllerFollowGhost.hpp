@@ -63,6 +63,8 @@ namespace scenarioengine
         double           lookahead_steering_;
         double           min_lookahead_steering_;
         double           steering_speed_inertia_;
+        double           throttle_override_value_;
+        double           brake_override_value_;
     };
 
     Controller* InstantiateControllerFollowGhost(void* args);
