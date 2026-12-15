@@ -3678,15 +3678,18 @@ int OverrideControlAction::AddOverrideStatus(Object::OverrideActionStatus status
 void OverrideControlAction::Start(double simTime)
 {
     OSCAction::Start(simTime);
+    bool restart = false;
 
     for (size_t i = 0; i < overrideActionList.size(); i++)
     {
-        if (object_->GetGhost() && overrideActionList[i].active == false && object_->overrideActionList[overrideActionList[i].type].active == true)
+        if (!restart && object_->GetGhost() && overrideActionList[i].active == false &&
+            object_->overrideActionList[overrideActionList[i].type].active == true)
         {
             // trig ghost restart
             LOG_INFO("Trigging ghost restart on OverrideControllerAction inactivating {}",
                      Object::OverrideType2Str(static_cast<Object::OverrideType>(overrideActionList[i].type)));
             scenarioEngine_->InjectGhostRestart(object_->GetGhost(), static_cast<Event*>(this->parent_));
+            restart = true;  // only one restart needed
         }
         object_->overrideActionList[overrideActionList[i].type] = overrideActionList[i];
     }
