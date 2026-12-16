@@ -1,7 +1,6 @@
 ## esmini release notes
 
 ### Upcoming
-
 - Visualize steering, throttle and BrakePercent overrides in the FollowGhost controller.
   - Overrides replace trail following only in the corresponding active control domain.
   - Steering uses the simple vehicle model's road wheel angle directly; throttle/brake scale its acceleration/deceleration, without reversing.
@@ -9,6 +8,12 @@
   - Throttle and BrakePercent maxRate independently ramp the applied pedal values (normalized [0..1] per second), starting from zero; omitted rates apply immediately.
   - Deactivating a pedal override clears its applied value.
   - BrakeForce and maxTorque are not modeled in this first step.
+
+- Support dateTime, unsignedInt and unsignedShort parameters and variables.
+- Validate parameter value constraint groups after startup overrides and catalog assignments; violations prevent scenario execution.
+  The `--value_constraint_mode` option currently supports `error`, `warn` and `snap`
+- Automatically resample stochastic distribution runs on constraint violations, up to 1000 retries per run (configure with `--resampling_count`.
+
 
 ### 2026-12-08 Version 3.12.2
 
@@ -30,14 +35,6 @@ Improvements and fixes:
   - resolved road position, from XY, will then be along route
 - Fix incorrect ghost restart speed after deactivating OverrideControllerAction
 - Add experimental Copilot instructions, skills and smoke-test agent
-New features:
-- Support dateTime, unsignedInt and unsignedShort parameters and variables.
-- Validate parameter value constraint groups after startup overrides and catalog assignments; violations prevent scenario execution.
-  The `--value_constraint_mode` option currently supports `error` only.
-- Automatically resample stochastic distribution runs on constraint violations, up to 1000 retries per run.
-
-Improvements and fixes:
-- Validate TimeOfDay dateTimes consistently and account for timezone offsets in OSI Unix timestamps.
 
 ### 2026-11-25 Version 3.12.1
 

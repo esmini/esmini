@@ -8,7 +8,7 @@ import argparse
 
 ESMINI_PATH = '../'
 COMMON_ARGS = '--headless --fixed_timestep 0.05 --record sim.dat '
-ALKS_PREFIX = './OSC-ALKS-scenarios/logical_scenarios/concrete_scenarios/'
+ALKS_PREFIX = './sl-3-1-osc_alks_scenarios/logical_scenarios/concrete_scenarios/'
 
 
 class TestSuite(unittest.TestCase):
