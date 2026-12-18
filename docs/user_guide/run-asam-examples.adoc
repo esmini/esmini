@@ -26,5 +26,5 @@ From esmini v3.10.2, the ASAM OpenSCENARIO v1.4.0 examples are run as https://gi
 Two of the examples are not covered by the CI suite, or need special handling:
 
 . *EndOfTrafficJam* requires the esmini option `--disable_controllers` to run as intended.
-. *Signalized_T_Intersection* cannot be run since it refers to an `ExternalObjectReference` that is missing. Even if that is resolved, the scenario contains two features not yet supported by esmini: `VariableConstraints` and `TrafficSignalController` action.
+. *Signalized_T_Intersection* cannot be run since it refers to an `ExternalObjectReference` that is missing. Even if that is resolved, the scenario contains two features not yet supported by esmini: `TrafficSignalController` action.
 

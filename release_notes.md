@@ -1,27 +1,41 @@
 ## esmini release notes
 
-### Upcoming
-- Visualize steering, throttle and BrakePercent overrides in the FollowGhost controller.
-  - Overrides replace trail following only in the corresponding active control domain.
-  - Steering uses the simple vehicle model's road wheel angle directly; throttle/brake scale its acceleration/deceleration, without reversing.
-  - Steering maxRate produces a linear ramp to the target without overshoot (interpreted as rad/s in the simple model); an omitted rate changes the angle immediately.
-  - Throttle and BrakePercent maxRate independently ramp the applied pedal values (normalized [0..1] per second), starting from zero; omitted rates apply immediately.
-  - Deactivating a pedal override clears its applied value.
-  - BrakeForce and maxTorque are not modeled in this first step.
-- Split continuous OpenDRIVE repeat objects into adjoining OSI polygons with individual elevations instead of one flat polygon.
-- Represent generated tunnel walls and roofs with individually elevated OSI segments while retaining continuous viewer geometry.
-- Report OpenDRIVE barrier and railing objects also as OSI lane boundaries, preserving their elevation and height profiles. Railings and barriers with subtype `guardRail` use the GUARD_RAIL classification; other barriers use BARRIER.
-- For repeated barriers/railings with closed outlines, connect instance reference positions with one OSI BARRIER boundary instead of tracing each footprint. Non-repeated outlines retain vertex-based boundaries.
-- Preserve and repeat authored road-object outlines with nominally zero gap for `distance="0"`, retaining outline scaling. Without an authored outline, sweep the repeat/object width and height as a continuous profile.
-- Fix repeated `cornerRoad` outlines being shifted by the object's `s`/`t`: preserve their initial absolute road coordinates and apply only repeat progression and scaling.
-- object `s`/`t` is used for geometric reference point when repeating individual instances and for any lane_boundary
-- Align OpenDRIVE object models and bounding boxes with their specified pitch and roll, and support `perpToRoad`, including outlines and continuous profiles. OSI represents curved outlines using planar approximations.
+### 2026-12-18 Version 3.13.0
 
-- Support dateTime, unsignedInt and unsignedShort parameters and variables.
-- Validate parameter value constraint groups after startup overrides and catalog assignments; violations prevent scenario execution.
-  The `--value_constraint_mode` option currently supports `error`, `warn` and `snap`
-- Automatically resample stochastic distribution runs on constraint violations, up to 1000 retries per run (configure with `--resampling_count`.
+New features:
+- Support parameter value constraints functionality
+  - options how to handle broken constraint: halt, adapt or ignore
+  - see [User guide - Parameter value constraints](https://esmini.github.io/scenario-features.html#_parameter_value_constraints)
+- Support dateTime, unsignedInt and unsignedShort parameters and variables
+- Make followGhost controller react to overrideControllerValueAction
+  - steering and/or pedals overriding ghost trail following (per domain)
 
+New behaviors:
+- Align ghost heading to driving direction after restart
+
+Improvements and fixes:
+- Report OpenDRIVE barrier and railing objects also as OSI lane boundaries ([PR #792](https://github.com/esmini/esmini/pull/792))
+  - OpenDRIVE laneType `railing` and `barrier` + `subType "guardRail"` map to OSI GUARD_RAIL
+- Split continuous road objects into multiple OSI polygons at individual elevation
+  - also applies to tunnels
+  - enables following road elevation changes
+  - circumvents OSI limitation of flat polygons (all vertices on same elevation)
+- Avoid repeated ghost restarts after override deactivation
+- Represent generated tunnel walls and roofs with individually elevated OSI segments
+- Add Support for OpenDRIVE object `perpToRoad` attribute
+  - allows for aligning pitch to road inclination (strict vertical is default)
+- Fix different (wrong) pitch of road object stand-in model
+- Use `Repeat` s/t (not `Object`'s) as reference point for instances and lane_boundary
+- Add osi2txth skill for Copilot agent work
+- Fix wrong OSI elevation of outline objects
+- Skip blueprint/original road object when repeating
+- Add support for a few lane additional lane boundary types
+- Bump ALKS submodule and use new submodule [repo](https://github.com/openMSL/sl-3-1-osc-alks-scenarios)
+  - new folder associated with new repo, old `OSC-ALKS-scenarios` folder can be removed.
+
+Info added to [Related work](https://github.com/esmini/esmini#related-work):
+- [osithree](https://osithree.pages.dev/) is a OSI ground-truth 3D visualizer
+- [esmini WASM](https://esmini.github.io/esmini-wasm/) is an experimental, very limited, web-based OpenSCENARIO viewer
 
 ### 2026-12-08 Version 3.12.2
 
