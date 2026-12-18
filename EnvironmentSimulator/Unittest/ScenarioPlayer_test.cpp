@@ -2495,13 +2495,16 @@ TEST(OSI, TestRailingLaneBoundaries)
     for (const auto& boundary : gt->lane_boundary())
     {
         EXPECT_TRUE(ids.insert(boundary.id().value()).second);
-        if (boundary.classification().type() == osi3::LaneBoundary_Classification_Type_TYPE_BARRIER)
+        if (boundary.classification().type() == osi3::LaneBoundary_Classification_Type_TYPE_BARRIER ||
+            boundary.classification().type() == osi3::LaneBoundary_Classification_Type_TYPE_GUARD_RAIL)
         {
             barriers.push_back(&boundary);
         }
     }
     ASSERT_EQ(barriers.size(), 6u);
     const auto& continuous = *barriers.front();
+    EXPECT_EQ(continuous.classification().type(), osi3::LaneBoundary_Classification_Type_TYPE_GUARD_RAIL);
+    EXPECT_THAT(continuous.source_reference(0).identifier(), ::testing::Contains("object_id:1"));
     ASSERT_EQ(continuous.boundary_line_size(), 3);
     for (int i = 0; i < 3; i++)
     {
@@ -2515,6 +2518,7 @@ TEST(OSI, TestRailingLaneBoundaries)
     for (unsigned int i = 0; i < 3; i++)
     {
         const auto& boundary = *barriers[1 + i];
+        EXPECT_EQ(boundary.classification().type(), osi3::LaneBoundary_Classification_Type_TYPE_GUARD_RAIL);
         EXPECT_THAT(boundary.source_reference(0).identifier(), ::testing::Contains("object_id:2"));
         ASSERT_EQ(boundary.boundary_line_size(), 2);
         for (int j = 0; j < 2; j++)
@@ -2530,6 +2534,7 @@ TEST(OSI, TestRailingLaneBoundaries)
     for (unsigned int i = 0; i < 2; i++)
     {
         const auto& boundary = *barriers[4 + i];
+        EXPECT_EQ(boundary.classification().type(), osi3::LaneBoundary_Classification_Type_TYPE_BARRIER);
         EXPECT_THAT(boundary.source_reference(0).identifier(), ::testing::Contains("object_id:3"));
         ASSERT_EQ(boundary.boundary_line_size(), 2);
         EXPECT_NEAR(boundary.boundary_line(0).position().x(), 40.0 + 10.0 * i, 1e-9);
@@ -2563,7 +2568,7 @@ TEST(OSI, PerpendicularRailingLaneBoundaryOnSlope)
     int count = 0;
     for (const auto& boundary : gt->lane_boundary())
     {
-        if (boundary.classification().type() != osi3::LaneBoundary_Classification_Type_TYPE_BARRIER)
+        if (boundary.classification().type() != osi3::LaneBoundary_Classification_Type_TYPE_GUARD_RAIL)
         {
             continue;
         }
@@ -2724,8 +2729,8 @@ TEST(OSI, TestRepeatedClosedOutlineReferenceBoundary)
             std::vector<const osi3::LaneBoundary*> boundaries;
             for (const auto& boundary : gt->lane_boundary())
             {
-                if (boundary.classification().type() == osi3::LaneBoundary_Classification_Type_TYPE_BARRIER &&
-                    boundary.source_reference(0).identifier(1) == "object_id:2")
+                if (boundary.source_reference_size() > 0 && boundary.source_reference(0).identifier_size() > 1 &&
+                    boundary.source_reference(0).identifier(0) == "object_type:object" && boundary.source_reference(0).identifier(1) == "object_id:2")
                 {
                     boundaries.push_back(&boundary);
                 }
@@ -2737,6 +2742,9 @@ TEST(OSI, TestRepeatedClosedOutlineReferenceBoundary)
             }
             ASSERT_EQ(boundaries.size(), 1u);
             const auto& boundary = *boundaries.front();
+            EXPECT_EQ(boundary.classification().type(),
+                      std::string(type) == "railing" ? osi3::LaneBoundary_Classification_Type_TYPE_GUARD_RAIL
+                                                     : osi3::LaneBoundary_Classification_Type_TYPE_BARRIER);
             ASSERT_EQ(boundary.boundary_line_size(), static_cast<int>(instances.size()));
             EXPECT_EQ(boundary.source_reference(0).type(), "net.asam.opendrive");
             for (size_t i = 0; i < instances.size(); i++)
