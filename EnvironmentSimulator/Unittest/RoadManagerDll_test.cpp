@@ -1327,6 +1327,80 @@ TEST(PositionHandle, TestPermanentHandle)
     RM_Close();
 }
 
+// Move from road 1 into the junction n_runs times, return how many times each connecting road (id 10, 11, ...) was chosen
+static std::vector<int> CountJunctionChoices(int n_conn, double junction_selector_angle, int n_runs, std::vector<id_t>* sequence = nullptr)
+{
+    std::vector<int> count(static_cast<size_t>(n_conn), 0);
+    int              handle = RM_CreatePosition();
+    RM_PositionData  pos_data;
+
+    for (int i = 0; i < n_runs; i++)
+    {
+        RM_SetLanePosition(handle, 1, -1, 0.0, 95.0, true);
+        RM_PositionMoveForward(handle, 10.0, junction_selector_angle);
+        RM_GetPositionData(handle, &pos_data);
+        count[pos_data.roadId - 10]++;
+        if (sequence != nullptr)
+        {
+            sequence->push_back(pos_data.roadId);
+        }
+    }
+
+    return count;
+}
+
+TEST(TestJunctionSelector, TestSeedOptionMakesChoicesRepeatable)
+{
+    const char* odr_file = "../../../EnvironmentSimulator/Unittest/xodr/junction_tie_3way.xodr";
+
+    RM_SetOptionValuePersistent("seed", "42");
+
+    std::vector<id_t> sequence0;
+    ASSERT_EQ(RM_Init(odr_file), 0);
+    CountJunctionChoices(3, 0.0, 30, &sequence0);
+    RM_Close();
+
+    // Init again with the same seed, expect the same sequence of choices
+    std::vector<id_t> sequence1;
+    ASSERT_EQ(RM_Init(odr_file), 0);
+    CountJunctionChoices(3, 0.0, 30, &sequence1);
+    RM_Close();
+
+    RM_UnsetOption("seed");
+
+    EXPECT_EQ(sequence0, sequence1);
+}
+
+TEST(TestJunctionSelector, TestTiedConnectionsAreChosenUniformly)
+{
+    const char* odr_file_3way = "../../../EnvironmentSimulator/Unittest/xodr/junction_tie_3way.xodr";
+    const char* odr_file_2way = "../../../EnvironmentSimulator/Unittest/xodr/junction_tie_2way_near_equal.xodr";
+    const int   n_runs        = 3000;
+
+    RM_SetOptionValuePersistent("seed", "42");
+
+    // Three connecting roads with identical exit heading: each should be chosen with probability 1/3
+    ASSERT_EQ(RM_Init(odr_file_3way), 0);
+    std::vector<int> count = CountJunctionChoices(3, 0.0, n_runs);
+    for (int c : count)
+    {
+        EXPECT_NEAR(static_cast<double>(c) / n_runs, 1.0 / 3.0, 0.04);
+    }
+    RM_Close();
+
+    // Two connecting roads whose exit heading differ less than SMALL_NUMBER, e.g. due to float precision.
+    // Regardless of selector angle and connection order, both should be chosen with probability 1/2
+    ASSERT_EQ(RM_Init(odr_file_2way), 0);
+    for (double angle : {0.0, M_PI_2, M_PI, 3 * M_PI_2})
+    {
+        count = CountJunctionChoices(2, angle, n_runs);
+        EXPECT_NEAR(static_cast<double>(count[0]) / n_runs, 0.5, 0.04) << "angle " << angle;
+    }
+    RM_Close();
+
+    RM_UnsetOption("seed");
+}
+
 int main(int argc, char** argv)
 {
     testing::InitGoogleTest(&argc, argv);
