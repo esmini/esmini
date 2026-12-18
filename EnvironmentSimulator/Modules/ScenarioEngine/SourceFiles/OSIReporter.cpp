@@ -2801,9 +2801,11 @@ int OSIReporter::UpdateOSILaneBoundaryWithInstances(const RoadObjectInstances *o
             {
                 osi3::LaneBoundary *boundary = obj_osi_internal.static_gt->add_lane_boundary();
                 boundary->mutable_id()->set_value(GetNewGlobalId());
-                boundary->mutable_classification()->set_type(object->GetType() == roadmanager::RMObject::ObjectType::RAILING
-                                                                 ? osi3::LaneBoundary_Classification_Type_TYPE_GUARD_RAIL
-                                                                 : osi3::LaneBoundary_Classification_Type_TYPE_BARRIER);
+                boundary->mutable_classification()->set_type(
+                    object->GetType() == roadmanager::RMObject::ObjectType::RAILING ||
+                            (object->GetType() == roadmanager::RMObject::ObjectType::BARRIER && object->GetSubType() == "guardRail")
+                        ? osi3::LaneBoundary_Classification_Type_TYPE_GUARD_RAIL
+                        : osi3::LaneBoundary_Classification_Type_TYPE_BARRIER);
                 auto source_reference = boundary->add_source_reference();
                 source_reference->set_type(SOURCE_REF_TYPE_ODR);
                 source_reference->add_identifier("object_type:object");

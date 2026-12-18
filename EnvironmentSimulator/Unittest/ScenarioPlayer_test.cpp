@@ -2544,6 +2544,51 @@ TEST(OSI, TestRailingLaneBoundaries)
     EXPECT_DOUBLE_EQ(barriers[4]->boundary_line(1).height(), 2.0);
 }
 
+TEST(OSI, GuardRailBarrierLaneBoundaryClassification)
+{
+    ScenarioEngine engine("../../../EnvironmentSimulator/Unittest/xosc/stationary_objects.xosc");
+    ASSERT_TRUE(Position::LoadOpenDriveFromXMLString(R"(
+        <OpenDRIVE>
+            <header revMajor="1" revMinor="8"/>
+            <road id="1" length="30" junction="-1">
+                <planView><geometry s="0" x="0" y="0" hdg="0" length="30"><line/></geometry></planView>
+                <lanes><laneSection s="0"><center><lane id="0" type="none" level="false"/></center></laneSection></lanes>
+                <objects>
+                    <object id="1" type="barrier" subtype="guardRail" s="2" t="2" length="2" width="0.5" height="1"/>
+                    <object id="2" type="barrier" subtype="concrete" s="6" t="2" length="2" width="0.5" height="1"/>
+                    <object id="3" type="barrier" s="10" t="2" length="2" width="0.5" height="1"/>
+                    <object id="4" type="railing" s="14" t="2" length="2" width="0.5" height="1"/>
+                    <object id="5" type="pole" subtype="guardRail" s="18" t="2" length="2" width="0.5" height="1"/>
+                </objects>
+            </road>
+        </OpenDRIVE>)"));
+    OSIReporter reporter(&engine);
+    ASSERT_EQ(reporter.UpdateOSIGroundTruth({}), 0);
+    const auto* gt = reinterpret_cast<const osi3::GroundTruth*>(reporter.GetOSIGroundTruthRaw());
+    ASSERT_NE(gt, nullptr);
+    std::set<std::string> object_ids;
+    for (const auto& boundary : gt->lane_boundary())
+    {
+        if (boundary.source_reference_size() == 0 || boundary.source_reference(0).identifier_size() < 2 ||
+            boundary.source_reference(0).identifier(0) != "object_type:object")
+        {
+            continue;
+        }
+        const auto& id = boundary.source_reference(0).identifier(1);
+        EXPECT_TRUE(object_ids.insert(id).second);
+        if (id == "object_id:1" || id == "object_id:4")
+        {
+            EXPECT_EQ(boundary.classification().type(), osi3::LaneBoundary_Classification_Type_TYPE_GUARD_RAIL);
+        }
+        else
+        {
+            EXPECT_TRUE(id == "object_id:2" || id == "object_id:3");
+            EXPECT_EQ(boundary.classification().type(), osi3::LaneBoundary_Classification_Type_TYPE_BARRIER);
+        }
+    }
+    EXPECT_EQ(object_ids, (std::set<std::string>{"object_id:1", "object_id:2", "object_id:3", "object_id:4"}));
+}
+
 TEST(OSI, PerpendicularRailingLaneBoundaryOnSlope)
 {
     ScenarioEngine engine("../../../EnvironmentSimulator/Unittest/xosc/stationary_objects.xosc");
