@@ -193,12 +193,12 @@ class TestSuite(unittest.TestCase):
         try:
             self.assertTrue(osi.read_next_message())
             gt = osi.osi_msg
-            barriers = [boundary for boundary in gt.lane_boundary
-                        if boundary.classification.type == boundary.classification.TYPE_BARRIER]
-            self.assertEqual(len(barriers), 2)
+            guardrails = [boundary for boundary in gt.lane_boundary
+                          if boundary.classification.type == boundary.classification.TYPE_GUARD_RAIL]
+            self.assertEqual(len(guardrails), 2)
             ids = {obj.id.value for obj in gt.stationary_object}
             ids.update(lane.id.value for lane in gt.lane)
-            for boundary, object_id in zip(barriers, (4, 5)):
+            for boundary, object_id in zip(guardrails, (4, 5)):
                 self.assertNotIn(boundary.id.value, ids)
                 ids.add(boundary.id.value)
                 self.assertIn(f"object_id:{object_id}", boundary.source_reference[0].identifier)
