@@ -335,6 +335,10 @@ void AssignRouteAction::ReplaceObjectRefs(Object* obj1, Object* obj2)
 void FollowTrajectoryAction::Start(double simTime)
 {
     OSCAction::Start(simTime);
+    motion_segment_index_        = -1;
+    motion_acceleration_         = 0.0;
+    motion_start_speed_          = 0.0;
+    motion_standstill_remaining_ = 0.0;
 
     // Check whether to ignore heading for trajectory motion direction. Prioritize option over object property.
     if (SE_Env::Inst().GetOptions().GetOptionSet("ignore_heading_for_traj_motion"))
@@ -528,10 +532,13 @@ void FollowTrajectoryAction::Step(double simTime, double dt)
     //     open trajectories simply ends when s >= length of trajectory
     // Trajectories with time stamps:
     //     always ends when time >= trajectory duration (last timestamp)
-    if (((timing_domain_ == TimingDomain::NONE && !traj_->closed_) && dt > 0.0 &&
-         ((movingDirection_ * fabs(object_->GetSpeed()) > 0.0 && object_->pos_.GetTrajectoryS() > (traj_->GetLength() - SMALL_NUMBER)) ||
-          (movingDirection_ * fabs(object_->GetSpeed()) < 0.0 && object_->pos_.GetTrajectoryS() < SMALL_NUMBER))) ||
-        (timing_domain_ != TimingDomain::NONE && time_ + timeOffset > traj_->GetStartTime() + traj_->GetDuration() - SMALL_NUMBER))
+    bool motionTrajectoryEnd = timing_domain_ == TimingDomain::NONE && traj_->HasMotion() && !traj_->closed_ && dt > 0.0 &&
+                               object_->pos_.GetTrajectoryS() >= traj_->GetLength() - SMALL_NUMBER;
+    if (motionTrajectoryEnd ||
+        (((timing_domain_ == TimingDomain::NONE && !traj_->closed_) && dt > 0.0 &&
+          ((movingDirection_ * fabs(object_->GetSpeed()) > 0.0 && object_->pos_.GetTrajectoryS() > (traj_->GetLength() - SMALL_NUMBER)) ||
+           (movingDirection_ * fabs(object_->GetSpeed()) < 0.0 && object_->pos_.GetTrajectoryS() < SMALL_NUMBER))) ||
+         (timing_domain_ != TimingDomain::NONE && time_ + timeOffset > traj_->GetStartTime() + traj_->GetDuration() - SMALL_NUMBER)))
     {
         // Reached end, or start, of trajectory
         double remaningDistance = 0.0;
@@ -573,19 +580,152 @@ void scenarioengine::FollowTrajectoryAction::Move(double simTime, double dt)
     movingDirection_     = 1;  // init to forward motion, will be re-evalutated for non-timestamp modes
     int headingDirection = (GetAbsAngleDifference(object_->pos_.GetH(), traj_->GetHTrue()) > M_PI_2 + SMALL_NUMBER) ? -1 : 1;
 
-    // Move along trajectory
-    if (
-        // Ignore any timing info in trajectory
-        timing_domain_ == TimingDomain::NONE ||
-        // Speed is controlled elsewhere - just follow trajectory with current speed
-        (object_->IsControllerModeOnDomains(ControlOperationMode::MODE_OVERRIDE, static_cast<unsigned int>(ControlDomainMasks::DOMAIN_MASK_LONG))))
+    bool longitudinalOverride =
+        object_->IsControllerModeOnDomains(ControlOperationMode::MODE_OVERRIDE, static_cast<unsigned int>(ControlDomainMasks::DOMAIN_MASK_LONG));
+    bool motionEnabled = traj_->HasMotion() && !longitudinalOverride;
+
+    auto integrateDistance = [](double speed, double acceleration, double motion_dt)
     {
-        // determine moving direction based on segment inital heading, in addition to speed sign
-        movingDirection_ = SIGN(object_->GetSpeed()) * initialHeadingSign_;
-        object_->pos_.MoveTrajectoryDS(movingDirection_ * fabs(object_->speed_) * dt);
+        double endSpeed = speed + acceleration * motion_dt;
+        if (speed * endSpeed < 0.0 && fabs(acceleration) > SMALL_NUMBER)
+        {
+            double timeToZero = -speed / acceleration;
+            return 0.5 * fabs(speed) * timeToZero + 0.5 * fabs(endSpeed) * (motion_dt - timeToZero);
+        }
+        return 0.5 * (fabs(speed) + fabs(endSpeed)) * motion_dt;
+    };
+
+    auto updateMotion = [&](double motion_dt)
+    {
+        int                                      motionSegment = traj_->GetMotionSegment();
+        roadmanager::ClothoidSplineShape::Motion motion        = traj_->GetMotion();
+        if (motionSegment != motion_segment_index_)
+        {
+            motion_start_speed_          = motion.has_speed ? motion.speed : object_->GetSpeed();
+            motion_acceleration_         = motion.has_acceleration ? motion.acceleration : 0.0;
+            motion_standstill_remaining_ = motion.standstill_duration;
+            motion_segment_index_        = motionSegment;
+            if (motion_standstill_remaining_ <= SMALL_NUMBER)
+            {
+                object_->SetSpeed(motion_start_speed_);
+            }
+        }
+
+        double active_dt = motion_dt;
+        if (motion_standstill_remaining_ > SMALL_NUMBER)
+        {
+            double standstill_dt = std::min(active_dt, motion_standstill_remaining_);
+            motion_standstill_remaining_ -= standstill_dt;
+            active_dt -= standstill_dt;
+            object_->SetSpeed(0.0);
+            if (motion_standstill_remaining_ <= SMALL_NUMBER)
+            {
+                motion_standstill_remaining_ = 0.0;
+                object_->SetSpeed(motion_start_speed_);
+            }
+        }
+
+        double distance = 0.0;
+        if (active_dt > SMALL_NUMBER)
+        {
+            double speed = object_->GetSpeed();
+            if (motion.has_middle_speed && motion.segment_length > SMALL_NUMBER && motion.segment_progress < 0.5 - SMALL_NUMBER)
+            {
+                double middle_distance = std::max(0.0, motion.segment_length * (0.5 - motion.segment_progress));
+                double acceleration    = motion_acceleration_;
+                if (!motion.has_acceleration)
+                {
+                    double start_speed  = motion_start_speed_;
+                    double middle_speed = motion.middle_speed;
+                    double half_length  = motion.segment_length * 0.5;
+                    if (start_speed * middle_speed < 0.0)
+                    {
+                        acceleration =
+                            -(start_speed < 0.0 ? -1.0 : 1.0) * (start_speed * start_speed + middle_speed * middle_speed) / (2.0 * half_length);
+                    }
+                    else
+                    {
+                        double direction =
+                            middle_speed < -SMALL_NUMBER ? -1.0 : (middle_speed > SMALL_NUMBER ? 1.0 : (start_speed < 0.0 ? -1.0 : 1.0));
+                        acceleration = direction * (middle_speed * middle_speed - start_speed * start_speed) / (2.0 * half_length);
+                    }
+                }
+
+                double end_speed = speed + acceleration * active_dt;
+                distance         = integrateDistance(speed, acceleration, active_dt);
+                if (distance >= middle_distance - SMALL_NUMBER)
+                {
+                    distance  = middle_distance;
+                    end_speed = motion.middle_speed;
+                }
+                object_->SetSpeed(end_speed);
+            }
+            else
+            {
+                if (motion.has_middle_speed)
+                {
+                    object_->SetSpeed(motion.middle_speed);
+                    speed = motion.middle_speed;
+                }
+                if (motion.has_middle_acceleration && motion.segment_progress >= 0.5 - SMALL_NUMBER)
+                {
+                    motion_acceleration_ = motion.middle_acceleration;
+                }
+                else if (motion.has_middle_speed && !motion.has_middle_acceleration)
+                {
+                    motion_acceleration_ = 0.0;
+                }
+                double end_speed = speed + motion_acceleration_ * active_dt;
+                distance         = integrateDistance(speed, motion_acceleration_, active_dt);
+                object_->SetSpeed(end_speed);
+            }
+        }
+
+        double headingSpeed = object_->GetSpeed();
+        if (fabs(headingSpeed) <= SMALL_NUMBER)
+        {
+            if (motion.has_speed && fabs(motion.speed) > SMALL_NUMBER)
+            {
+                headingSpeed = motion.speed;
+            }
+            else if (motion.has_middle_speed && fabs(motion.middle_speed) > SMALL_NUMBER)
+            {
+                headingSpeed = motion.middle_speed;
+            }
+            else if (motion.has_acceleration && fabs(motion.acceleration) > SMALL_NUMBER)
+            {
+                headingSpeed = motion.acceleration;
+            }
+            else if (motion.has_middle_acceleration && fabs(motion.middle_acceleration) > SMALL_NUMBER)
+            {
+                headingSpeed = motion.middle_acceleration;
+            }
+        }
+        object_->pos_.SetHeading(GetAngleInInterval2PI(traj_->GetHTrue() + (headingSpeed < -SMALL_NUMBER ? M_PI : 0.0)));
+        return distance;
+    };
+
+    // Move along trajectory
+    if (timing_domain_ == TimingDomain::NONE || longitudinalOverride)
+    {
+        if (motionEnabled)
+        {
+            updateMotion(0.0);
+            double ds        = updateMotion(dt);
+            movingDirection_ = 1;
+            object_->pos_.MoveTrajectoryDS(ds);
+            updateMotion(0.0);
+        }
+        else
+        {
+            // determine moving direction based on segment inital heading, in addition to speed sign
+            movingDirection_ = SIGN(object_->GetSpeed()) * initialHeadingSign_;
+            object_->pos_.MoveTrajectoryDS(movingDirection_ * fabs(object_->speed_) * dt);
+        }
     }
     else
     {
+        int oldMotionSegment = traj_->GetMotionSegment();
         if (timing_domain_ == TimingDomain::TIMING_RELATIVE)
         {
             // Relative timing domain: trajectory time runs relative to when THIS action started,
@@ -601,11 +741,15 @@ void scenarioengine::FollowTrajectoryAction::Move(double simTime, double dt)
             }
             object_->pos_.SetTrajectoryPosByTime(time_ + timeOffset + timing_offset_);
         }
-        // calculate and update actual speed only while not reached end of trajectory,
-        // since the movement is based on remaining length of trajectory, not speed
-        if ((dt > SMALL_NUMBER) &&  // skip speed update if timestep is zero
-            (time_ + timeOffset < traj_->GetStartTime() + traj_->GetDuration() + SMALL_NUMBER))
+        if (motionEnabled)
         {
+            updateMotion(traj_->GetMotionSegment() == oldMotionSegment ? dt : 0.0);
+        }
+        else if ((dt > SMALL_NUMBER) &&  // skip speed update if timestep is zero
+                 (time_ + timeOffset < traj_->GetStartTime() + traj_->GetDuration() + SMALL_NUMBER))
+        {
+            // calculate and update actual speed only while not reached end of trajectory,
+            // since the movement is based on remaining length of trajectory, not speed
             movingDirection_ = SIGN(object_->pos_.GetTrajectoryS() - old_s);
             object_->SetSpeed(movingDirection_ * headingDirection * fabs(object_->pos_.GetTrajectoryS() - old_s) / dt);
         }
