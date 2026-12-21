@@ -1,0 +1,124 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="OpenScenario.xsd">
+  <FileHeader description="dsc_scenario" author="blender_dsc" revMajor="1" revMinor="5" date="2026-11-04T23:42:06.770094" />
+  <CatalogLocations>
+    <VehicleCatalog>
+      <Directory path="../xosc/Catalogs/Vehicles" />
+    </VehicleCatalog>
+  </CatalogLocations>
+  <RoadNetwork>
+    <LogicFile filepath="../xodr/parking_trajectory.xodr" />
+  </RoadNetwork>
+  <Entities>
+    <ScenarioObject name="car_0">
+      <CatalogReference catalogName="VehicleCatalog" entryName="car_white" />
+    </ScenarioObject>
+    <ScenarioObject name="car_1">
+      <CatalogReference catalogName="VehicleCatalog" entryName="car_red" />
+    </ScenarioObject>
+    <ScenarioObject name="car_2">
+      <CatalogReference catalogName="VehicleCatalog" entryName="car_blue" />
+    </ScenarioObject>
+  </Entities>
+  <Storyboard>
+    <Init>
+      <Actions>
+        <Private entityRef="car_0">
+          <PrivateAction>
+            <TeleportAction>
+              <Position>
+                <WorldPosition x="-12.581693648574218" y="14.771535873413087" z="1.9073486328125e-06" h="1.1623604319773675" />
+              </Position>
+            </TeleportAction>
+          </PrivateAction>
+        </Private>
+        <Private entityRef="car_1">
+          <PrivateAction>
+            <TeleportAction>
+              <Position>
+                <WorldPosition x="-2.7827396392822266" y="11.011064529418945" z="0.0" h="1.2293841828707042" />
+              </Position>
+            </TeleportAction>
+          </PrivateAction>
+        </Private>
+        <Private entityRef="car_2">
+          <PrivateAction>
+            <TeleportAction>
+              <Position>
+                <WorldPosition x="0.7133697867393494" y="6.802948474884033" z="0.0" h="2.779802555489528" />
+              </Position>
+            </TeleportAction>
+          </PrivateAction>
+          <PrivateAction>
+            <TeleportAction>
+              <Position>
+                <RelativeRoadPosition entityRef="car_2" ds="0.0" dt="0.0">
+                  <Orientation h="2.779802555489528" p="0.0" r="0.0" type="absolute" />
+                </RelativeRoadPosition>
+              </Position>
+            </TeleportAction>
+          </PrivateAction>
+          <PrivateAction>
+            <LongitudinalAction>
+              <SpeedAction>
+                <SpeedActionDynamics dynamicsShape="step" value="1.0" dynamicsDimension="time" />
+                <SpeedActionTarget>
+                  <AbsoluteTargetSpeed value="13.88888888888889" />
+                </SpeedActionTarget>
+              </SpeedAction>
+            </LongitudinalAction>
+          </PrivateAction>
+          <PrivateAction>
+            <LateralAction>
+              <LaneChangeAction>
+                <LaneChangeActionDynamics dynamicsShape="cubic" value="2.0" dynamicsDimension="rate" />
+                <LaneChangeTarget>
+                  <RelativeTargetLane value="0" entityRef="car_2" />
+                </LaneChangeTarget>
+              </LaneChangeAction>
+            </LateralAction>
+          </PrivateAction>
+          <PrivateAction>
+            <RoutingAction>
+              <FollowTrajectoryAction>
+                <TrajectoryRef>
+                  <Trajectory name="trajectory_3" closed="false">
+                    <Shape>
+                      <ClothoidSpline>
+                        <ClothoidSplineSegment curvatureStart="1.1279846795306598e-17" curvatureEnd="-0.09171403296154741" length="9.84253638167414" hOffset="0.0">
+                          <PositionStart>
+                            <WorldPosition x="0.7133697867393494" y="6.802948474884033" z="0.30000001192092896" h="2.7798025554895283" />
+                          </PositionStart>
+                          <MotionStart speed_longitudinal="1.0" />
+                        </ClothoidSplineSegment>
+                        <ClothoidSplineSegment curvatureStart="1.0179774423173158e-16" curvatureEnd="-0.3831594397900065" length="4.362466115547133" hOffset="0.0" standstillDuration="3.0">
+                          <PositionStart>
+                            <WorldPosition x="-7.7896857261657715" y="11.58132553100586" z="0.30000001192092896" h="-0.8131394511673111" />
+                          </PositionStart>
+                          <MotionStart speed_longitudinal="0.0" />
+                          <MotionMiddle speed_longitudinal="-1.0" />
+                        </ClothoidSplineSegment>
+                        <ClothoidSplineSegment curvatureStart="8.227336642532635e-17" curvatureEnd="-0.12306682661935328" length="4.048295601102551" hOffset="0.0" standstillDuration="3.0">
+                          <PositionStart>
+                            <WorldPosition x="-5.834239959716797" y="7.832094192504883" z="0.30000001192092896" h="1.4926931659545195" />
+                          </PositionStart>
+                          <MotionStart speed_longitudinal="0.0" />
+                          <MotionMiddle speed_longitudinal="1.0" />
+                        </ClothoidSplineSegment>
+                        <MotionEnd speed_longitudinal="0.0" />
+                      </ClothoidSpline>
+                    </Shape>
+                  </Trajectory>
+                </TrajectoryRef>
+                <TimeReference>
+                  <None />
+                </TimeReference>
+                <TrajectoryFollowingMode followingMode="follow" />
+              </FollowTrajectoryAction>
+            </RoutingAction>
+          </PrivateAction>
+        </Private>
+      </Actions>
+    </Init>
+  </Storyboard>
+</OpenSCENARIO>

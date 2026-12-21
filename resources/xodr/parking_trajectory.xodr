@@ -1,0 +1,1778 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenDRIVE>
+    <header name="parking_trajectory" revMajor="1" revMinor="9" date="2026-11-04 23:42:06.761943" north="0.0" south="0.0" east="0.0" west="0.0"/>
+    <road rule="RHT" id="1" junction="-1" length="131.8216716818701">
+        <link/>
+        <planView>
+            <geometry s="0" x="22.073659896850586" y="-3.151937484741211" hdg="2.7798028884917585" length="131.8216716818701">
+                <line/>
+            </geometry>
+        </planView>
+        <elevationProfile>
+            <elevation s="0" a="0.0" b="0" c="0" d="0"/>
+        </elevationProfile>
+        <lateralProfile/>
+        <lanes>
+            <laneOffset s="0" a="0.0" b="0.0" c="0.0" d="-0.0"/>
+            <laneSection s="0">
+                <left>
+                    <lane id="5" type="sidewalk" level="false">
+                        <link/>
+                        <width a="2.0" b="0.0" c="0.0" d="0.0" sOffset="0"/>
+                        <roadMark sOffset="0" type="none" weight="standard" color="standard"/>
+                        <height inner="0.12" outer="0.12" sOffset="0"/>
+                    </lane>
+                    <lane id="4" type="curb" level="false">
+                        <link/>
+                        <width a="0.15" b="0.0" c="0.0" d="0.0" sOffset="0"/>
+                        <roadMark sOffset="0" type="none" weight="standard" color="standard"/>
+                        <height inner="0.12" outer="0.12" sOffset="0"/>
+                    </lane>
+                    <lane id="3" type="border" level="false">
+                        <link/>
+                        <width a="0.16" b="0.0" c="0.0" d="0.0" sOffset="0"/>
+                        <roadMark sOffset="0" type="none" weight="standard" color="standard"/>
+                    </lane>
+                    <lane id="2" type="parking" level="false">
+                        <link/>
+                        <width a="5.2" b="0.0" c="0.0" d="0.0" sOffset="0"/>
+                        <roadMark sOffset="0" type="none" weight="standard" color="standard"/>
+                    </lane>
+                    <lane id="1" type="driving" level="false">
+                        <link/>
+                        <width a="3.5" b="0.0" c="0.0" d="0.0" sOffset="0"/>
+                        <roadMark sOffset="0" type="none" weight="standard" color="standard"/>
+                    </lane>
+                </left>
+                <center>
+                    <lane id="0" type="none" level="false">
+                        <roadMark sOffset="0" type="broken" weight="standard" color="white">
+                            <type name="broken" width="0.12">
+                                <line length="3.0" space="6.0" tOffset="0" width="0.12" sOffset="0"/>
+                            </type>
+                        </roadMark>
+                    </lane>
+                </center>
+                <right>
+                    <lane id="-1" type="driving" level="false">
+                        <link/>
+                        <width a="3.5" b="0.0" c="0.0" d="0.0" sOffset="0"/>
+                        <roadMark sOffset="0" type="none" weight="standard" color="standard"/>
+                    </lane>
+                    <lane id="-2" type="parking" level="false">
+                        <link/>
+                        <width a="5.2" b="0.0" c="0.0" d="0.0" sOffset="0"/>
+                        <roadMark sOffset="0" type="none" weight="standard" color="standard"/>
+                    </lane>
+                    <lane id="-3" type="border" level="false">
+                        <link/>
+                        <width a="0.16" b="0.0" c="0.0" d="0.0" sOffset="0"/>
+                        <roadMark sOffset="0" type="none" weight="standard" color="standard"/>
+                    </lane>
+                    <lane id="-4" type="curb" level="false">
+                        <link/>
+                        <width a="0.15" b="0.0" c="0.0" d="0.0" sOffset="0"/>
+                        <roadMark sOffset="0" type="none" weight="standard" color="standard"/>
+                        <height inner="0.12" outer="0.12" sOffset="0"/>
+                    </lane>
+                    <lane id="-5" type="sidewalk" level="false">
+                        <link/>
+                        <width a="2.0" b="0.0" c="0.0" d="0.0" sOffset="0"/>
+                        <roadMark sOffset="0" type="none" weight="standard" color="standard"/>
+                        <height inner="0.12" outer="0.12" sOffset="0"/>
+                    </lane>
+                </right>
+            </laneSection>
+        </lanes>
+        <objects>
+            <object id="0" s="3.4861535921622018" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_0" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="0">
+                        <cornerRoad s="2.2361535921622018" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="4.736153592162202" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="4.736153592162202" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="2.2361535921622018" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="1" s="5.986153592162202" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_1" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="1">
+                        <cornerRoad s="4.736153592162202" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="7.236153592162202" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="7.236153592162202" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="4.736153592162202" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="2" s="8.486153592162202" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_2" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="2">
+                        <cornerRoad s="7.236153592162202" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="9.736153592162202" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="9.736153592162202" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="7.236153592162202" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="3" s="10.986153592162202" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_3" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="3">
+                        <cornerRoad s="9.736153592162202" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="12.236153592162202" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="12.236153592162202" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="9.736153592162202" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="4" s="13.486153592162202" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_4" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="4">
+                        <cornerRoad s="12.236153592162202" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="14.736153592162202" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="14.736153592162202" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="12.236153592162202" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="5" s="15.986153592162202" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_5" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="5">
+                        <cornerRoad s="14.736153592162202" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="17.236153592162204" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="17.236153592162204" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="14.736153592162202" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="6" s="18.486153592162204" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_6" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="6">
+                        <cornerRoad s="17.236153592162204" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="19.736153592162204" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="19.736153592162204" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="17.236153592162204" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="7" s="20.986153592162204" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_7" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="7">
+                        <cornerRoad s="19.736153592162204" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="22.236153592162204" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="22.236153592162204" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="19.736153592162204" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="8" s="23.486153592162204" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_8" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="8">
+                        <cornerRoad s="22.236153592162204" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="24.736153592162204" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="24.736153592162204" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="22.236153592162204" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="9" s="25.986153592162204" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_9" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="9">
+                        <cornerRoad s="24.736153592162204" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="27.236153592162204" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="27.236153592162204" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="24.736153592162204" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="10" s="28.486153592162204" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_10" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="10">
+                        <cornerRoad s="27.236153592162204" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="29.736153592162204" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="29.736153592162204" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="27.236153592162204" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="11" s="30.986153592162204" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_11" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="11">
+                        <cornerRoad s="29.736153592162204" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="32.2361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="32.2361535921622" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="29.736153592162204" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="12" s="33.4861535921622" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_12" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="12">
+                        <cornerRoad s="32.2361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="34.7361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="34.7361535921622" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="32.2361535921622" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="13" s="35.9861535921622" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_13" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="13">
+                        <cornerRoad s="34.7361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="37.2361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="37.2361535921622" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="34.7361535921622" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="14" s="38.4861535921622" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_14" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="14">
+                        <cornerRoad s="37.2361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="39.7361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="39.7361535921622" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="37.2361535921622" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="15" s="40.9861535921622" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_15" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="15">
+                        <cornerRoad s="39.7361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="42.2361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="42.2361535921622" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="39.7361535921622" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="16" s="43.4861535921622" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_16" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="16">
+                        <cornerRoad s="42.2361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="44.7361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="44.7361535921622" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="42.2361535921622" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="17" s="45.9861535921622" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_17" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="17">
+                        <cornerRoad s="44.7361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="47.2361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="47.2361535921622" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="44.7361535921622" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="18" s="48.4861535921622" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_18" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="18">
+                        <cornerRoad s="47.2361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="49.7361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="49.7361535921622" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="47.2361535921622" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="19" s="50.9861535921622" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_19" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="19">
+                        <cornerRoad s="49.7361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="52.2361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="52.2361535921622" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="49.7361535921622" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="20" s="53.4861535921622" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_20" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="20">
+                        <cornerRoad s="52.2361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="54.7361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="54.7361535921622" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="52.2361535921622" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="21" s="55.9861535921622" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_21" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="21">
+                        <cornerRoad s="54.7361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="57.2361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="57.2361535921622" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="54.7361535921622" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="22" s="58.4861535921622" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_22" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="22">
+                        <cornerRoad s="57.2361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="59.7361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="59.7361535921622" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="57.2361535921622" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="23" s="60.9861535921622" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_23" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="23">
+                        <cornerRoad s="59.7361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="62.2361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="62.2361535921622" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="59.7361535921622" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="24" s="63.4861535921622" t="-6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_2_24" type="parkingSpace" orientation="-" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="24">
+                        <cornerRoad s="62.2361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="64.7361535921622" t="-3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="64.7361535921622" t="-8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="62.2361535921622" t="-8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="25" s="1.3100000000000003" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_0" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="0">
+                        <cornerRoad s="2.56" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="0.06000000000000005" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="0.0600000000000005" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="2.5600000000000005" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="1"/>
+                        <cornerReference id="2"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="26" s="3.8100000000000005" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_1" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="1">
+                        <cornerRoad s="5.0600000000000005" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="2.5600000000000005" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="2.5600000000000005" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="5.0600000000000005" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="27" s="6.3100000000000005" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_2" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="2">
+                        <cornerRoad s="7.5600000000000005" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="5.0600000000000005" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="5.0600000000000005" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="7.5600000000000005" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="28" s="8.81" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_3" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="3">
+                        <cornerRoad s="10.06" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="7.5600000000000005" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="7.5600000000000005" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="10.06" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="29" s="11.31" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_4" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="4">
+                        <cornerRoad s="12.56" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="10.06" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="10.06" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="12.56" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="30" s="13.81" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_5" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="5">
+                        <cornerRoad s="15.06" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="12.56" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="12.56" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="15.06" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="31" s="16.310000000000002" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_6" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="6">
+                        <cornerRoad s="17.560000000000002" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="15.060000000000002" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="15.060000000000002" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="17.560000000000002" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="32" s="18.810000000000002" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_7" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="7">
+                        <cornerRoad s="20.060000000000002" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="17.560000000000002" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="17.560000000000002" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="20.060000000000002" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="33" s="21.310000000000002" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_8" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="8">
+                        <cornerRoad s="22.560000000000002" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="20.060000000000002" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="20.060000000000002" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="22.560000000000002" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="34" s="23.810000000000002" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_9" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="9">
+                        <cornerRoad s="25.060000000000002" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="22.560000000000002" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="22.560000000000002" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="25.060000000000002" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="35" s="26.310000000000002" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_10" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="10">
+                        <cornerRoad s="27.560000000000002" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="25.060000000000002" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="25.060000000000002" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="27.560000000000002" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="36" s="28.810000000000002" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_11" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="11">
+                        <cornerRoad s="30.060000000000002" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="27.560000000000002" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="27.560000000000002" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="30.060000000000002" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="37" s="31.310000000000002" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_12" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="12">
+                        <cornerRoad s="32.56" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="30.060000000000002" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="30.060000000000002" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="32.56" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="38" s="33.81" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_13" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="13">
+                        <cornerRoad s="35.06" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="32.56" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="32.56" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="35.06" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="39" s="36.31" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_14" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="14">
+                        <cornerRoad s="37.56" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="35.06" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="35.06" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="37.56" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="40" s="38.81" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_15" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="15">
+                        <cornerRoad s="40.06" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="37.56" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="37.56" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="40.06" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="41" s="41.31" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_16" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="16">
+                        <cornerRoad s="42.56" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="40.06" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="40.06" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="42.56" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="42" s="43.81" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_17" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="17">
+                        <cornerRoad s="45.06" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="42.56" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="42.56" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="45.06" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="43" s="46.31" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_18" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="18">
+                        <cornerRoad s="47.56" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="45.06" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="45.06" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="47.56" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="44" s="48.81" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_19" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="19">
+                        <cornerRoad s="50.06" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="47.56" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="47.56" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="50.06" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="45" s="51.31" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_20" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="20">
+                        <cornerRoad s="52.56" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="50.06" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="50.06" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="52.56" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="46" s="53.81" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_21" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="21">
+                        <cornerRoad s="55.06" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="52.56" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="52.56" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="55.06" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="47" s="56.31" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_22" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="22">
+                        <cornerRoad s="57.56" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="55.06" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="55.06" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="57.56" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="48" s="58.81" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_23" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="23">
+                        <cornerRoad s="60.06" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="57.56" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="57.56" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="60.06" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="49" s="61.31" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_24" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="24">
+                        <cornerRoad s="62.56" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="60.06" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="60.06" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="62.56" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="50" s="63.81" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_25" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="25">
+                        <cornerRoad s="65.06" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="62.56" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="62.56" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="65.06" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="51" s="66.31" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_26" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="26">
+                        <cornerRoad s="67.56" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="65.06" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="65.06" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="67.56" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="52" s="68.81" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_27" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="27">
+                        <cornerRoad s="70.06" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="67.56" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="67.56" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="70.06" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="53" s="71.31" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_28" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="28">
+                        <cornerRoad s="72.56" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="70.06" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="70.06" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="72.56" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="54" s="73.81" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_29" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="29">
+                        <cornerRoad s="75.06" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="72.56" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="72.56" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="75.06" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="55" s="76.31" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_30" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="30">
+                        <cornerRoad s="77.56" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="75.06" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="75.06" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="77.56" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="56" s="78.81" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_31" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="31">
+                        <cornerRoad s="80.06" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="77.56" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="77.56" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="80.06" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="57" s="81.31" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_32" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="32">
+                        <cornerRoad s="82.56" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="80.06" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="80.06" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="82.56" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="58" s="83.81" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_33" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="33">
+                        <cornerRoad s="85.06" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="82.56" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="82.56" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="85.06" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="59" s="86.31" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_34" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="34">
+                        <cornerRoad s="87.56" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="85.06" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="85.06" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="87.56" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="60" s="88.81" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_35" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="35">
+                        <cornerRoad s="90.06" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="87.56" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="87.56" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="90.06" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="61" s="91.31" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_36" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="36">
+                        <cornerRoad s="92.56" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="90.06" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="90.06" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="92.56" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="62" s="93.81" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_37" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="37">
+                        <cornerRoad s="95.06" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="92.56" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="92.56" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="95.06" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="63" s="96.31" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_38" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="38">
+                        <cornerRoad s="97.56" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="95.06" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="95.06" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="97.56" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="64" s="98.81" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_39" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="39">
+                        <cornerRoad s="100.06" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="97.56" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="97.56" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="100.06" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="65" s="101.31" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_40" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="40">
+                        <cornerRoad s="102.56" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="100.06" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="100.06" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="102.56" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="66" s="103.81" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_41" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="41">
+                        <cornerRoad s="105.06" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="102.56" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="102.56" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="105.06" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="67" s="106.31" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_42" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="42">
+                        <cornerRoad s="107.56" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="105.06" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="105.06" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="107.56" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="68" s="108.81" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_43" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="43">
+                        <cornerRoad s="110.06" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="107.56" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="107.56" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="110.06" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+            <object id="69" s="111.31" t="6.1" subtype="openSpace" dynamic="no" zOffset="0.0" pitch="0" roll="0" width="2.5" height="0.0" name="parkingSpace_3_44" type="parkingSpace" orientation="+" hdg="0.0" length="5.0">
+                <outlines>
+                    <outline closed="true" id="44">
+                        <cornerRoad s="112.56" t="3.5999999999999996" dz="0.001" height="0.0" id="0"/>
+                        <cornerRoad s="110.06" t="3.5999999999999996" dz="0.001" height="0.0" id="1"/>
+                        <cornerRoad s="110.06" t="8.6" dz="0.001" height="0.0" id="2"/>
+                        <cornerRoad s="112.56" t="8.6" dz="0.001" height="0.0" id="3"/>
+                    </outline>
+                </outlines>
+                <markings>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="0"/>
+                        <cornerReference id="1"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="2"/>
+                        <cornerReference id="3"/>
+                    </marking>
+                    <marking width="0.12" color="white" zOffset="0.005" spaceLength="0.0" lineLength="1.0" startOffset="0.0" stopOffset="0.0">
+                        <cornerReference id="3"/>
+                        <cornerReference id="0"/>
+                    </marking>
+                </markings>
+            </object>
+        </objects>
+    </road>
+</OpenDRIVE>
