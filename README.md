@@ -86,7 +86,7 @@ see [User Guide Hello-World tutorial](https://esmini.github.io/hello-world-tutor
 [odrviewer.io](https://odrviewer.io/) is an excellent interactive online OpenDRIVE viewer. Move around, zoom and inspect elements of the road network like roadID, laneID, successor and predecessor.
 
 ### Online OSI viewer
-[osithree](https://osithree.pages.dev/) is a OSI ground-truth 3D visualizer
+[osithree](https://osithree.pages.dev/) is an OSI ground-truth 3D visualizer
 
 ### Online esmini viewer
 [esmini WASM](https://esmini.github.io/esmini-wasm/) is an experimental web-based OpenSCENARIO viewer. Note that, although based on esmini, it's very limited compared to it. Currently no active development.

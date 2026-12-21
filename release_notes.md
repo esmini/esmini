@@ -1,6 +1,6 @@
 ## esmini release notes
 
-### 2026-12-18 Version 3.13.0
+### 2026-12-21 Version 3.13.0
 
 New features:
 - Support parameter value constraints functionality
@@ -14,6 +14,10 @@ New behaviors:
 - Align ghost heading to driving direction after restart
 
 Improvements and fixes:
+- Bump ALKS submodule and use new submodule [repo](https://github.com/openMSL/sl-3-1-osc-alks-scenarios)
+  - new folder associated with new repo, old `OSC-ALKS-scenarios` folder can be removed.
+  - run `git submodule update --init --recursive` or `cmake . -B build`
+- Fix infinite ghost restart loop with successive controller override releases
 - Report OpenDRIVE barrier and railing objects also as OSI lane boundaries ([PR #792](https://github.com/esmini/esmini/pull/792))
   - OpenDRIVE laneType `railing` and `barrier` + `subType "guardRail"` map to OSI GUARD_RAIL
 - Split continuous road objects into multiple OSI polygons at individual elevation
@@ -30,12 +34,10 @@ Improvements and fixes:
 - Fix wrong OSI elevation of outline objects
 - Skip blueprint/original road object when repeating
 - Add support for a few lane additional lane boundary types
-- Bump ALKS submodule and use new submodule [repo](https://github.com/openMSL/sl-3-1-osc-alks-scenarios)
-  - new folder associated with new repo, old `OSC-ALKS-scenarios` folder can be removed.
 
 Info added to [Related work](https://github.com/esmini/esmini#related-work):
-- [osithree](https://osithree.pages.dev/) is a OSI ground-truth 3D visualizer
-- [esmini WASM](https://esmini.github.io/esmini-wasm/) is an experimental, very limited, web-based OpenSCENARIO viewer
+- [osithree](https://osithree.pages.dev/) - an OSI ground-truth 3D visualizer
+- [esmini WASM](https://esmini.github.io/esmini-wasm/) - a limited, experimental web-based OpenSCENARIO viewer ([PR #852](https://github.com/esmini/esmini/pull/852))
 
 ### 2026-12-08 Version 3.12.2
 

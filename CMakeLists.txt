@@ -276,7 +276,10 @@ endif()
 
 if(NOT
    EXISTS
-   "test/OSC-ALKS-scenarios/.git"
+   "test/ASAM-OSC-XML-scenarios/.git"
+   OR NOT
+      EXISTS
+      "test/sl-3-1-osc_alks_scenarios/.git"
    OR NOT
       EXISTS
       "test/OSC-NCAP-scenarios/.git"
