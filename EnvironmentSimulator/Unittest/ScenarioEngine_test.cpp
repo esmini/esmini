@@ -7364,6 +7364,42 @@ TEST(StringIds, TestRoadStringIdsEdgeCases)
     EXPECT_EQ(ids[2].first, 3);
 }
 
+TEST(GhostConcept, OverrideRestartsPreserveEvents)
+{
+    ScenarioEngine engine("../../../EnvironmentSimulator/Unittest/xosc/ghost_restart_multiple_overrides.xosc");
+    scenario_step(&engine, 0.0);
+    auto* maneuver = engine.storyBoard.story_[0]->act_[0]->maneuverGroup_[0]->maneuver_[0];
+    ASSERT_EQ(maneuver->event_.size(), 3);
+
+    int restarts = 0;
+    for (int step = 0; step < 200 && engine.getSimulationTime() < 9.0; step++)
+    {
+        scenario_step(&engine, 0.1);
+        if (SE_Env::Inst().GetGhostMode() == GhostMode::RESTART)
+        {
+            restarts++;
+        }
+        for (auto event : maneuver->event_)
+        {
+            ASSERT_EQ(event->action_.size(), 1) << event->GetName();
+            EXPECT_LE(event->num_executions_, 1) << event->GetName();
+        }
+    }
+
+    EXPECT_GE(engine.getSimulationTime(), 9.0);
+    EXPECT_EQ(restarts, 2);
+    for (auto event : maneuver->event_)
+    {
+        EXPECT_EQ(event->num_executions_, 1) << event->GetName();
+        EXPECT_EQ(event->action_[0]->num_executions_, 1) << event->GetName();
+        EXPECT_EQ(event->GetCurrentState(), StoryBoardElement::State::COMPLETE) << event->GetName();
+    }
+    auto* ego = engine.entities_.object_[0];
+    EXPECT_FALSE(ego->overrideActionList[Object::OVERRIDE_THROTTLE].active);
+    EXPECT_FALSE(ego->overrideActionList[Object::OVERRIDE_BRAKE].active);
+    EXPECT_FALSE(ego->overrideActionList[Object::OVERRIDE_STEERING_WHEEL].active);
+}
+
 TEST(GhostConcept, TestMultipleRestartAtCorrectPosition)
 {
     ScenarioEngine* se = new ScenarioEngine("../../../EnvironmentSimulator/Unittest/xosc/driver_lane_bouncing_scenario.xosc");

@@ -17,6 +17,7 @@
 #include <vector>
 #include <math.h>
 #include <array>
+#include <memory>
 
 #include "Catalogs.hpp"
 #include "Entities.hpp"
@@ -24,6 +25,7 @@
 #include "ScenarioReader.hpp"
 #include "RoadNetwork.hpp"
 #include "OSCEnvironment.hpp"
+#include "OSCPrivateAction.hpp"
 
 namespace scenarioengine
 {
@@ -152,7 +154,7 @@ namespace scenarioengine
             return &trueTime_;
         }
         void CreateGhostTeleport(Object *host, Object *ghost, Event *event);
-        int  InjectGhostRestart(Object *ghost, Event *event);
+        int  InjectGhostRestart(Object *ghost);
 
         void UpdateGhostMode();
         int  GetInitStatus() const
@@ -185,10 +187,11 @@ namespace scenarioengine
         bool                    disable_controllers_;
 
         // Simulation parameters
-        double  simulationTime_;
-        Vehicle sumotemplate;
-        Object *ghost_;
-        double  ghost_trail_dt_;
+        double                          simulationTime_;
+        Vehicle                         sumotemplate;
+        Object                         *ghost_;
+        double                          ghost_trail_dt_;
+        std::unique_ptr<TeleportAction> ghost_restart_action_;
 
         // Distance map
         struct DistanceMeasurement

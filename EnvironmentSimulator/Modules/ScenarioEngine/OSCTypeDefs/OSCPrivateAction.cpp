@@ -3688,7 +3688,7 @@ void OverrideControlAction::Start(double simTime)
             // trig ghost restart
             LOG_INFO("Trigging ghost restart on OverrideControllerAction inactivating {}",
                      Object::OverrideType2Str(static_cast<Object::OverrideType>(overrideActionList[i].type)));
-            scenarioEngine_->InjectGhostRestart(object_->GetGhost(), static_cast<Event*>(this->parent_));
+            scenarioEngine_->InjectGhostRestart(object_->GetGhost());
             restart = true;  // only one restart needed
         }
         object_->overrideActionList[overrideActionList[i].type] = overrideActionList[i];

@@ -994,16 +994,31 @@ void ScenarioEngine::CreateGhostTeleport(Object* host, Object* ghost, Event* eve
     event->action_.insert(event->action_.begin(), myNewAction);
 }
 
-int scenarioengine::ScenarioEngine::InjectGhostRestart(Object* ghost, Event* event)
+int scenarioengine::ScenarioEngine::InjectGhostRestart(Object* ghost)
 {
-    if (ghost == nullptr || ghost->ghost_Ego_ == nullptr || event == nullptr || event->parent_ == nullptr)
+    if (ghost == nullptr || ghost->ghost_Ego_ == nullptr)
     {
         LOG_ERROR("Failed to inject ghost restart teleport action");
         return -1;
     }
 
-    CreateGhostTeleport(ghost->ghost_Ego_, ghost, event);
-    event->action_[0]->Start(getSimulationTime());
+    // Keep this one-shot restart out of the event, which must not be replayed by ResetEvents().
+    if (!ghost_restart_action_)
+    {
+        // OSI queues action pointers until the end of the frame.
+        ghost_restart_action_ = std::make_unique<TeleportAction>(nullptr);
+    }
+    TeleportAction& action = *ghost_restart_action_;
+    action.Reset();
+    action.object_         = ghost;
+    action.scenarioEngine_ = this;
+    action.SetName("AddedGhostTeleport");
+    action.SetGhostRestart(true);
+    action.position_.SetMode(roadmanager::Position::PosModeType::INIT,
+                             roadmanager::Position::PosMode::Z_REL | roadmanager::Position::PosMode::H_REL | roadmanager::Position::PosMode::P_REL |
+                                 roadmanager::Position::PosMode::R_REL);
+    action.position_.SetRelativePosition(&ghost->ghost_Ego_->pos_, roadmanager::Position::PositionType::RELATIVE_OBJECT);
+    action.Start(getSimulationTime());
 
     // align ghost to lane driving direction
     ghost->pos_.SetInertiaPos(ghost->pos_.GetX(), ghost->pos_.GetY(), ghost->pos_.GetHRoadInDrivingDirection(), false);

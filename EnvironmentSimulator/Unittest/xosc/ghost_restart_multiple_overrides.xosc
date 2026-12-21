@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenSCENARIO>
+   <FileHeader revMajor="1" revMinor="3" date="2026-12-18T12:00:00" description="Successive override releases must not replay completed events" author="esmini team"/>
+   <CatalogLocations>
+      <VehicleCatalog>
+         <Directory path="../../../resources/xosc/Catalogs/Vehicles"/>
+      </VehicleCatalog>
+      <ControllerCatalog>
+         <Directory path="../../../resources/xosc/Catalogs/Controllers"/>
+      </ControllerCatalog>
+   </CatalogLocations>
+   <RoadNetwork>
+      <LogicFile filepath="../../../resources/xodr/straight_500m.xodr"/>
+   </RoadNetwork>
+   <Entities>
+      <ScenarioObject name="Ego">
+         <CatalogReference catalogName="VehicleCatalog" entryName="car_white"/>
+         <ObjectController>
+            <CatalogReference catalogName="ControllerCatalog" entryName="externalControllerWithGhost"/>
+         </ObjectController>
+      </ScenarioObject>
+   </Entities>
+   <Storyboard>
+      <Init>
+         <Actions>
+            <Private entityRef="Ego">
+               <PrivateAction>
+                  <TeleportAction>
+                     <Position>
+                        <LanePosition roadId="1" laneId="-1" s="50" offset="0"/>
+                     </Position>
+                  </TeleportAction>
+               </PrivateAction>
+               <PrivateAction>
+                  <ControllerAction>
+                     <ActivateControllerAction lateral="true" longitudinal="true"/>
+                  </ControllerAction>
+               </PrivateAction>
+            </Private>
+         </Actions>
+      </Init>
+      <Story name="Story">
+         <Act name="Act">
+            <ManeuverGroup name="Overrides" maximumExecutionCount="1">
+               <Actors selectTriggeringEntities="false">
+                  <EntityRef entityRef="Ego"/>
+               </Actors>
+               <Maneuver name="Overrides">
+                  <Event name="ActivateOverrides" priority="override" maximumExecutionCount="1">
+                     <Action name="ActivateOverrides">
+                        <PrivateAction>
+                           <ControllerAction>
+                              <OverrideControllerValueAction>
+                                 <Throttle active="true" value="0"/>
+                                 <Brake active="true">
+                                    <BrakePercent value="0"/>
+                                 </Brake>
+                                 <SteeringWheel active="true" value="0"/>
+                              </OverrideControllerValueAction>
+                           </ControllerAction>
+                        </PrivateAction>
+                     </Action>
+                     <StartTrigger>
+                        <ConditionGroup>
+                           <Condition name="Activate" delay="0" conditionEdge="none">
+                              <ByValueCondition>
+                                 <SimulationTimeCondition value="0" rule="greaterThan"/>
+                              </ByValueCondition>
+                           </Condition>
+                        </ConditionGroup>
+                     </StartTrigger>
+                  </Event>
+                  <Event name="ReleaseSteering" priority="override" maximumExecutionCount="1">
+                     <Action name="ReleaseSteering">
+                        <PrivateAction>
+                           <ControllerAction>
+                              <OverrideControllerValueAction>
+                                 <Throttle active="true" value="0"/>
+                                 <Brake active="true">
+                                    <BrakePercent value="1"/>
+                                 </Brake>
+                                 <SteeringWheel active="false" value="0"/>
+                              </OverrideControllerValueAction>
+                           </ControllerAction>
+                        </PrivateAction>
+                     </Action>
+                     <StartTrigger>
+                        <ConditionGroup>
+                           <Condition name="ReleaseSteering" delay="0" conditionEdge="none">
+                              <ByValueCondition>
+                                 <SimulationTimeCondition value="1" rule="greaterThan"/>
+                              </ByValueCondition>
+                           </Condition>
+                        </ConditionGroup>
+                     </StartTrigger>
+                  </Event>
+                  <Event name="ReleasePedals" priority="override" maximumExecutionCount="1">
+                     <Action name="ReleasePedals">
+                        <PrivateAction>
+                           <ControllerAction>
+                              <OverrideControllerValueAction>
+                                 <Throttle active="false" value="0"/>
+                                 <Brake active="false">
+                                    <BrakePercent value="0"/>
+                                 </Brake>
+                                 <SteeringWheel active="false" value="0"/>
+                              </OverrideControllerValueAction>
+                           </ControllerAction>
+                        </PrivateAction>
+                     </Action>
+                     <StartTrigger>
+                        <ConditionGroup>
+                           <Condition name="ReleasePedals" delay="0" conditionEdge="none">
+                              <ByValueCondition>
+                                 <SimulationTimeCondition value="5.1" rule="greaterThan"/>
+                              </ByValueCondition>
+                           </Condition>
+                        </ConditionGroup>
+                     </StartTrigger>
+                  </Event>
+               </Maneuver>
+            </ManeuverGroup>
+         </Act>
+      </Story>
+      <StopTrigger>
+         <ConditionGroup>
+            <Condition name="Stop" delay="0" conditionEdge="none">
+               <ByValueCondition>
+                  <SimulationTimeCondition value="9" rule="greaterThan"/>
+               </ByValueCondition>
+            </Condition>
+         </ConditionGroup>
+      </StopTrigger>
+   </Storyboard>
+</OpenSCENARIO>

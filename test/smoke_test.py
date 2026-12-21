@@ -1090,6 +1090,21 @@ class TestSuite(unittest.TestCase):
         self.assertTrue(re.search('^8.100, 0, Ego, 25.761, -1.437, 0.000, 3.205, 0.000, 0.000, 10.000, -0.038, 5.234', csv, re.MULTILINE))
         self.assertTrue(re.search('^8.100, 1, Ego_ghost, 11.164, -1.535, 0.000, 3.142, 0.000, 0.000, 10.000, 0.000, 3.565', csv, re.MULTILINE))
 
+    def test_ghost_restart_multiple_overrides(self):
+        log, _, _, _ = run_scenario(
+            os.path.join(ESMINI_PATH, 'EnvironmentSimulator/Unittest/xosc/ghost_restart_multiple_overrides.xosc'),
+            COMMON_ESMINI_ARGS)
+
+        self.assertEqual(log.count('Ghost restart, turn back time'), 2)
+        self.assertEqual(log.count('Ghost restart done'), 2)
+        self.assertEqual(log.count('Trigging ghost restart on OverrideControllerAction'), 2)
+        for event in ('ActivateOverrides', 'ReleaseSteering', 'ReleasePedals'):
+            self.assertEqual(log.count(f'{event} standbyState -> startTransition -> runningState'), 1)
+            self.assertEqual(log.count(f'{event} initState -> startTransition -> runningState'), 1)
+            self.assertIn(f'{event} complete after 1 execution', log)
+        self.assertNotIn('Reset event', log)
+        self.assertIn('9.1000 > 9.0000', log)
+
     def test_maneuver_groups_x_3(self):
         log, _, _, _ = run_scenario(os.path.join(ESMINI_PATH, 'EnvironmentSimulator/Unittest/xosc/maneuver_groups_x_3.xosc'), COMMON_ESMINI_ARGS)
 
