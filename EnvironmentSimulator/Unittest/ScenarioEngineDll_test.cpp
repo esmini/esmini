@@ -7,6 +7,10 @@
 #include <osi_sensorview.pb.h>
 #include <osi_version.pb.h>
 #endif  // _RUN_OSI_TESTS
+#ifdef _OSI_PEDESTRIAN_BONES
+#include <osi_groundtruth.pb.h>
+#include <osi_object.pb.h>
+#endif  // _OSI_PEDESTRIAN_BONES
 #include "Replay.hpp"
 #include "CommonMini.hpp"
 #include "esminiLib.hpp"
@@ -7318,6 +7322,116 @@ TEST(APITest, TestResolvedSaveMatchesReferenceFile)
 
     std::remove(generated_file.c_str());
 }
+
+#ifdef _OSI_PEDESTRIAN_BONES
+
+namespace
+{
+    const char* kPedestrianBonesScenario = "../../../EnvironmentSimulator/Unittest/xosc/pedestrian_skeleton_bones.xosc";
+
+    // The scenario has one car, one walking and one standing pedestrian. OSI ids are global ids, so identify them by type and speed.
+    enum class TestObject
+    {
+        WALKER,
+        STANDER,
+        CAR
+    };
+
+    const osi3::MovingObject* FindMovingObject(const osi3::GroundTruth& gt, TestObject which)
+    {
+        for (const auto& obj : gt.moving_object())
+        {
+            const bool   pedestrian = obj.type() == osi3::MovingObject_Type_TYPE_PEDESTRIAN;
+            const double speed      = std::hypot(obj.base().velocity().x(), obj.base().velocity().y());
+            if ((which == TestObject::CAR && !pedestrian) || (which == TestObject::WALKER && pedestrian && speed > 0.5) ||
+                (which == TestObject::STANDER && pedestrian && speed < 0.01))
+            {
+                return &obj;
+            }
+        }
+        return nullptr;
+    }
+
+    osi3::GroundTruth StepAndGetGroundTruth(int steps, double dt)
+    {
+        for (int i = 0; i < steps; i++)
+        {
+            SE_StepDT(dt);
+        }
+        osi3::GroundTruth gt;
+        int               size = 0;
+        const char*       data = SE_GetOSIGroundTruth(&size);
+        gt.ParseFromArray(data, size);
+        return gt;
+    }
+}  // namespace
+
+TEST(OSIPedestrianBones, NotReportedByDefault)
+{
+    ASSERT_EQ(SE_Init(kPedestrianBonesScenario, 0, 0, 0, 0), 0);
+    osi3::GroundTruth gt = StepAndGetGroundTruth(5, 0.05);
+    ASSERT_EQ(gt.moving_object_size(), 3);
+    for (const auto& obj : gt.moving_object())
+    {
+        EXPECT_FALSE(obj.has_pedestrian_attributes());
+    }
+    SE_Close();
+}
+
+TEST(OSIPedestrianBones, ReportedForPedestriansWhenEnabled)
+{
+    ASSERT_EQ(SE_SetOption("osi_pedestrian_bones"), 0);
+    ASSERT_EQ(SE_Init(kPedestrianBonesScenario, 0, 0, 0, 0), 0);
+    osi3::GroundTruth gt = StepAndGetGroundTruth(10, 0.05);
+
+    const osi3::MovingObject* walker  = FindMovingObject(gt, TestObject::WALKER);
+    const osi3::MovingObject* stander = FindMovingObject(gt, TestObject::STANDER);
+    const osi3::MovingObject* car     = FindMovingObject(gt, TestObject::CAR);
+    ASSERT_NE(walker, nullptr);
+    ASSERT_NE(stander, nullptr);
+    ASSERT_NE(car, nullptr);
+
+    EXPECT_FALSE(car->has_pedestrian_attributes());
+
+    for (const osi3::MovingObject* ped : {walker, stander})
+    {
+        ASSERT_TRUE(ped->has_pedestrian_attributes());
+        const auto& attributes = ped->pedestrian_attributes();
+        EXPECT_DOUBLE_EQ(attributes.bbcenter_to_root().x(), 0.0);
+        EXPECT_DOUBLE_EQ(attributes.bbcenter_to_root().y(), 0.0);
+        EXPECT_NEAR(attributes.bbcenter_to_root().z(), -0.9, 1e-6);  // bounding box dimensions are stored as float
+        ASSERT_EQ(attributes.skeleton_bone_size(), 20);
+        for (int i = 0; i < attributes.skeleton_bone_size(); i++)
+        {
+            const auto& bone = attributes.skeleton_bone(i);
+            EXPECT_EQ(static_cast<int>(bone.type()), i);
+            EXPECT_GT(bone.length(), 0.0F);
+            // every joint lies above the ground and below the top of the bounding box
+            EXPECT_GE(bone.position().z(), 0.0) << "bone " << i;
+            EXPECT_LE(bone.position().z(), 1.8) << "bone " << i;
+        }
+        // the ankles are close to the ground, the head joint high up
+        EXPECT_LT(attributes.skeleton_bone(18).position().z(), 0.2);
+        EXPECT_GT(attributes.skeleton_bone(5).position().z(), 1.4);
+    }
+
+    // the walking pedestrian moves its limbs, the standing one does not
+    const auto& walker_foot  = walker->pedestrian_attributes().skeleton_bone(18);
+    const auto& stander_foot = stander->pedestrian_attributes().skeleton_bone(18);
+    EXPECT_GT(std::fabs(walker_foot.velocity().x()), 0.01);
+    EXPECT_DOUBLE_EQ(stander_foot.velocity().x(), 0.0);
+
+    // the walk advances between frames
+    const double              foot_x_before = walker_foot.position().x();
+    osi3::GroundTruth         gt_later      = StepAndGetGroundTruth(4, 0.05);
+    const osi3::MovingObject* walker_later  = FindMovingObject(gt_later, TestObject::WALKER);
+    ASSERT_NE(walker_later, nullptr);
+    EXPECT_GT(std::fabs(walker_later->pedestrian_attributes().skeleton_bone(18).position().x() - foot_x_before), 0.01);
+
+    SE_Close();
+}
+
+#endif  // _OSI_PEDESTRIAN_BONES
 
 int main(int argc, char** argv)
 {

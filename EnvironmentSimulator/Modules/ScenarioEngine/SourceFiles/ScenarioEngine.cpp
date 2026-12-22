@@ -774,6 +774,12 @@ void ScenarioEngine::prepareGroundTruth(double dt)
                         obj->dirty_.SetBits(Object::DirtyBit::WHEEL_ROTATION);
                     }
                 }
+
+                if (obj->type_ == Object::Type::PEDESTRIAN)
+                {
+                    // advance the walk cycle according to the speed, e.g. for skeleton bones in OSI
+                    static_cast<Pedestrian*>(obj)->UpdateGait(dt);
+                }
             }
             else
             {

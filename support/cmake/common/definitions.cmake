@@ -11,6 +11,12 @@ macro(set_definitions)
 
     if(USE_OSI)
         add_definitions(-D_USE_OSI)
+
+        # Pedestrian skeleton bones (MovingObject.PedestrianAttributes) are not available in OSI 3.5
+        string(REGEX REPLACE "_.*$" "" _osi_base_version "${OSI_VERSION}")
+        if(_osi_base_version VERSION_GREATER_EQUAL "3.8.0")
+            add_definitions(-D_OSI_PEDESTRIAN_BONES)
+        endif()
     endif(USE_OSI)
 
     if(USE_SUMO)

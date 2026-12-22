@@ -13,6 +13,7 @@
 #include "CommonMini.hpp"
 #include "OSIReporter.hpp"
 #include "OSITrafficCommand.hpp"
+#include "PedestrianSkeleton.hpp"
 #include <cmath>
 #include <string>
 #include <utility>
@@ -773,6 +774,60 @@ void OSIReporter::CropOSIDynamicGroundTruth(const int id, const double radius)
         }
     }
     LOG_INFO("CropGroundTruth: Added crop for entity id {} with radius {}", id, radius);
+}
+
+void OSIReporter::UpdateOSIPedestrianBones(const Object &obj, osi3::MovingObject *mobj)
+{
+    if (obj.GetType() != Object::Type::PEDESTRIAN || obj.category_ != static_cast<int>(Pedestrian::Category::PEDESTRIAN) ||
+        !SE_Env::Inst().GetOptions().GetOptionSetByEnum(esmini_options::CONFIG_ENUM::OSI_PEDESTRIAN_BONES))
+    {
+        return;
+    }
+
+#ifdef _OSI_PEDESTRIAN_BONES
+    // Bone frames and root follow ASAM OpenMATERIAL 3D. All bone values are given in the root frame, the bone velocities
+    // are relative to the root, i.e. they do not include the motion of the pedestrian itself (see the object velocity).
+    const Pedestrian &pedestrian = static_cast<const Pedestrian &>(obj);
+    const double      height     = obj.boundingbox_.dimensions_.height_;
+
+    pedestrian_skeleton::SkeletonPose pose;
+    pedestrian_skeleton::Evaluate(pedestrian.GetGaitPhase(),
+                                  pedestrian.GetGaitPhaseRate(),
+                                  pedestrian_skeleton::WalkWeight(pedestrian.GetSpeed()),
+                                  height,
+                                  pose);
+
+    osi3::MovingObject_PedestrianAttributes *attributes = mobj->mutable_pedestrian_attributes();
+
+    // root at the ground projection of the bounding box center, as required by OpenMATERIAL 3D
+    attributes->mutable_bbcenter_to_root()->set_x(0.0);
+    attributes->mutable_bbcenter_to_root()->set_y(0.0);
+    attributes->mutable_bbcenter_to_root()->set_z(-0.5 * height);
+
+    for (size_t i = 0; i < pose.size(); i++)
+    {
+        const pedestrian_skeleton::BonePose          &bone_pose = pose[i];
+        osi3::MovingObject_PedestrianAttributes_Bone *bone      = attributes->add_skeleton_bone();
+
+        bone->set_type(static_cast<osi3::MovingObject_PedestrianAttributes_Bone_Type>(i));
+        bone->mutable_position()->set_x(bone_pose.position[0]);
+        bone->mutable_position()->set_y(bone_pose.position[1]);
+        bone->mutable_position()->set_z(bone_pose.position[2]);
+        bone->mutable_orientation()->set_yaw(bone_pose.orientation[0]);
+        bone->mutable_orientation()->set_pitch(bone_pose.orientation[1]);
+        bone->mutable_orientation()->set_roll(bone_pose.orientation[2]);
+        bone->set_length(static_cast<float>(bone_pose.length));
+        bone->mutable_velocity()->set_x(bone_pose.velocity[0]);
+        bone->mutable_velocity()->set_y(bone_pose.velocity[1]);
+        bone->mutable_velocity()->set_z(bone_pose.velocity[2]);
+        bone->mutable_orientation_rate()->set_yaw(bone_pose.orientation_rate[0]);
+        bone->mutable_orientation_rate()->set_pitch(bone_pose.orientation_rate[1]);
+        bone->mutable_orientation_rate()->set_roll(bone_pose.orientation_rate[2]);
+    }
+#else
+    (void)mobj;
+    LOG_WARN_ONCE("--osi_pedestrian_bones ignored: pedestrian skeleton bones require esmini built with OSI 3.8 or later");
+#endif
 }
 
 void OSIReporter::CheckDynamicTypeAndUpdate(const scenarioengine::Object &obj)
@@ -1724,6 +1779,8 @@ int OSIReporter::UpdateOSIMovingObject(const Object &obj)
             }
         }
     }
+
+    UpdateOSIPedestrianBones(obj, obj_osi_internal.mobj);
 
     // Set 3D model file as OSI model reference
     obj_osi_internal.mobj->set_model_reference(obj.GetModel3DFullPath());

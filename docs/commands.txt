@@ -114,6 +114,8 @@ Options:
       Decrease OSI file entries, e.g. --osi_freq 2 -> OSI written every two simulation steps
   --osi_lines
       Show OSI road lines. Toggle key 'u'
+  --osi_pedestrian_bones
+      Report skeleton bones of walking pedestrians in OSI (requires OSI 3.8 or later)
   --osi_points
       Show OSI road points. Toggle key 'y'
   --osi_static_reporting [mode]  (default if value omitted: 0)
