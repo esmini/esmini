@@ -54,7 +54,7 @@ Of course, building with a specific toolset requires it to be installed. Use htt
 - scroll down to "Compilers, build tools, and runtimes"
 - check the MSVC versions you need, e.g. "MSVC v140 - VS 2015 C\++ build tools (v14.00)" and "MSVC v141 - VS 2017 C++ x64/x86 build tools (v14.16)"
 
-All configurations defines an "Install" build target that compiles (if needed) and copies relevant binaries into a common "esmini/bin" folder recognized by the example scripts under the "esmini/run" folder.
+All configurations define an "Install" target that builds the binaries and copies them into the `bin` directory of the install prefix. By default, this is `esmini/bin`, which the scripts in `esmini/run` use. Set `-DCMAKE_INSTALL_PREFIX=<directory>` during configuration to install the binaries and any enabled examples under a different directory. Existing build directories retain their cached prefix. Reconfigure with an explicit prefix to select the checkout or another destination.
 
 *Note:*
 
