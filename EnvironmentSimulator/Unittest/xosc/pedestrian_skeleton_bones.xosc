@@ -99,6 +99,22 @@
             </Private>
          </Actions>
       </Init>
+      <Story name="EmptyStory">
+         <Act name="EmptyAct">
+            <ManeuverGroup name="EmptyManeuverGroup" maximumExecutionCount="1">
+               <Actors selectTriggeringEntities="false"/>
+            </ManeuverGroup>
+            <StartTrigger>
+               <ConditionGroup>
+                  <Condition name="ActStart" delay="0" conditionEdge="none">
+                     <ByValueCondition>
+                        <SimulationTimeCondition value="0" rule="greaterThan"/>
+                     </ByValueCondition>
+                  </Condition>
+               </ConditionGroup>
+            </StartTrigger>
+         </Act>
+      </Story>
       <StopTrigger>
          <ConditionGroup>
             <Condition name="StopCondition" delay="0" conditionEdge="rising">
