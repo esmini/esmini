@@ -74,8 +74,14 @@ namespace roadgeom
         static constexpr float FLAT_SCENE_HEIGHT_LIMIT = 0.01f;
 
         osg::ref_ptr<osg::Group>                                  root_;
+        osg::ref_ptr<osg::Group>                                  signal_bounding_boxes_;
         osg::ref_ptr<osg::Vec4Array>                              color_asphalt_ = new osg::Vec4Array;
         std::unordered_map<uint64_t, osg::ref_ptr<osg::Material>> std_materials_ = {};
+
+        osg::ref_ptr<osg::Group> GetSignalBoundingBoxes() const
+        {
+            return signal_bounding_boxes_;
+        }
 
         /**
             Create 3D model of the road network from OpenDRIVE data
