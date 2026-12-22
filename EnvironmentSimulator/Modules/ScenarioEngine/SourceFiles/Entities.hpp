@@ -1055,6 +1055,27 @@ namespace scenarioengine
         }
 
         static std::string Category2String(int category);
+
+        /**
+        Advance the gait phase of the walk cycle according to the current speed, so that the animation speed fits the
+        walking velocity. The phase starts at a per-object offset, so that pedestrians do not walk in lockstep.
+        @param dt Time step in s
+        */
+        void UpdateGait(double dt);
+
+        double GetGaitPhase() const
+        {
+            return gait_phase_;
+        }
+        double GetGaitPhaseRate() const
+        {
+            return gait_phase_rate_;
+        }
+
+    private:
+        bool   gait_initialized_ = false;
+        double gait_phase_       = 0.0;  // walk cycle phase, [0, 1)
+        double gait_phase_rate_  = 0.0;  // walk cycles per second
     };
 
     class MiscObject : public Object

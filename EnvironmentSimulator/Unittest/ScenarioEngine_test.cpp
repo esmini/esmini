@@ -6,6 +6,7 @@
 #include <array>
 #include <cmath>
 #include <set>
+#include <algorithm>
 
 #include "CommonMini.hpp"
 #include "ScenarioEngine.hpp"
@@ -16,6 +17,8 @@
 #include "ControllerInteractive.hpp"
 #include "OSCParameterDistribution.hpp"
 #include "OSCCondition.hpp"
+#include "PedestrianSkeleton.hpp"
+#include "PedestrianWalkClip.hpp"
 #include "OSCGlobalAction.hpp"
 #include "pugixml.hpp"
 #include "simple_expr.h"
@@ -8511,6 +8514,261 @@ TEST(LaneLayer, TestLaneTempLayerWithAction)
     EXPECT_EQ(pos1.GetExplicitLaneLayer(), roadmanager::Layer::LAYER_PERMANENT);
 
     delete se;
+}
+
+namespace
+{
+    namespace skel = scenarioengine::pedestrian_skeleton;
+
+    constexpr double kSkeletonHeight = 1.8;
+
+    // OSI bone type indices used below
+    constexpr size_t kRoot      = 0;
+    constexpr size_t kHip       = 1;
+    constexpr size_t kHead      = 5;
+    constexpr size_t kShoulderL = 6;
+    constexpr size_t kShoulderR = 7;
+    constexpr size_t kUpperLegL = 14;
+    constexpr size_t kLowerLegL = 16;
+    constexpr size_t kFootL     = 18;
+    constexpr size_t kFootR     = 19;
+
+    double Distance(const double (&a)[3], const double (&b)[3])
+    {
+        return std::sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
+    }
+
+    size_t Parent(size_t bone)
+    {
+        return static_cast<size_t>(pedestrian_walk_clip::kParent[bone]);
+    }
+
+    // Direction of the bone y-axis (the bone direction in OpenMATERIAL 3D) in the root frame
+    void BoneYAxis(const double (&ypr)[3], double (&axis)[3])
+    {
+        const double cy = cos(ypr[0]), sy = sin(ypr[0]), cp = cos(ypr[1]), sp = sin(ypr[1]), cr = cos(ypr[2]), sr = sin(ypr[2]);
+        // second column of Rz(yaw) * Ry(pitch) * Rx(roll)
+        axis[0] = cy * sp * sr - sy * cr;
+        axis[1] = sy * sp * sr + cy * cr;
+        axis[2] = cp * sr;
+    }
+
+    // Angular velocity from z-y'-x'' Euler angles and their rates
+    void EulerRatesToAngularVelocity(const double (&ypr)[3], const double (&rate)[3], double (&w)[3])
+    {
+        const double cy = cos(ypr[0]), sy = sin(ypr[0]), cp = cos(ypr[1]), sp = sin(ypr[1]);
+        w[0] = -sy * rate[1] + cy * cp * rate[2];
+        w[1] = cy * rate[1] + sy * cp * rate[2];
+        w[2] = rate[0] - sp * rate[2];
+    }
+}  // namespace
+
+TEST(PedestrianSkeleton, PhaseRateMatchesBakedCycleAtReferenceSpeed)
+{
+    EXPECT_NEAR(skel::PhaseRate(skel::ReferenceSpeed(pedestrian_walk_clip::kReferenceHeight), pedestrian_walk_clip::kReferenceHeight),
+                1.0 / pedestrian_walk_clip::kCycleDuration,
+                1e-12);
+    // a taller pedestrian makes longer strides, hence fewer cycles at the same speed
+    EXPECT_NEAR(skel::StrideLength(2.0 * kSkeletonHeight), 2.0 * skel::StrideLength(kSkeletonHeight), 1e-12);
+    EXPECT_NEAR(skel::PhaseRate(-1.0, kSkeletonHeight), -skel::PhaseRate(1.0, kSkeletonHeight), 1e-12);
+    EXPECT_NEAR(skel::WrapPhase(1.25), 0.25, 1e-12);
+    EXPECT_NEAR(skel::WrapPhase(-0.25), 0.75, 1e-12);
+    EXPECT_DOUBLE_EQ(skel::WalkWeight(0.0), 0.0);
+    EXPECT_DOUBLE_EQ(skel::WalkWeight(skel::kStandBlendSpeed), 1.0);
+    EXPECT_DOUBLE_EQ(skel::WalkWeight(-2.0), 1.0);
+}
+
+TEST(PedestrianSkeleton, BoneLengthsAreKeptAndScaledWithHeight)
+{
+    const double scale = kSkeletonHeight / pedestrian_walk_clip::kReferenceHeight;
+    for (double phase = 0.0; phase < 1.0; phase += 0.05)
+    {
+        skel::SkeletonPose pose;
+        skel::SkeletonPose pose_double;
+        skel::Evaluate(phase, 0.0, 1.0, kSkeletonHeight, pose);
+        skel::Evaluate(phase, 0.0, 1.0, 2.0 * kSkeletonHeight, pose_double);
+        for (size_t b = kHip + 1; b < pose.size(); b++)  // the hip translation is animated, all other joints are rigid
+        {
+            const double* t        = pedestrian_walk_clip::kRestTranslation[b];
+            const double  expected = scale * std::sqrt(t[0] * t[0] + t[1] * t[1] + t[2] * t[2]);
+            EXPECT_NEAR(Distance(pose[b].position, pose[Parent(b)].position), expected, 1e-9) << "bone " << b << " phase " << phase;
+            for (size_t i = 0; i < 3; i++)
+            {
+                EXPECT_NEAR(pose_double[b].position[i], 2.0 * pose[b].position[i], 1e-9);
+                EXPECT_NEAR(pose_double[b].orientation[i], pose[b].orientation[i], 1e-9);
+            }
+            EXPECT_NEAR(pose_double[b].length, 2.0 * pose[b].length, 1e-9);
+        }
+    }
+}
+
+TEST(PedestrianSkeleton, BoneYAxisPointsToNextJoint)
+{
+    // OpenMATERIAL 3D: the y-axis of a bone follows the bone direction. Check it for bones whose next joint is an OSI bone.
+    const std::vector<std::pair<size_t, size_t>> bone_and_next =
+        {{2, 3}, {3, 4}, {4, 5}, {6, 8}, {7, 9}, {8, 10}, {9, 11}, {10, 12}, {11, 13}, {14, 16}, {15, 17}, {16, 18}, {17, 19}};
+    for (double phase = 0.0; phase < 1.0; phase += 0.1)
+    {
+        skel::SkeletonPose pose;
+        skel::Evaluate(phase, 0.0, 1.0, kSkeletonHeight, pose);
+        for (const auto& [bone, next] : bone_and_next)
+        {
+            double axis[3];
+            BoneYAxis(pose[bone].orientation, axis);
+            const double length = Distance(pose[next].position, pose[bone].position);
+            double       dot    = 0.0;
+            for (size_t i = 0; i < 3; i++)
+            {
+                dot += axis[i] * (pose[next].position[i] - pose[bone].position[i]) / length;
+            }
+            EXPECT_GT(dot, 0.99) << "bone " << bone << " phase " << phase;
+        }
+    }
+
+    // left side is +y, the knees are below the hip and the head above it
+    skel::SkeletonPose pose;
+    skel::Evaluate(0.0, 0.0, 0.0, kSkeletonHeight, pose);
+    EXPECT_GT(pose[kShoulderL].position[1], 0.0);
+    EXPECT_LT(pose[kShoulderR].position[1], 0.0);
+    EXPECT_GT(pose[kUpperLegL].position[1], 0.0);
+    EXPECT_LT(pose[kLowerLegL].position[2], pose[kHip].position[2]);
+    EXPECT_GT(pose[kHead].position[2], pose[kHip].position[2]);
+}
+
+TEST(PedestrianSkeleton, RootDefinesTheReferenceFrame)
+{
+    skel::SkeletonPose pose;
+    skel::Evaluate(0.3, 1.0, 1.0, kSkeletonHeight, pose);
+    for (size_t i = 0; i < 3; i++)
+    {
+        EXPECT_DOUBLE_EQ(pose[kRoot].position[i], 0.0);
+        EXPECT_DOUBLE_EQ(pose[kRoot].orientation[i], 0.0);
+        EXPECT_DOUBLE_EQ(pose[kRoot].velocity[i], 0.0);
+        EXPECT_DOUBLE_EQ(pose[kRoot].orientation_rate[i], 0.0);
+    }
+    // the hip is roughly at half height of the pedestrian
+    EXPECT_NEAR(pose[kHip].position[2], 0.47 * kSkeletonHeight, 0.03 * kSkeletonHeight);
+}
+
+TEST(PedestrianSkeleton, WalkCycleWrapsWithoutJump)
+{
+    skel::SkeletonPose end;
+    skel::SkeletonPose start;
+    skel::Evaluate(1.0 - 1e-9, 0.0, 1.0, kSkeletonHeight, end);
+    skel::Evaluate(0.0, 0.0, 1.0, kSkeletonHeight, start);
+    for (size_t b = 0; b < start.size(); b++)
+    {
+        EXPECT_LT(Distance(end[b].position, start[b].position), 1e-6) << "bone " << b;
+    }
+}
+
+TEST(PedestrianSkeleton, VelocitiesMatchMotionOverTime)
+{
+    // The keys are interpolated linearly, so velocities jump at the keys. Sample in the middle between two keys.
+    const double speed = 1.2;
+    const double rate  = skel::PhaseRate(speed, kSkeletonHeight);
+    const double dt    = 1e-4;
+    for (int key = 0; key < pedestrian_walk_clip::kNumKeys; key += 3)
+    {
+        const double       phase = (key + 0.5) / pedestrian_walk_clip::kNumKeys;
+        skel::SkeletonPose now;
+        skel::SkeletonPose next;
+        skel::Evaluate(phase, rate, 1.0, kSkeletonHeight, now);
+        skel::Evaluate(phase + rate * dt, rate, 1.0, kSkeletonHeight, next);
+        for (size_t b = kHip; b < now.size(); b++)
+        {
+            for (size_t i = 0; i < 3; i++)
+            {
+                EXPECT_NEAR(now[b].velocity[i], (next[b].position[i] - now[b].position[i]) / dt, 0.01) << "bone " << b << " phase " << phase;
+            }
+            if (fabs(cos(now[b].orientation[1])) > 0.2)  // Euler rates are ill-conditioned close to gimbal lock
+            {
+                double w[3];
+                EulerRatesToAngularVelocity(now[b].orientation, now[b].orientation_rate, w);
+                for (size_t i = 0; i < 3; i++)
+                {
+                    EXPECT_NEAR(w[i], now[b].angular_velocity[i], 1e-6) << "bone " << b << " phase " << phase;
+                }
+            }
+        }
+    }
+}
+
+TEST(PedestrianSkeleton, EulerRatesReproduceAngularVelocity)
+{
+    const double angles[][3] = {{0.0, 0.0, 0.0}, {0.5, -0.3, 1.2}, {-2.0, 1.2, -0.7}, {3.0, -1.4, 2.5}};
+    const double w[3]        = {0.3, -1.1, 0.7};
+    for (const auto& ypr : angles)
+    {
+        double rate[3];
+        double w_back[3];
+        skel::AngularVelocityToEulerRates(ypr, w, rate);
+        EulerRatesToAngularVelocity(ypr, rate, w_back);
+        for (size_t i = 0; i < 3; i++)
+        {
+            EXPECT_NEAR(w_back[i], w[i], 1e-12);
+        }
+    }
+}
+
+TEST(PedestrianSkeleton, StanceFootDoesNotSlide)
+{
+    // In world coordinates the pedestrian moves forward with the speed, and the supporting foot should stand still.
+    // The ankle supports the body while it is at its lowest (foot flat on the ground).
+    for (double speed : {0.5, 1.2, 1.8})
+    {
+        const double        rate = skel::PhaseRate(speed, kSkeletonHeight);
+        std::vector<double> ankle_z;
+        std::vector<double> world_vx;
+        for (double phase = 0.0; phase < 1.0; phase += 0.002)
+        {
+            skel::SkeletonPose pose;
+            skel::Evaluate(phase, rate, 1.0, kSkeletonHeight, pose);
+            ankle_z.push_back(pose[kFootL].position[2]);
+            world_vx.push_back(speed + pose[kFootL].velocity[0]);
+        }
+        const double        lowest = *std::min_element(ankle_z.begin(), ankle_z.end());
+        std::vector<double> slip;
+        for (size_t i = 0; i < ankle_z.size(); i++)
+        {
+            if (ankle_z[i] < lowest + 0.005)
+            {
+                slip.push_back(fabs(world_vx[i]));
+            }
+        }
+        ASSERT_GT(slip.size(), 20u);
+        std::sort(slip.begin(), slip.end());
+        EXPECT_LT(slip[slip.size() / 2], 0.1 * speed) << "speed " << speed;
+    }
+}
+
+TEST(PedestrianSkeleton, StandingPoseIsStaticAndOnTheGround)
+{
+    skel::SkeletonPose stand_a;
+    skel::SkeletonPose stand_b;
+    skel::Evaluate(0.1, 0.0, skel::WalkWeight(0.0), kSkeletonHeight, stand_a);
+    skel::Evaluate(0.6, 1.0, skel::WalkWeight(0.0), kSkeletonHeight, stand_b);
+    for (size_t b = 0; b < stand_a.size(); b++)
+    {
+        // independent of the phase and without motion
+        EXPECT_LT(Distance(stand_a[b].position, stand_b[b].position), 1e-9) << "bone " << b;
+        for (size_t i = 0; i < 3; i++)
+        {
+            EXPECT_DOUBLE_EQ(stand_b[b].velocity[i], 0.0);
+        }
+    }
+
+    // feet side by side, the lower ankle as high as the lowest ankle during the walk
+    double lowest_walk_ankle = 1e10;
+    for (double phase = 0.0; phase < 1.0; phase += 0.002)
+    {
+        skel::SkeletonPose walk;
+        skel::Evaluate(phase, 0.0, 1.0, kSkeletonHeight, walk);
+        lowest_walk_ankle = std::min({lowest_walk_ankle, walk[kFootL].position[2], walk[kFootR].position[2]});
+    }
+    EXPECT_NEAR(stand_a[kFootL].position[2], stand_a[kFootR].position[2], 0.02);
+    EXPECT_NEAR(stand_a[kFootL].position[0], stand_a[kFootR].position[0], 0.1);
+    EXPECT_NEAR(std::min(stand_a[kFootL].position[2], stand_a[kFootR].position[2]), lowest_walk_ankle, 0.005);
 }
 
 int main(int argc, char** argv)

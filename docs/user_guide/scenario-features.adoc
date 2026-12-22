@@ -1263,6 +1263,24 @@ esmini maps LightStateAction → OSI https://opensimulationinterface.github.io/o
     * specialPurposeLights flashing, Role: Fire → emergency_vehicle_illumination::FLASHING_BLUE_AND_RED
     * specialPurposeLights flashing, Other roles → service_vehicle_illumination::FLASHING_AMBER
 
+=== Pedestrian skeleton bones in OSI
+
+With option `--osi_pedestrian_bones`, esmini reports the skeleton of walking pedestrians in OSI https://opensimulationinterface.github.io/osi-antora-generator/asamosi/latest/gen/structosi3_1_1MovingObject_1_1PedestrianAttributes.html[PedestrianAttributes]. A sensor model or renderer can then animate the human 3D model referenced by `model_reference`, for example an https://github.com/asam-ev/OpenMATERIAL-3D[ASAM OpenMATERIAL 3D] human asset given as `model3d` of the pedestrian. esmini does not load that model.
+
+The option requires esmini built with OSI 3.8 (`cmake .. -DOSI_VERSION=3.8.0`), since OSI 3.5 has no pedestrian bones. It applies to pedestrians of category `pedestrian`.
+
+* The pose comes from a walk cycle extracted from the OpenMATERIAL 3D `human_example` asset. It is scaled uniformly to the bounding box height of the pedestrian.
+* The walk cycle advances with the speed of the pedestrian, so that the feet do not slide. Walking backward plays the cycle in reverse. Below 0.3 m/s the pose blends into a standing pose.
+* All 20 OSI bone types are reported. Bone frames follow OpenMATERIAL 3D: x-axis forward, y-axis along the bone, z-axis lateral. `bbcenter_to_root` is `(0, 0, -height/2)`, i.e. the root is at the ground below the bounding box center.
+* Position, orientation, velocity and orientation rate of each bone are given in the root frame. The bone velocities are relative to the root, so they do not include the motion of the pedestrian itself, which is given by the object velocity.
+
+[Note]
+====
+*Note*: The bone lengths of the actual 3D model are unknown to esmini. Receivers should apply the bone orientations to the bone lengths of their own model. Bone positions and lengths are only approximate.
+
+The x-axis of the OpenMATERIAL 3D foot bones points up, so the foot orientations are close to pitch = 90° where yaw and roll are not well defined (gimbal lock). Once per walk cycle yaw and roll of the feet swing quickly, and their rates get large, while the orientation itself changes smoothly. Convert orientations to rotation matrices or quaternions, and orientation rates to angular velocities, instead of interpolating the Euler angles.
+====
+
 === Tunnels
 
 From v2.49.0, esmini supports OpenDRIVE tunnels.

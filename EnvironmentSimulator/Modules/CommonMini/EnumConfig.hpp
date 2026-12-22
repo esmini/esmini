@@ -128,6 +128,7 @@ namespace esmini_options
         OSI_FILES,                       // 116
         VALUE_CONSTRAINT_MODE,           // 117
         RESAMPLING_COUNT,                // 118
+        OSI_PEDESTRIAN_BONES,            // 119
         CONFIGS_COUNT                    // this must be the last enum value
     };
 
@@ -186,6 +187,7 @@ namespace esmini_options
         {"osi_files", OSI_FILES},
         {"osi_freq", OSI_FREQ},
         {"osi_lines", OSI_LINES},
+        {"osi_pedestrian_bones", OSI_PEDESTRIAN_BONES},
         {"osi_points", OSI_POINTS},
         {"osi_receiver_ip", OSI_RECEIVER_IP},
         {"osi_static_reporting", OSI_STATIC_REPORTING},

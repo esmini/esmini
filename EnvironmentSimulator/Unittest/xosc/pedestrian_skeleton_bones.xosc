@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenSCENARIO>
+   <FileHeader revMajor="1"
+               revMinor="1"
+               date="2026-12-22T10:00:00"
+               description="One walking and one standing pedestrian, for OSI skeleton bone output (--osi_pedestrian_bones)"
+               author="esmini"/>
+   <ParameterDeclarations/>
+   <CatalogLocations/>
+   <RoadNetwork>
+      <LogicFile filepath="../../../resources/xodr/straight_500m.xodr"/>
+   </RoadNetwork>
+   <Entities>
+      <ScenarioObject name="Walker">
+         <Pedestrian name="Walker" pedestrianCategory="pedestrian" model="human_example" mass="80" model3d="human_example.xoma">
+            <ParameterDeclarations/>
+            <BoundingBox>
+               <Center x="0.0" y="0.0" z="0.9"/>
+               <Dimensions width="0.9" length="0.4" height="1.8"/>
+            </BoundingBox>
+            <Properties/>
+         </Pedestrian>
+      </ScenarioObject>
+      <ScenarioObject name="Stander">
+         <Pedestrian name="Stander" pedestrianCategory="pedestrian" model="human_example" mass="80" model3d="human_example.xoma">
+            <ParameterDeclarations/>
+            <BoundingBox>
+               <Center x="0.0" y="0.0" z="0.9"/>
+               <Dimensions width="0.9" length="0.4" height="1.8"/>
+            </BoundingBox>
+            <Properties/>
+         </Pedestrian>
+      </ScenarioObject>
+      <ScenarioObject name="Car">
+         <Vehicle name="Car" vehicleCategory="car">
+            <ParameterDeclarations/>
+            <Performance maxSpeed="69" maxDeceleration="10" maxAcceleration="10"/>
+            <BoundingBox>
+               <Center x="1.4" y="0.0" z="0.75"/>
+               <Dimensions width="2.0" length="5.0" height="1.5"/>
+            </BoundingBox>
+            <Axles>
+               <FrontAxle maxSteering="0.5" wheelDiameter="0.8" trackWidth="1.68" positionX="2.98" positionZ="0.4"/>
+               <RearAxle maxSteering="0" wheelDiameter="0.8" trackWidth="1.68" positionX="0" positionZ="0.4"/>
+            </Axles>
+            <Properties/>
+         </Vehicle>
+      </ScenarioObject>
+   </Entities>
+   <Storyboard>
+      <Init>
+         <Actions>
+            <Private entityRef="Walker">
+               <PrivateAction>
+                  <TeleportAction>
+                     <Position>
+                        <LanePosition roadId="1" laneId="-1" offset="0" s="50"/>
+                     </Position>
+                  </TeleportAction>
+               </PrivateAction>
+               <PrivateAction>
+                  <LongitudinalAction>
+                     <SpeedAction>
+                        <SpeedActionDynamics dynamicsShape="step" value="0.0" dynamicsDimension="time"/>
+                        <SpeedActionTarget>
+                           <AbsoluteTargetSpeed value="1.2"/>
+                        </SpeedActionTarget>
+                     </SpeedAction>
+                  </LongitudinalAction>
+               </PrivateAction>
+            </Private>
+            <Private entityRef="Stander">
+               <PrivateAction>
+                  <TeleportAction>
+                     <Position>
+                        <LanePosition roadId="1" laneId="-1" offset="0" s="60"/>
+                     </Position>
+                  </TeleportAction>
+               </PrivateAction>
+            </Private>
+            <Private entityRef="Car">
+               <PrivateAction>
+                  <TeleportAction>
+                     <Position>
+                        <LanePosition roadId="1" laneId="1" offset="0" s="20"/>
+                     </Position>
+                  </TeleportAction>
+               </PrivateAction>
+               <PrivateAction>
+                  <LongitudinalAction>
+                     <SpeedAction>
+                        <SpeedActionDynamics dynamicsShape="step" value="0.0" dynamicsDimension="time"/>
+                        <SpeedActionTarget>
+                           <AbsoluteTargetSpeed value="10"/>
+                        </SpeedActionTarget>
+                     </SpeedAction>
+                  </LongitudinalAction>
+               </PrivateAction>
+            </Private>
+         </Actions>
+      </Init>
+      <StopTrigger>
+         <ConditionGroup>
+            <Condition name="StopCondition" delay="0" conditionEdge="rising">
+               <ByValueCondition>
+                  <SimulationTimeCondition value="10" rule="greaterThan"/>
+               </ByValueCondition>
+            </Condition>
+         </ConditionGroup>
+      </StopTrigger>
+   </Storyboard>
+</OpenSCENARIO>
