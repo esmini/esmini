@@ -148,7 +148,7 @@ jobs:
         echo "## Profiling links" > profiles/profiler-links.md
         for f in profiles/*.json.gz; do
           name="$(basename "$f" .json.gz)"
-          rsp="$(curl -fsS -X POST --data-binary @"$f" -H 'Accept: application/vnd.firefox-profiler+json;version=1.0' https://api.profiler.firefox.com/compressed-store || true)"
+          rsp="$(curl -fsS -X POST --data-binary @"$f" -H 'Accept: application/vnd.firefox-profiler+json;version=1.0' -H 'Content-Type: application/octet-stream' https://api.profiler.firefox.com/compressed-store || true)"
           token="$(printf '%s' "$rsp" | sed -n 's/.*"profileToken":"\([^"]*\)".*/\1/p' | head -n1)"
           if [[ -z "$token" ]]; then
             payload="$(printf '%s' "$rsp" | cut -d'.' -f2 | tr '_-' '/+')"
