@@ -8513,6 +8513,22 @@ TEST(LaneLayer, TestLaneTempLayerWithAction)
     delete se;
 }
 
+TEST(RoleTest, AcceptStandardRoleNames)
+{
+    Vehicle vehicle;
+
+    vehicle.SetRole("publicTransport");
+    EXPECT_EQ(vehicle.role_, Object::Role::PUBLIC_TRANSPORT);
+    vehicle.SetRole("roadAssistance");
+    EXPECT_EQ(vehicle.role_, Object::Role::ROAD_ASSISTANCE);
+
+    // former esmini spelling still accepted
+    vehicle.SetRole("public_transport");
+    EXPECT_EQ(vehicle.role_, Object::Role::PUBLIC_TRANSPORT);
+    vehicle.SetRole("road_assistance");
+    EXPECT_EQ(vehicle.role_, Object::Role::ROAD_ASSISTANCE);
+}
+
 int main(int argc, char** argv)
 {
 #if 0  // set to 1 and modify filter to run one single test
