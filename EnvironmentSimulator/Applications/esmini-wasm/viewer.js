@@ -87,8 +87,7 @@ const ui = {
   const CAMERA_FAR_METERS = 30000;
   const FOG_NEAR_METERS = 8000;
   const FOG_FAR_METERS = 20000;
-    const SKY_COLOR = "#cadcee";
-    const FOG_COLOR = "#d4e1ef";
+    const SKY_COLOR = "#9dc9ec";
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", logarithmicDepthBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -98,7 +97,7 @@ ui.viewport.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
   scene.background = new THREE.Color(SKY_COLOR);
-    scene.fog = new THREE.Fog(FOG_COLOR, FOG_NEAR_METERS, FOG_FAR_METERS);
+    scene.fog = new THREE.Fog(SKY_COLOR, FOG_NEAR_METERS, FOG_FAR_METERS);
 
   const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, CAMERA_NEAR_METERS, CAMERA_FAR_METERS);
 camera.up.set(0, 0, 1);
@@ -108,14 +107,14 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
   controls.target.set(40, 0, 0);
 
-const ambientLight = new THREE.HemisphereLight(0xe7f1ff, 0x8a846f, 1.35);
-const keyLight = new THREE.DirectionalLight(0xfff4da, 1.6);
+const ambientLight = new THREE.HemisphereLight(0xe8f2ff, 0x918d7a, 1.25);
+const keyLight = new THREE.DirectionalLight(0xfff8ec, 1.5);
 keyLight.position.set(120, -80, 150);
 scene.add(ambientLight, keyLight);
 
 const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(40000, 40000),
-    new THREE.MeshStandardMaterial({ color: "#c8c0aa", roughness: 1.0, metalness: 0.0 })
+    new THREE.MeshStandardMaterial({ color: "#5e7449", roughness: 1.0, metalness: 0.0 })
 );
 ground.position.z = DEFAULT_GROUND_HEIGHT;
 scene.add(ground);
@@ -1161,22 +1160,22 @@ async function selectScenarioDirectory() {
 
 function laneMaterialColor(laneType) {
   if (laneType & LANE_TYPE.DRIVING || laneType & LANE_TYPE.STOP || laneType & LANE_TYPE.BORDER) {
-        return "#3c4248";
+        return "#414342";
     }
 
   if (laneType & LANE_TYPE.SHOULDER || laneType & LANE_TYPE.PARKING) {
-        return "#707780";
+        return "#686963";
     }
 
     if (laneType & LANE_TYPE.SIDEWALK || laneType & LANE_TYPE.BIKING) {
-        return "#8a8f87";
+        return "#9a9990";
     }
 
     if (laneType & LANE_TYPE.MEDIAN) {
-        return "#6d6d58";
+        return "#748757";
     }
 
-    return "#59616a";
+    return "#5d6059";
 }
 
 function roadMarkColor(color) {
@@ -1187,7 +1186,7 @@ function roadMarkColor(color) {
     if (normalized.includes("red")) {
         return "#d15d47";
     }
-    return "#f5e9c8";
+    return "#f2f0e7";
 }
 
 function laneSurfaceKey(roadId, laneSectionIndex, laneId) {
