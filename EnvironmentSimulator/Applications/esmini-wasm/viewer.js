@@ -57,6 +57,7 @@ const LANE_TYPE = {
 
 const ui = {
     viewport: document.getElementById("viewport"),
+  menuToggleButton: document.getElementById("menuToggleButton"),
   consoleToggleButton: document.getElementById("consoleToggleButton"),
   consolePanel: document.getElementById("consolePanel"),
   consoleOutput: document.getElementById("consoleOutput"),
@@ -460,7 +461,6 @@ function getPropertiesFilepath(node) {
   return getFirstChildElement(propertiesNode, "File")?.getAttribute("filepath") || "";
 }
 
-function collectCatalogLocationMap(scenarioDocument) {
 function locateEntityModel(node, scenarioPath, catalogPath) {
   const modelPath = node.getAttribute("model3d")?.trim() || getPropertiesFilepath(node).trim();
   if (!/\.(glb|gltf)$/i.test(modelPath)) {
@@ -475,6 +475,7 @@ function locateEntityModel(node, scenarioPath, catalogPath) {
   ]);
 }
 
+function collectCatalogLocationMap(scenarioDocument) {
   const catalogLocations = new Map();
   const catalogLocationsNode = scenarioDocument.querySelector("CatalogLocations");
   if (!catalogLocationsNode) {
@@ -2388,6 +2389,22 @@ async function loadBundledSample() {
         logMessage(`Failed to load bundled sample: ${error.message}`, "error");
     }
 }
+
+function bindPanelToggle(button, panelName, onToggle) {
+  button.addEventListener("click", () => {
+    const open = button.getAttribute("aria-expanded") !== "true";
+    const label = `${open ? "Collapse" : "Expand"} ${panelName}`;
+    button.setAttribute("aria-expanded", String(open));
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    onToggle?.(open);
+  });
+}
+
+bindPanelToggle(ui.menuToggleButton, "main menu");
+bindPanelToggle(document.getElementById("hudToggleButton"), "debug HUD", (open) => {
+  ui.hudText.hidden = !open;
+});
 
 ui.consoleToggleButton.addEventListener("click", () => {
     setConsoleOpen(!isConsoleOpen);
