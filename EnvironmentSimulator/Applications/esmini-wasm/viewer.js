@@ -48,13 +48,6 @@ const LANE_TYPE = {
     MEDIAN: 1 << 10,
 };
 
-  const BUTTON_LABELS = {
-    play: "▶",
-    pause: "⏸",
-    step: "⏭",
-    stop: "⏹",
-  };
-
 const ui = {
     viewport: document.getElementById("viewport"),
   menuToggleButton: document.getElementById("menuToggleButton"),
@@ -72,15 +65,13 @@ const ui = {
     playPauseButton: document.getElementById("playPauseButton"),
     stepButton: document.getElementById("stepButton"),
     resetButton: document.getElementById("resetButton"),
-  followEgoToggle: document.getElementById("followEgoToggle"),
+  followEntityToggle: document.getElementById("followEntityToggle"),
+  followEntitySelect: document.getElementById("followEntitySelect"),
   vectorOverlayToggle: document.getElementById("vectorOverlayToggle"),
     scenarioOverlayToggle: document.getElementById("scenarioOverlayToggle"),
     speedSelect: document.getElementById("speedSelect"),
     hudText: document.getElementById("hudText"),
     statusPill: document.getElementById("statusPill"),
-    objectCountStat: document.getElementById("objectCountStat"),
-    laneCountStat: document.getElementById("laneCountStat"),
-    markCountStat: document.getElementById("markCountStat"),
 };
 
   const CAMERA_NEAR_METERS = 0.1;
@@ -160,7 +151,6 @@ function setScenarioOverlayVisibility(visible) {
 let esminiModule = null;
 let scenario = null;
 let isPlaying = false;
-let followEgo = ui.followEgoToggle.checked;
 let playbackSpeed = 1.0;
 let accumulator = 0;
 const fixedStep = 1 / 60;
@@ -196,9 +186,9 @@ function setStatus(label, kind = "ok") {
 }
 
 function syncPlaybackUi(updateStatus = true) {
-  ui.playPauseButton.textContent = isPlaying ? BUTTON_LABELS.pause : BUTTON_LABELS.play;
-  ui.playPauseButton.title = isPlaying ? "Pause" : "Play";
-  ui.playPauseButton.setAttribute("aria-label", isPlaying ? "Pause" : "Play");
+  const label = isPlaying ? "Pause" : "Play";
+  ui.playPauseButton.title = label;
+  ui.playPauseButton.setAttribute("aria-label", label);
 
   if (!updateStatus || !scenario) {
     return;
@@ -835,8 +825,6 @@ function clearAllEntities() {
   for (const [id, group] of entityMeshes) {
     removeEntityGroup(id, group);
   }
-
-  ui.objectCountStat.textContent = "0";
 }
 
 async function syncScenarioVisualAssets(scenarioPath) {
@@ -1092,6 +1080,7 @@ function createScenarioConfig() {
 function openScenario(module, scenarioPath) {
   disposeScenario();
   clearAllEntities();
+  ui.followEntitySelect.value = "";
 
   const { staticScenePath, staticSceneReplacesProceduralRoads } = resolveScenarioVisualConfig(scenarioPath);
   setProceduralRoadMode(!staticSceneReplacesProceduralRoads);
@@ -2045,23 +2034,23 @@ function applyOrientation(target, state) {
     target.quaternion.copy(yaw).multiply(pitch).multiply(roll);
 }
 
-function egoFocusPoint(state) {
+function entityFocusPoint(state) {
   return new THREE.Vector3(state.x, state.y, state.z + 1.6);
 }
 
-function egoFollowOffset(state) {
+function entityFollowOffset(state) {
   return new THREE.Vector3(-18, 0, 8).applyAxisAngle(new THREE.Vector3(0, 0, 1), state.h);
 }
 
-function alignCameraBehindEgo(state) {
-  const focusPoint = egoFocusPoint(state);
-  camera.position.copy(focusPoint).add(egoFollowOffset(state));
+function alignCameraBehindEntity(state) {
+  const focusPoint = entityFocusPoint(state);
+  camera.position.copy(focusPoint).add(entityFollowOffset(state));
   controls.target.copy(focusPoint);
   controls.update();
 }
 
-function trackEgo(state) {
-  const focusPoint = egoFocusPoint(state);
+function trackEntity(state) {
+  const focusPoint = entityFocusPoint(state);
   const orbitOffset = camera.position.clone().sub(controls.target);
 
   controls.target.copy(focusPoint);
@@ -2073,12 +2062,32 @@ function findEgoState(objectStates) {
   return objectStates.find((state) => state.name === "Ego") || objectStates[0] || null;
 }
 
-function applyCameraMode(egoState, resetCamera = false, snapToFollowPose = false) {
-  if (followEgo && egoState) {
+function syncFollowEntityOptions(objectStates) {
+  const select = ui.followEntitySelect;
+  const previousId = select.value;
+  const target = objectStates.find((state) => String(state.id) === previousId) ?? findEgoState(objectStates);
+
+  if (select.options.length !== objectStates.length || objectStates.some((state, index) => {
+    const option = select.options[index];
+    return option.value !== String(state.id) || option.text !== state.name;
+  })) {
+    select.replaceChildren(...objectStates.map((state) => new Option(state.name, String(state.id))));
+    if (!target) {
+      select.add(new Option("No entities", ""));
+    }
+  }
+
+  select.disabled = !target;
+  select.value = target ? String(target.id) : "";
+  return target;
+}
+
+function applyCameraMode(target, resetCamera = false, snapToFollowPose = false) {
+  if (ui.followEntityToggle.checked && target) {
     if (resetCamera || snapToFollowPose) {
-      alignCameraBehindEgo(egoState);
+      alignCameraBehindEntity(target);
     } else {
-      trackEgo(egoState);
+      trackEntity(target);
     }
     return;
   }
@@ -2090,8 +2099,11 @@ function applyCameraMode(egoState, resetCamera = false, snapToFollowPose = false
 
 function refreshScenarioView(objectStates, simulationTime, resetCamera = false, snapToFollowPose = false) {
   const normalizedStates = Array.isArray(objectStates) ? objectStates : vectorToArray(objectStates);
-  updateEntitiesFromStates(normalizedStates, simulationTime);
-  applyCameraMode(findEgoState(normalizedStates), resetCamera, snapToFollowPose);
+  updateEntitiesFromStates(normalizedStates);
+  const previousId = ui.followEntitySelect.value;
+  const target = syncFollowEntityOptions(normalizedStates);
+  updateTelemetry(target, simulationTime);
+  applyCameraMode(target, resetCamera, snapToFollowPose || previousId !== ui.followEntitySelect.value);
 }
 
 function initializeScenarioState() {
@@ -2163,8 +2175,6 @@ function buildRoadScene(roadGeometry, renderProceduralRoads = true) {
     });
 
     if (!renderProceduralRoads) {
-      ui.laneCountStat.textContent = String(laneSurfaces.length);
-      ui.markCountStat.textContent = String(roadMarks.length);
       return;
     }
 
@@ -2234,8 +2244,6 @@ function buildRoadScene(roadGeometry, renderProceduralRoads = true) {
       }
     }
 
-    ui.laneCountStat.textContent = String(laneSurfaces.length);
-    ui.markCountStat.textContent = String(roadMarks.length);
 }
 
 function entityColor(state) {
@@ -2284,7 +2292,7 @@ function updateEntities(frame) {
   refreshScenarioView(frame.object_states, frame.simulation_time);
 }
 
-function updateEntitiesFromStates(objectStates, simulationTime) {
+function updateEntitiesFromStates(objectStates) {
     const seenIds = new Set();
 
     for (const state of objectStates) {
@@ -2333,18 +2341,18 @@ function updateEntitiesFromStates(objectStates, simulationTime) {
       }
     }
 
-    ui.objectCountStat.textContent = String(objectStates.length);
+}
 
-    const egoState = findEgoState(objectStates);
-
-    ui.hudText.textContent = egoState
-        ? [
-              `Elapsed time: ${scenario.get_simulation_time().toFixed(2)} s`,
-              `Ego road/lane: ${egoState.road_id} / ${egoState.lane_id}`,
-              `Ego position: (${egoState.x.toFixed(2)}, ${egoState.y.toFixed(2)}, ${egoState.z.toFixed(2)})`,
-              `Ego speed: ${(egoState.speed * 3.6).toFixed(1)} km/h`
-          ].join("\n")
-        : "No active entities in the current frame.";
+function updateTelemetry(state, simulationTime) {
+  ui.hudText.textContent = state
+    ? [
+        `Elapsed time: ${simulationTime.toFixed(2)} s`,
+        `Entity: ${state.name || state.id}`,
+        `Road/lane: ${state.road_id} / ${state.lane_id}`,
+        `Position: (${state.x.toFixed(2)}, ${state.y.toFixed(2)}, ${state.z.toFixed(2)})`,
+        `Speed: ${(state.speed * 3.6).toFixed(1)} km/h`,
+      ].join("\n")
+    : "No active entities in the current frame.";
 }
 
 function stepSimulation(stepDt = fixedStep) {
@@ -2389,21 +2397,28 @@ async function loadBundledSample() {
     }
 }
 
-function bindPanelToggle(button, panelName, onToggle) {
-  button.addEventListener("click", () => {
-    const open = button.getAttribute("aria-expanded") !== "true";
-    const label = `${open ? "Collapse" : "Expand"} ${panelName}`;
+function bindPanelToggle(button, { openLabel, closeLabel }, onToggle) {
+  const setOpen = (open) => {
+    const label = open ? closeLabel : openLabel;
     button.setAttribute("aria-expanded", String(open));
     button.setAttribute("aria-label", label);
     button.title = label;
     onToggle?.(open);
+  };
+
+  button.addEventListener("click", () => {
+    setOpen(button.getAttribute("aria-expanded") !== "true");
   });
+  return setOpen;
 }
 
-bindPanelToggle(ui.menuToggleButton, "main menu");
-bindPanelToggle(document.getElementById("hudToggleButton"), "debug HUD", (open) => {
-  ui.hudText.hidden = !open;
-});
+bindPanelToggle(ui.menuToggleButton, { openLabel: "Expand main menu", closeLabel: "Collapse main menu" });
+const setHudOpen = bindPanelToggle(
+  document.getElementById("hudToggleButton"),
+  { openLabel: "Show telemetry", closeLabel: "Hide telemetry" },
+  (open) => { ui.hudText.hidden = !open; }
+);
+setHudOpen(!window.matchMedia("(max-width: 980px)").matches);
 
 ui.consoleToggleButton.addEventListener("click", () => {
     setConsoleOpen(!isConsoleOpen);
@@ -2469,15 +2484,12 @@ ui.resetButton.addEventListener("click", () => {
     syncPlaybackUi(false);
 });
 
-ui.followEgoToggle.addEventListener("change", () => {
-  followEgo = ui.followEgoToggle.checked;
+ui.followEntityToggle.addEventListener("change", () => {
+  syncCurrentState(ui.followEntityToggle.checked);
+});
 
-  if (!scenario) {
-    ui.hudText.textContent = `Follow ego: ${followEgo ? "on" : "off"}`;
-    return;
-  }
-
-  syncCurrentState(followEgo);
+ui.followEntitySelect.addEventListener("change", () => {
+  syncCurrentState(true);
 });
 
 ui.vectorOverlayToggle.addEventListener("change", () => {
