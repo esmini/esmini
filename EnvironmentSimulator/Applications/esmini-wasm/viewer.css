@@ -119,13 +119,37 @@ body {
 
 .title-block {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
+}
+
+.menu-toggle,
+.hud-toggle {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+}
+
+.menu-toggle[aria-expanded="false"] svg {
+    transform: rotate(180deg);
+}
+
+.sidebar:has(.menu-toggle[aria-expanded="false"]) {
+    padding: 0;
+    border-radius: 12px;
+}
+
+.title-block:has(.menu-toggle[aria-expanded="false"]) > .eyebrow,
+.sidebar:has(.menu-toggle[aria-expanded="false"]) > :is(.toolbar, .stats) {
+    display: none;
 }
 
 .eyebrow {
     display: inline-flex;
-    align-self: flex-start;
     padding: 6px 10px;
     border-radius: 999px;
     background: rgba(239, 185, 95, 0.14);
@@ -364,9 +388,20 @@ button.ghost {
     top: 18px;
     right: 18px;
     z-index: 2;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
     min-width: 280px;
     max-width: min(380px, calc(100vw - 48px));
     padding: 14px 16px;
+}
+
+.hud:has(.hud-toggle[aria-expanded="false"]) {
+    left: auto;
+    min-width: 0;
+    padding: 0;
+    border-radius: 12px;
 }
 
 .hud pre {
@@ -374,6 +409,7 @@ button.ghost {
     color: var(--muted);
     font: 13px/1.55 "IBM Plex Mono", monospace;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 .info-panel {
@@ -490,8 +526,8 @@ button.ghost {
 
     .sidebar {
         width: fit-content;
-        max-width: min(100vw - 24px, 320px);
-        max-height: calc(100vh - 24px);
+        max-width: min(100vw - 80px, 320px);
+        max-height: calc(100dvh - 24px);
         padding: 16px;
     }
 

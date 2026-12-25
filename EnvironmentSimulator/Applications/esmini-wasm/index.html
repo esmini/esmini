@@ -24,9 +24,12 @@
             <aside class="panel sidebar">
                 <div class="title-block">
                     <span class="eyebrow">esmini WASM</span>
+                    <button id="menuToggleButton" class="menu-toggle ghost" type="button" aria-expanded="true" aria-controls="mainToolbar mainStatus" aria-label="Collapse main menu" title="Collapse main menu">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+                    </button>
                 </div>
 
-                <div class="toolbar">
+                <div id="mainToolbar" class="toolbar">
                     <div class="toolbar-row toolbar-stack">
                         <button id="selectDirectoryButton" class="primary" type="button">Load scenario directory</button>
                         <div id="directorySupport" class="toolbar-note">Checking directory access support...</div>
@@ -66,7 +69,7 @@
                     </div>
                 </div>
 
-                <div class="stats">
+                <div id="mainStatus" class="stats">
                     <div class="status-row">
                         <span>Status</span>
                         <span id="statusPill" class="status-pill">Idle</span>
@@ -76,6 +79,9 @@
         </div>
         <div class="hud panel">
             <pre id="hudText">Initializing bundled sample...</pre>
+            <button id="hudToggleButton" class="hud-toggle ghost" type="button" aria-expanded="true" aria-controls="hudText" aria-label="Collapse debug HUD" title="Collapse debug HUD">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+            </button>
         </div>
         <section id="consolePanel" class="console-panel panel" hidden>
             <div class="console-header">
