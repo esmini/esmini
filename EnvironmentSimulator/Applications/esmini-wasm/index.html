@@ -24,9 +24,13 @@
             <aside class="panel sidebar">
                 <div class="title-block">
                     <span class="eyebrow">esmini WASM</span>
+                    <button id="menuToggleButton" class="menu-toggle ghost console-close" type="button" aria-expanded="true" aria-controls="mainToolbar mainStatus" aria-label="Collapse main menu" title="Collapse main menu">
+                        <span class="panel-toggle-close" aria-hidden="true">&times;</span>
+                        <svg class="panel-toggle-open" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    </button>
                 </div>
 
-                <div class="toolbar">
+                <div id="mainToolbar" class="toolbar">
                     <div class="toolbar-row toolbar-stack">
                         <button id="selectDirectoryButton" class="primary" type="button">Load scenario directory</button>
                         <div id="directorySupport" class="toolbar-note">Checking directory access support...</div>
@@ -35,9 +39,18 @@
                         </select>
                     </div>
                     <div class="toolbar-row playback-row">
-                        <button id="playPauseButton" class="ghost" title="Play" aria-label="Play">▶</button>
-                        <button id="stepButton" class="ghost" title="Step" aria-label="Step">⏭</button>
-                        <button id="resetButton" class="ghost" title="Stop" aria-label="Stop">⏹</button>
+                        <button id="playPauseButton" class="ghost" title="Play" aria-label="Play">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path class="play-icon" d="m8 5 12 7-12 7z"/>
+                                <path class="pause-icon" d="M9 5v14m6-14v14"/>
+                            </svg>
+                        </button>
+                        <button id="stepButton" class="ghost" title="Step" aria-label="Step">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 12 7-12 7zM19 5v14"/></svg>
+                        </button>
+                        <button id="resetButton" class="ghost" title="Stop" aria-label="Stop">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+                        </button>
                         <select id="speedSelect">
                             <option value="0.25">0.25x</option>
                             <option value="0.5">0.5x</option>
@@ -46,11 +59,14 @@
                             <option value="4">4.0x</option>
                         </select>
                     </div>
-                    <div class="toolbar-row">
-                        <label class="toggle-control" for="followEgoToggle">
-                            <span>Follow Ego</span>
-                            <input id="followEgoToggle" type="checkbox" aria-label="Follow Ego" checked>
+                    <div class="toolbar-row follow-row">
+                        <label class="toggle-control" for="followEntityToggle">
+                            <span>Follow Entity</span>
+                            <input id="followEntityToggle" type="checkbox" checked>
                         </label>
+                        <select id="followEntitySelect" aria-label="Entity to follow" disabled>
+                            <option value="">No entities</option>
+                        </select>
                     </div>
                     <div class="toolbar-row">
                         <label class="toggle-control" for="vectorOverlayToggle">
@@ -66,7 +82,7 @@
                     </div>
                 </div>
 
-                <div class="stats">
+                <div id="mainStatus" class="stats">
                     <div class="status-row">
                         <span>Status</span>
                         <span id="statusPill" class="status-pill">Idle</span>
@@ -75,7 +91,11 @@
             </aside>
         </div>
         <div class="hud panel">
-            <pre id="hudText">Initializing bundled sample...</pre>
+            <pre id="hudText" hidden>Initializing bundled sample...</pre>
+            <button id="hudToggleButton" class="hud-toggle ghost console-close" type="button" aria-expanded="false" aria-controls="hudText" aria-label="Show telemetry" title="Show telemetry">
+                <span class="panel-toggle-close" aria-hidden="true">&times;</span>
+                <svg class="panel-toggle-open" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+            </button>
         </div>
         <section id="consolePanel" class="console-panel panel" hidden>
             <div class="console-header">
@@ -120,23 +140,6 @@
                     </div>
                     <div class="legend-item">
                         <span class="legend-label"><span class="legend-swatch" style="background:#ffd166"></span>OpenDRIVE objects</span>
-                    </div>
-                </div>
-            </div>
-            <div class="info-section">
-                <div class="info-heading">Debug</div>
-                <div class="stat-grid debug-stat-grid">
-                    <div class="stat-card">
-                        <span class="stat-label">Objects</span>
-                        <span id="objectCountStat" class="stat-value">0</span>
-                    </div>
-                    <div class="stat-card">
-                        <span class="stat-label">Lane Surfaces</span>
-                        <span id="laneCountStat" class="stat-value">0</span>
-                    </div>
-                    <div class="stat-card">
-                        <span class="stat-label">Road Marks</span>
-                        <span id="markCountStat" class="stat-value">0</span>
                     </div>
                 </div>
             </div>
