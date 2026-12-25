@@ -16,7 +16,7 @@ const DEFAULT_GROUND_HEIGHT = -0.05;
 const GROUND_CLEARANCE_METERS = 1.0;
 const MAX_CONSOLE_LINES = 400;
 const MODEL_UP_AXIS_ROTATION_X = Math.PI / 2;
-const SCENARIO_FILE_PATTERN = /\.(xosc|xodr|gltf|glb|osgb|png|jpg|jpeg|bin)$/i;
+const SCENARIO_FILE_PATTERN = /\.(xosc|xodr|gltf|glb|png|jpg|jpeg|bin)$/i;
 const VECTOR_OVERLAY_Z_OFFSET = 0.12;
 
 const VECTOR_OVERLAY_COLORS = {
@@ -164,7 +164,7 @@ let followEgo = ui.followEgoToggle.checked;
 let playbackSpeed = 1.0;
 let accumulator = 0;
 const fixedStep = 1 / 60;
-const esminiRuntimeUrl = "./esmini.js?v=road-geometry-api-5";
+const esminiRuntimeUrl = "./esmini.js?v=initial-entity-state-1";
 let previousTimestamp = 0;
 const entityMeshes = new Map();
 let isInfoPanelOpen = false;
@@ -391,30 +391,6 @@ function findExistingScenarioAssetPath(candidates) {
   return "";
 }
 
-function locateScenarioAsset(filePath, scenarioPath, additionalSearchPaths = []) {
-  const normalizedFilePath = normalizeScenarioAssetPath(filePath);
-  const filename = fileName(filePath);
-  const candidates = [normalizedFilePath];
-
-  if (filename !== normalizedFilePath) {
-    candidates.push(filename);
-  }
-
-  for (const searchPath of additionalSearchPaths) {
-    candidates.push(resolveScenarioAssetPath(searchPath, normalizedFilePath));
-    if (filename !== normalizedFilePath) {
-      candidates.push(resolveScenarioAssetPath(searchPath, filename));
-    }
-  }
-
-  candidates.push(resolveScenarioAssetPath(scenarioPath, normalizedFilePath));
-  if (filename !== normalizedFilePath) {
-    candidates.push(resolveScenarioAssetPath(scenarioPath, filename));
-  }
-
-  return findExistingScenarioAssetPath(candidates);
-}
-
 function getScenarioAssetUrl(path) {
   const normalizedPath = normalizeScenarioAssetPath(path);
   if (scenarioAssetUrls.has(normalizedPath)) {
@@ -485,6 +461,20 @@ function getPropertiesFilepath(node) {
 }
 
 function collectCatalogLocationMap(scenarioDocument) {
+function locateEntityModel(node, scenarioPath, catalogPath) {
+  const modelPath = node.getAttribute("model3d")?.trim() || getPropertiesFilepath(node).trim();
+  if (!/\.(glb|gltf)$/i.test(modelPath)) {
+    return "";
+  }
+
+  return findExistingScenarioAssetPath([
+    resolveScenarioAssetPath(scenarioPath, modelPath),
+    ...(catalogPath ? [resolveScenarioAssetPath(catalogPath, modelPath)] : []),
+    modelPath,
+    fileName(modelPath),
+  ]);
+}
+
   const catalogLocations = new Map();
   const catalogLocationsNode = scenarioDocument.querySelector("CatalogLocations");
   if (!catalogLocationsNode) {
@@ -503,7 +493,7 @@ function collectCatalogLocationMap(scenarioDocument) {
   return catalogLocations;
 }
 
-function findCatalogEntryModelPath(catalogDocument, entryName, scenarioPath) {
+function findCatalogEntryModelPath(catalogDocument, entryName, scenarioPath, catalogPath) {
   const catalogNode = catalogDocument.querySelector("Catalog");
   if (!catalogNode) {
     return "";
@@ -514,8 +504,7 @@ function findCatalogEntryModelPath(catalogDocument, entryName, scenarioPath) {
       continue;
     }
 
-    const filepath = getPropertiesFilepath(entryNode);
-    return filepath ? locateScenarioAsset(filepath, scenarioPath) : "";
+    return locateEntityModel(entryNode, scenarioPath, catalogPath);
   }
 
   return "";
@@ -527,9 +516,9 @@ function findDirectScenarioObjectModelPath(scenarioObjectNode, scenarioPath) {
       continue;
     }
 
-    const filepath = getPropertiesFilepath(childNode);
-    if (filepath) {
-      return resolveScenarioAssetPath(scenarioPath, filepath);
+    const modelPath = locateEntityModel(childNode, scenarioPath);
+    if (modelPath) {
+      return modelPath;
     }
   }
 
@@ -572,26 +561,33 @@ function collectScenarioModelReferences(scenarioPath) {
 
     const catalogName = catalogReferenceNode.getAttribute("catalogName") || "";
     const entryName = catalogReferenceNode.getAttribute("entryName") || "";
-    const directoryPath = catalogLocations.get(catalogName);
-    if (!catalogName || !entryName || !directoryPath) {
+    if (!catalogName || !entryName) {
       continue;
     }
 
-    const catalogPath = resolveScenarioAssetPath(scenarioPath, `${directoryPath}/${catalogName}.xosc`);
-    let catalogDocument = catalogDocuments.get(catalogPath);
-    if (!catalogDocument) {
-      const catalogText = getLoadedScenarioText(catalogPath);
-      if (!catalogText) {
+    const directories = new Set([catalogLocations.get(catalogName), ...catalogLocations.values()]);
+    for (const directoryPath of directories) {
+      if (!directoryPath) {
         continue;
       }
 
-      catalogDocument = createXmlDocument(catalogText, catalogPath);
-      catalogDocuments.set(catalogPath, catalogDocument);
-    }
+      const catalogPath = resolveScenarioAssetPath(scenarioPath, `${directoryPath}/${catalogName}.xosc`);
+      let catalogDocument = catalogDocuments.get(catalogPath);
+      if (!catalogDocument) {
+        const catalogText = getLoadedScenarioText(catalogPath);
+        if (!catalogText) {
+          continue;
+        }
 
-    const catalogModelPath = findCatalogEntryModelPath(catalogDocument, entryName, scenarioPath);
-    if (catalogModelPath) {
-      entityModels.set(entityName, catalogModelPath);
+        catalogDocument = createXmlDocument(catalogText, catalogPath);
+        catalogDocuments.set(catalogPath, catalogDocument);
+      }
+
+      const catalogModelPath = findCatalogEntryModelPath(catalogDocument, entryName, scenarioPath, catalogPath);
+      if (catalogModelPath) {
+        entityModels.set(entityName, catalogModelPath);
+        break;
+      }
     }
   }
 
