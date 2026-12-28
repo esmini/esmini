@@ -63,7 +63,7 @@ macro(set_project_external_paths)
     set(EXTERNALS_EXPR_PATH
         ${EXTERNALS_PATH}/expr)
     set(EXTERNALS_GOOGLETEST_PATH
-        ${EXTERNALS_PATH}/googletest)
+        ${EXTERNALS_PATH}/googletest/${GTEST_RELEASE_TAG})
     set(EXTERNALS_OSG_PATH
         ${EXTERNALS_PATH}/osg)
     set(EXTERNALS_OSI_PATH

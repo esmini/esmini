@@ -30,9 +30,7 @@ macro(set_cloud_links)
         set(SUMO_PACKAGE_URL
             https://github.com/esmini/esmini-dependencies/releases/download/${SUMO_TAG_URL}/sumo-linux.tar.xz)
         set(GTEST_PACKAGE_URL
-            https://drive.usercontent.google.com/download?id=1Hyr9eJX2GmgpYwZhx14xOoXlZ2j-FY_p&export=download&authuser=0&confirm=t;
-            https://esmini.asuscomm.com/AICLOUD972108097/libs/googletest_linux.7z;
-            https://dl.dropboxusercontent.com/s/si7jsjjsy5bpoym/googletest_linux.7z?dl=1)
+            https://github.com/esmini/esmini-dependencies/releases/download/${GTEST_TAG_URL}/gtest-linux.tar.xz)
         set(IMPLOT_PACKAGE_URL
             https://github.com/esmini/esmini-dependencies/releases/download/${IMPLOT_TAG_URL}/implot-linux.tar.xz)
         set(PROJ_PACKAGE_URL
@@ -47,9 +45,7 @@ macro(set_cloud_links)
         set(SUMO_PACKAGE_URL
             https://github.com/esmini/esmini-dependencies/releases/download/${SUMO_TAG_URL}/sumo-windows.tar.xz)
         set(GTEST_PACKAGE_URL
-            https://drive.usercontent.google.com/download?id=1So-3gtrmEdW9RhEvVQisj1QFksHM_otU&export=download&authuser=0&confirm=t;
-            https://esmini.asuscomm.com/AICLOUD972108097/libs/googletest_v10.7z;
-            https://dl.dropboxusercontent.com/s/aaiehwzc6woqbc6/googletest_v10.7z?dl=1)
+            https://github.com/esmini/esmini-dependencies/releases/download/${GTEST_TAG_URL}/gtest-windows.tar.xz)
         set(IMPLOT_PACKAGE_URL
             https://github.com/esmini/esmini-dependencies/releases/download/${IMPLOT_TAG_URL}/implot-windows.tar.xz)
         set(PROJ_PACKAGE_URL
