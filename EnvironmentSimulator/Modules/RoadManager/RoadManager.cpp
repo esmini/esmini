@@ -16137,7 +16137,7 @@ Position::ReturnCode Route::SetTrackS(id_t trackId, double s, bool update_state)
             {
                 if (OnRoute() && info_for_closest_wp.retval == Position::ReturnCode::ERROR_END_OF_ROUTE)
                 {
-                    LOG_INFO("{}{} moved out of route at roadId={}, s={:.2f} (SetTrackS())",
+                    LOG_INFO("{}{} moved out of route (SetTrackS) at roadId={}, s={:.2f} (SetTrackS())",
                              getObjName().empty() ? "Position " : "Entity ",
                              getObjName().empty() ? "" : getObjName().c_str(),
                              trackId,
@@ -16222,7 +16222,7 @@ Position::ReturnCode Route::SetPathS(double s, double* remaining_dist, bool upda
             const Position* wp = GetWaypoint(waypoint_idx_);
             if (wp != nullptr)
             {
-                LOG_INFO("{}{} moved out of route at roadId={}, s={:.2f} (SetPathS())",
+                LOG_INFO("{}{} moved out of route (SetPathS) at roadId={}, s={:.2f} (SetPathS())",
                          getObjName().empty() ? "Position " : "Entity ",
                          getObjName().empty() ? "" : getObjName(),
                          wp->GetTrackId(),
