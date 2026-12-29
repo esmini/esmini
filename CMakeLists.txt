@@ -9,6 +9,21 @@ cmake_minimum_required(
 
 # ############################# Project generate options ###########################################################
 
+if(EXISTS
+   "${CMAKE_BINARY_DIR}/CMakeCache.txt"
+   AND NOT
+       ESMINI_INSTALL_PREFIX_INITIALIZED)
+    message(
+        WARNING "Install prefix marker missing (typically from a pre-v3.14.0 build). "
+                "Resetting the prefix to ${CMAKE_CURRENT_SOURCE_DIR}. "
+                "To use a different prefix, set CMAKE_INSTALL_PREFIX again.")
+    set(CMAKE_INSTALL_PREFIX
+        "${CMAKE_CURRENT_SOURCE_DIR}"
+        CACHE PATH
+              "Install path prefix"
+              FORCE)
+endif()
+
 project(
     esmini
     DESCRIPTION "esmini"
@@ -22,6 +37,10 @@ if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
               "Install path prefix"
               FORCE)
 endif()
+set(ESMINI_INSTALL_PREFIX_INITIALIZED
+    TRUE
+    CACHE INTERNAL
+          "esmini has initialized the install prefix")
 
 set(ENABLE_COLORED_DIAGNOSTICS
     OFF
