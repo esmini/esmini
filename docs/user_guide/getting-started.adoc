@@ -44,7 +44,7 @@ Then either build yourself, see <<Build esmini - quick guide>>, or:
 
 . Download the pre-built binary package for your system (`esmini-bin_Windows.zip`, `esmini-bin_Linux.zip`, or `esmini-bin_macOS.zip`) from the same release as the source archive. If you cloned the repository, check out the tag for the binary release, for example `git checkout v3.12.2`.
 . Extract the binary archive into a separate folder. Copy `bin` and `EnvironmentSimulator` from the extracted `esmini` folder into the source root. Merge these directories with any existing directories of the same name.
-. Download the complete 3D model package from https://www.dropbox.com/scl/fi/3jwz3ie6xkgpga33cbyju/models_with_lights.7z?rlkey=9obptnofidldoagn4154iyntl&st=zxoupatb&dl=1[here]. Unpack it into `resources` under the source root to create `resources/models`. These assets work on all platforms. The environment models (roads, landscape, buildings...) have been created using https://vires.mscsoftware.com/solutions/3d-environment-road-network[VIRES Road Network Editor].
+. Download the complete 3D model package from https://www.dropbox.com/scl/fi/3jwz3ie6xkgpga33cbyju/models_with_lights.7z?rlkey=9obptnofidldoagn4154iyntl&st=zxoupatb&dl=1[here]. Unpack it into `resources` under the source root to create `resources/models`. These assets work on all platforms. The environment models (roads, landscape, buildings...) have been created using https://www.cadence.com/en_US/home/tools/msc-software/virtual-test-drive.html[VTD Road Network Editor].
 
 Run the example scripts from `run/esmini` under the source root or run the executable directly from the source root.
 
