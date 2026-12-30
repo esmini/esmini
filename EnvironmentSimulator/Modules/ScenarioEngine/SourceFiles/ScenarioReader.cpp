@@ -35,6 +35,7 @@
 #include "ControllerFollowRoad.hpp"
 
 #include <cstdlib>
+#include <optional>
 
 #if __has_include(<filesystem>)
 #include <filesystem>
@@ -58,14 +59,17 @@ namespace scenarioengine
 }  // namespace scenarioengine
 
 // xsd:boolean allows both "true"/"false" and "1"/"0"
-static bool IsTrue(const std::string &value)
+static std::optional<bool> ParseBool(const std::string &value)
 {
-    return value == "true" || value == "1";
-}
-
-static bool IsFalse(const std::string &value)
-{
-    return value == "false" || value == "0";
+    if (value == "true" || value == "1")
+    {
+        return true;
+    }
+    if (value == "false" || value == "0")
+    {
+        return false;
+    }
+    return std::nullopt;
 }
 
 typedef struct
@@ -1331,7 +1335,7 @@ roadmanager::RMTrajectory *ScenarioReader::parseTrajectory(pugi::xml_node node)
     parameters.CreateRestorePoint();
 
     traj->name_   = parameters.ReadAttribute(node, "name");
-    traj->closed_ = IsTrue(parameters.ReadAttribute(node, "closed"));
+    traj->closed_ = ParseBool(parameters.ReadAttribute(node, "closed")).value_or(false);
 
     for (pugi::xml_node childNode = node.first_child(); childNode; childNode = childNode.next_sibling())
     {
@@ -2734,41 +2738,28 @@ ActivateControllerAction *ScenarioReader::parseActivateControllerAction(pugi::xm
     std::string anim_str  = parameters.ReadAttribute(actionNode, "animation");
     std::string name_str  = parameters.ReadAttribute(actionNode, "controllerRef");
 
-    if (IsFalse(lat_str))
+    if (const auto value = ParseBool(lat_str); value.has_value())
     {
-        lat_mode = ControlActivationMode::OFF;
-    }
-    else if (IsTrue(lat_str))
-    {
-        lat_mode = ControlActivationMode::ON;
+        lat_mode = *value ? ControlActivationMode::ON : ControlActivationMode::OFF;
     }
 
-    if (IsFalse(long_str))
+    if (const auto value = ParseBool(long_str); value.has_value())
     {
-        long_mode = ControlActivationMode::OFF;
-    }
-    else if (IsTrue(long_str))
-    {
-        long_mode = ControlActivationMode::ON;
+        long_mode = *value ? ControlActivationMode::ON : ControlActivationMode::OFF;
     }
 
-    if (IsFalse(light_str))
+    if (const auto value = ParseBool(light_str); value.has_value())
     {
-        light_mode = ControlActivationMode::OFF;
-    }
-    else if (IsTrue(light_str))
-    {
-        light_mode = ControlActivationMode::ON;
+        light_mode = *value ? ControlActivationMode::ON : ControlActivationMode::OFF;
     }
 
-    if (IsFalse(anim_str))
+    if (const auto value = ParseBool(anim_str); value.has_value())
     {
-        anim_mode = ControlActivationMode::OFF;
-    }
-    else if (IsTrue(anim_str))
-    {
-        LOG_WARN("Animation activation is not supported yet");
-        anim_mode = ControlActivationMode::ON;
+        if (*value)
+        {
+            LOG_WARN("Animation activation is not supported yet");
+        }
+        anim_mode = *value ? ControlActivationMode::ON : ControlActivationMode::OFF;
     }
 
     ActivateControllerAction *activateControllerAction = new ActivateControllerAction(name_str, lat_mode, long_mode, light_mode, anim_mode, parent);
@@ -3014,7 +3005,7 @@ OSCPrivateAction *ScenarioReader::parseOSCPrivateAction(pugi::xml_node actionNod
                     }
 
                     std::string continuous   = parameters.ReadAttribute(longitudinalChild, "continuous");
-                    action_dist->continuous_ = IsTrue(continuous);
+                    action_dist->continuous_ = ParseBool(continuous).value_or(false);
 
                     std::string freespace = parameters.ReadAttribute(longitudinalChild, "freespace");
                     if (freespace == "true" || freespace == "1")
@@ -3271,7 +3262,7 @@ OSCPrivateAction *ScenarioReader::parseOSCPrivateAction(pugi::xml_node actionNod
                     {
                         LOG_ERROR_AND_QUIT("LateralDistanceAction: Mandatory attribute continuous is missing");
                     }
-                    action_dist->continuous_ = IsTrue(continuous);
+                    action_dist->continuous_ = ParseBool(continuous).value_or(false);
 
                     std::string freespace = parameters.ReadAttribute(lateralChild, "freespace");
                     if (freespace.empty())
@@ -3830,41 +3821,28 @@ OSCPrivateAction *ScenarioReader::parseOSCPrivateAction(pugi::xml_node actionNod
                 std::string light_str = parameters.ReadAttribute(controllerChild, "activateLighting");
                 std::string anim_str  = parameters.ReadAttribute(controllerChild, "activateAnimation");
 
-                if (IsFalse(lat_str))
+                if (const auto value = ParseBool(lat_str); value.has_value())
                 {
-                    lat_mode = ControlActivationMode::OFF;
-                }
-                else if (IsTrue(lat_str))
-                {
-                    lat_mode = ControlActivationMode::ON;
+                    lat_mode = *value ? ControlActivationMode::ON : ControlActivationMode::OFF;
                 }
 
-                if (IsFalse(long_str))
+                if (const auto value = ParseBool(long_str); value.has_value())
                 {
-                    long_mode = ControlActivationMode::OFF;
-                }
-                else if (IsTrue(long_str))
-                {
-                    long_mode = ControlActivationMode::ON;
+                    long_mode = *value ? ControlActivationMode::ON : ControlActivationMode::OFF;
                 }
 
-                if (IsFalse(light_str))
+                if (const auto value = ParseBool(light_str); value.has_value())
                 {
-                    light_mode = ControlActivationMode::OFF;
-                }
-                else if (IsTrue(light_str))
-                {
-                    light_mode = ControlActivationMode::ON;
+                    light_mode = *value ? ControlActivationMode::ON : ControlActivationMode::OFF;
                 }
 
-                if (IsFalse(anim_str))
+                if (const auto value = ParseBool(anim_str); value.has_value())
                 {
-                    anim_mode = ControlActivationMode::OFF;
-                }
-                else if (IsTrue(anim_str))
-                {
-                    LOG_WARN("Animation activation is not supported yet");
-                    anim_mode = ControlActivationMode::ON;
+                    if (*value)
+                    {
+                        LOG_WARN("Animation activation is not supported yet");
+                    }
+                    anim_mode = *value ? ControlActivationMode::ON : ControlActivationMode::OFF;
                 }
 
                 AssignControllerAction *assignControllerAction =
@@ -3883,7 +3861,7 @@ OSCPrivateAction *ScenarioReader::parseOSCPrivateAction(pugi::xml_node actionNod
                     Object::OverrideActionStatus overrideStatus;
 
                     // read active flag
-                    overrideStatus.active = IsTrue(parameters.ReadAttribute(controllerDefNode, "active"));
+                    overrideStatus.active = ParseBool(parameters.ReadAttribute(controllerDefNode, "active")).value_or(false);
 
                     if (controllerDefNode.name() == std::string("Throttle"))
                     {
@@ -4162,20 +4140,23 @@ OSCPrivateAction *ScenarioReader::parseOSCPrivateAction(pugi::xml_node actionNod
             bool sensors  = true;
 
             // Find attributes
-            std::string attributeString = parameters.ReadAttribute(actionChild, "graphics");
-            if (IsFalse(attributeString) || attributeString == "False")
+            std::string         attributeString   = parameters.ReadAttribute(actionChild, "graphics");
+            std::optional<bool> parsed_visibility = ParseBool(attributeString);
+            if (parsed_visibility.has_value() && !*parsed_visibility)
             {
                 graphics = false;
             }
 
-            attributeString = parameters.ReadAttribute(actionChild, "traffic");
-            if (IsFalse(attributeString) || attributeString == "False")
+            attributeString   = parameters.ReadAttribute(actionChild, "traffic");
+            parsed_visibility = ParseBool(attributeString);
+            if (parsed_visibility.has_value() && !*parsed_visibility)
             {
                 traffic = false;
             }
 
-            attributeString = parameters.ReadAttribute(actionChild, "sensors");
-            if (IsFalse(attributeString) || attributeString == "False")
+            attributeString   = parameters.ReadAttribute(actionChild, "sensors");
+            parsed_visibility = ParseBool(attributeString);
+            if (parsed_visibility.has_value() && !*parsed_visibility)
             {
                 sensors = false;
             }
@@ -5141,12 +5122,12 @@ OSCCondition *ScenarioReader::parseOSCCondition(pugi::xml_node conditionNode)
                         if (!parameters.ReadAttribute(condition_node, "freeSpace").empty())
                         {
                             strTemp             = parameters.ReadAttribute(condition_node, "freeSpace");
-                            trigger->freeSpace_ = IsTrue(strTemp);
+                            trigger->freeSpace_ = ParseBool(strTemp).value_or(false);
                         }
                         else if (!parameters.ReadAttribute(condition_node, "freespace").empty())
                         {
                             strTemp             = parameters.ReadAttribute(condition_node, "freespace");
-                            trigger->freeSpace_ = IsTrue(strTemp);
+                            trigger->freeSpace_ = ParseBool(strTemp).value_or(false);
                         }
                         else
                         {  // Provide warring and use default value
@@ -5156,7 +5137,7 @@ OSCCondition *ScenarioReader::parseOSCCondition(pugi::xml_node conditionNode)
                         if (!parameters.ReadAttribute(condition_node, "oppositeLanes").empty())
                         {
                             strTemp                 = parameters.ReadAttribute(condition_node, "oppositeLanes");
-                            trigger->oppositeLanes_ = IsTrue(strTemp);
+                            trigger->oppositeLanes_ = ParseBool(strTemp).value_or(false);
                         }
                         else
                         {  // Provide warring and use default value
@@ -5745,7 +5726,7 @@ void ScenarioReader::parseOSCEnvironment(const pugi::xml_node &xml_node, OSCEnvi
         }
         else if (envChildName == "TimeOfDay")
         {
-            bool animation = IsTrue(parameters.ReadAttribute(envChild, "animation"));
+            bool animation = ParseBool(parameters.ReadAttribute(envChild, "animation")).value_or(false);
             if (const auto &val = parameters.ReadAttribute(envChild, "dateTime"); !val.empty())
             {
                 if (IsValidDateTimeFormat(val))

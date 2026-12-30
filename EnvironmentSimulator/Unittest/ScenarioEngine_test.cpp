@@ -8562,6 +8562,28 @@ TEST(BooleanTest, AcceptNumericBooleans)
         EXPECT_EQ(action->activation_mode_[static_cast<unsigned int>(ControlDomains::DOMAIN_LAT)], mode) << value;
         EXPECT_EQ(action->activation_mode_[static_cast<unsigned int>(ControlDomains::DOMAIN_LONG)], mode) << value;
     }
+
+    pugi::xml_document doc;
+    ASSERT_TRUE(doc.load_string("<Root><ActivateControllerAction/></Root>"));
+    pugi::xml_node                            action_node = doc.child("Root").child("ActivateControllerAction");
+    std::unique_ptr<ActivateControllerAction> action(reader.parseActivateControllerAction(action_node, nullptr));
+    EXPECT_EQ(action->activation_mode_[static_cast<unsigned int>(ControlDomains::DOMAIN_LAT)], ControlActivationMode::UNDEFINED);
+}
+
+TEST(BooleanTest, VisibilityActionUsesXsdBooleanValues)
+{
+    Entities           entities;
+    Catalogs           catalogs;
+    ScenarioReader     reader(&entities, &catalogs, nullptr);
+    pugi::xml_document doc;
+    ASSERT_TRUE(doc.load_string(R"(<PrivateAction><VisibilityAction graphics="False" traffic="false" sensors="0"/></PrivateAction>)"));
+
+    std::unique_ptr<OSCPrivateAction> action(reader.parseOSCPrivateAction(doc.child("PrivateAction"), nullptr, nullptr));
+    auto*                             visibility_action = dynamic_cast<VisibilityAction*>(action.get());
+    ASSERT_NE(visibility_action, nullptr);
+    EXPECT_TRUE(visibility_action->graphics_);
+    EXPECT_FALSE(visibility_action->traffic_);
+    EXPECT_FALSE(visibility_action->sensors_);
 }
 
 int main(int argc, char** argv)
