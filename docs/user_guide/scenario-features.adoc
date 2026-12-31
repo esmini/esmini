@@ -1278,7 +1278,7 @@ The option requires esmini built with OSI 3.8 (`cmake .. -DOSI_VERSION=3.8.0`), 
 ====
 *Note*: The bone lengths of the actual 3D model are unknown to esmini. Receivers should apply the bone orientations to the bone lengths of their own model. Bone positions and lengths are only approximate.
 
-The x-axis of the OpenMATERIAL 3D foot bones points up, so the foot orientations are close to pitch = 90° where yaw and roll are not well defined (gimbal lock). Once per walk cycle yaw and roll of the feet swing quickly, and their rates get large, while the orientation itself changes smoothly. Convert orientations to rotation matrices or quaternions, and orientation rates to angular velocities, instead of interpolating the Euler angles.
+The x-axis of the OpenMATERIAL 3D foot bones points up, so the foot orientations are close to pitch = -90° where yaw and roll are not well defined (gimbal lock). Once per walk cycle yaw and roll of the feet swing quickly, and their rates get large, while the orientation itself changes smoothly. Convert orientations to rotation matrices or quaternions, and orientation rates to angular velocities, instead of interpolating the Euler angles.
 ====
 
 === Tunnels

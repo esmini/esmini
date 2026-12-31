@@ -8528,6 +8528,8 @@ namespace
     constexpr size_t kHead      = 5;
     constexpr size_t kShoulderL = 6;
     constexpr size_t kShoulderR = 7;
+    constexpr size_t kHandL     = 12;
+    constexpr size_t kHandR     = 13;
     constexpr size_t kUpperLegL = 14;
     constexpr size_t kLowerLegL = 16;
     constexpr size_t kFootL     = 18;
@@ -8551,6 +8553,35 @@ namespace
         axis[0] = cy * sp * sr - sy * cr;
         axis[1] = sy * sp * sr + cy * cr;
         axis[2] = cp * sr;
+    }
+
+    // Direction of the bone x-axis in the root frame
+    void BoneXAxis(const double (&ypr)[3], double (&axis)[3])
+    {
+        // first column of Rz(yaw) * Ry(pitch) * Rx(roll)
+        axis[0] = cos(ypr[0]) * cos(ypr[1]);
+        axis[1] = sin(ypr[0]) * cos(ypr[1]);
+        axis[2] = -sin(ypr[1]);
+    }
+
+    // Largest angle in rad between the x- and y-axes of a left bone and those of the right bone mirrored at the x-z plane.
+    // The z-axis follows from the other two.
+    double MirrorError(const skel::BonePose& left, const skel::BonePose& right)
+    {
+        double axes_left[2][3];
+        double axes_right[2][3];
+        BoneXAxis(left.orientation, axes_left[0]);
+        BoneYAxis(left.orientation, axes_left[1]);
+        BoneXAxis(right.orientation, axes_right[0]);
+        BoneYAxis(right.orientation, axes_right[1]);
+
+        double error = 0.0;
+        for (size_t i = 0; i < 2; i++)
+        {
+            const double dot = axes_left[i][0] * axes_right[i][0] - axes_left[i][1] * axes_right[i][1] + axes_left[i][2] * axes_right[i][2];
+            error            = std::max(error, acos(std::clamp(dot, -1.0, 1.0)));
+        }
+        return error;
     }
 
     // Angular velocity from z-y'-x'' Euler angles and their rates
@@ -8633,6 +8664,52 @@ TEST(PedestrianSkeleton, BoneYAxisPointsToNextJoint)
     EXPECT_GT(pose[kUpperLegL].position[1], 0.0);
     EXPECT_LT(pose[kLowerLegL].position[2], pose[kHip].position[2]);
     EXPECT_GT(pose[kHead].position[2], pose[kHip].position[2]);
+}
+
+TEST(PedestrianSkeleton, FootXAxisPointsUp)
+{
+    // OpenMATERIAL 3D: the y-axis of the foot points forward to the toes and its x-axis up
+    skel::SkeletonPose stand;
+    skel::Evaluate(0.0, 0.0, 0.0, kSkeletonHeight, stand);
+    for (size_t foot : {kFootL, kFootR})
+    {
+        double axis[3];
+        BoneXAxis(stand[foot].orientation, axis);
+        EXPECT_GT(axis[2], 0.8) << "bone " << foot;
+    }
+}
+
+TEST(PedestrianSkeleton, LeftHandAndFootMirrorTheRightSide)
+{
+    struct Pair
+    {
+        size_t left;
+        size_t right;
+        double max_error;  // rad
+    };
+    // The clip itself is not perfectly symmetric: the hands deviate by less than 1 deg, the feet by up to 5 deg
+    const std::vector<Pair> pairs = {{kHandL, kHandR, 2.0 * M_PI / 180.0}, {kFootL, kFootR, 6.0 * M_PI / 180.0}};
+
+    skel::SkeletonPose stand;
+    skel::Evaluate(0.0, 0.0, 0.0, kSkeletonHeight, stand);
+    for (const auto& [left, right, max_error] : pairs)
+    {
+        EXPECT_LT(MirrorError(stand[left], stand[right]), max_error) << "standing, bone " << left;
+    }
+
+    // while walking, the left side does the same as the right side half a cycle later
+    for (int key = 0; key < pedestrian_walk_clip::kNumKeys; key++)
+    {
+        const double       phase = static_cast<double>(key) / pedestrian_walk_clip::kNumKeys;
+        skel::SkeletonPose now;
+        skel::SkeletonPose half_cycle_later;
+        skel::Evaluate(phase, 0.0, 1.0, kSkeletonHeight, now);
+        skel::Evaluate(phase + 0.5, 0.0, 1.0, kSkeletonHeight, half_cycle_later);
+        for (const auto& [left, right, max_error] : pairs)
+        {
+            EXPECT_LT(MirrorError(now[left], half_cycle_later[right]), max_error) << "bone " << left << " phase " << phase;
+        }
+    }
 }
 
 TEST(PedestrianSkeleton, RootDefinesTheReferenceFrame)
