@@ -14,6 +14,7 @@
 #include "Entities.hpp"
 #include "Controller.hpp"
 #include "Storyboard.hpp"
+#include "PedestrianSkeleton.hpp"
 
 using namespace scenarioengine;
 using namespace roadmanager;
@@ -2343,6 +2344,20 @@ std::string Object::Type2String(Type type)
         default:
             return "Unknown";
     }
+}
+
+void Pedestrian::UpdateGait(double dt)
+{
+    if (!gait_initialized_)
+    {
+        // golden ratio based offset spreads the start phases of consecutive ids evenly
+        constexpr double phase_offset_per_id = 0.6180339887498949;
+        gait_phase_                          = pedestrian_skeleton::WrapPhase(phase_offset_per_id * static_cast<double>(id_));
+        gait_initialized_                    = true;
+    }
+
+    gait_phase_rate_ = pedestrian_skeleton::PhaseRate(GetSpeed(), boundingbox_.dimensions_.height_);
+    gait_phase_      = pedestrian_skeleton::WrapPhase(gait_phase_ + gait_phase_rate_ * dt);
 }
 
 std::string Pedestrian::Category2String(int category)

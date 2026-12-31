@@ -1608,6 +1608,7 @@ int ScenarioPlayer::Init()
                   "<time>_<type>_<osi-version>_<protobuf-version>_<#frames>.osi");
     opt.AddOption("osi_freq", "Decrease OSI file entries, e.g. --osi_freq 2 -> OSI written every two simulation steps", "frequency");
     opt.AddOption("osi_lines", "Show OSI road lines. Toggle key 'u'");
+    opt.AddOption("osi_pedestrian_bones", "Report skeleton bones of walking pedestrians in OSI (requires OSI 3.8 or later)");
     opt.AddOption("osi_points", "Show OSI road points. Toggle key 'y'");
     opt.AddOption("osi_static_reporting",
                   "Decide how the static data should be reported, 0=Default (first frame), 1=API (expose on API) 2=API_AND_LOG (Always log)",

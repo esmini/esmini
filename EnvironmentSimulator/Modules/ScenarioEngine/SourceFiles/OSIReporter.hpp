@@ -345,6 +345,11 @@ public:
     int SetOSITimeStampExplicit(unsigned long long nanoseconds);
 
 private:
+    /**
+    Fills the skeleton bones of a walking pedestrian (MovingObject.PedestrianAttributes), if enabled by --osi_pedestrian_bones
+    */
+    void UpdateOSIPedestrianBones(const Object& obj, osi3::MovingObject* mobj);
+
     struct EnvironmentTimeOfDayCache
     {
         std::string datetime;
