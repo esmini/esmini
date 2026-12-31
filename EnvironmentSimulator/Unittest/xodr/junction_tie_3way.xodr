@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Junction tie test: incoming road 1 lane -1 connects via connecting roads 10, 11 and 12
+  to lanes -1, -2 and -3 of outgoing road 2. All connecting roads share the same exit heading,
+  so for any junction selector angle all three are equally good candidates.
+-->
+<OpenDRIVE>
+    <header revMajor="1" revMinor="6" name="" version="1.00"/>
+    <road name="" length="100.0" id="1" junction="-1">
+        <link>
+            <successor elementType="junction" elementId="100"/>
+        </link>
+        <planView>
+            <geometry s="0.0" x="0.0" y="0.0" hdg="0.0" length="100.0">
+                <line/>
+            </geometry>
+        </planView>
+        <elevationProfile/>
+        <lateralProfile/>
+        <lanes>
+            <laneSection s="0.0">
+                <center>
+                    <lane id="0" type="none" level="false"/>
+                </center>
+                <right>
+                        <lane id="-1" type="driving" level="false">
+                            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/>
+                            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.12"/>
+                        </lane>
+                </right>
+            </laneSection>
+        </lanes>
+    </road>
+    <road name="" length="100.0" id="2" junction="-1">
+        <link>
+            <predecessor elementType="junction" elementId="100"/>
+        </link>
+        <planView>
+            <geometry s="0.0" x="110.0" y="0.0" hdg="0.0" length="100.0">
+                <line/>
+            </geometry>
+        </planView>
+        <elevationProfile/>
+        <lateralProfile/>
+        <lanes>
+            <laneSection s="0.0">
+                <center>
+                    <lane id="0" type="none" level="false"/>
+                </center>
+                <right>
+                        <lane id="-1" type="driving" level="false">
+                            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/>
+                            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.12"/>
+                        </lane>
+                        <lane id="-2" type="driving" level="false">
+                            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/>
+                            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.12"/>
+                        </lane>
+                        <lane id="-3" type="driving" level="false">
+                            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/>
+                            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.12"/>
+                        </lane>
+                </right>
+            </laneSection>
+        </lanes>
+    </road>
+    <road name="" length="10.0" id="10" junction="100">
+        <link>
+            <predecessor elementType="road" elementId="1" contactPoint="end"/>
+            <successor elementType="road" elementId="2" contactPoint="start"/>
+        </link>
+        <planView>
+            <geometry s="0.0" x="100.0" y="0.0" hdg="0.0" length="10.0">
+                <line/>
+            </geometry>
+        </planView>
+        <elevationProfile/>
+        <lateralProfile/>
+        <lanes>
+            <laneSection s="0.0">
+                <center>
+                    <lane id="0" type="none" level="false"/>
+                </center>
+                <right>
+                        <lane id="-1" type="driving" level="false">
+                            <link>
+                                <predecessor id="-1"/>
+                                <successor id="-1"/>
+                            </link>
+                            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/>
+                            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.12"/>
+                        </lane>
+                </right>
+            </laneSection>
+        </lanes>
+    </road>
+    <road name="" length="10.0" id="11" junction="100">
+        <link>
+            <predecessor elementType="road" elementId="1" contactPoint="end"/>
+            <successor elementType="road" elementId="2" contactPoint="start"/>
+        </link>
+        <planView>
+            <geometry s="0.0" x="100.0" y="0.0" hdg="0.0" length="10.0">
+                <line/>
+            </geometry>
+        </planView>
+        <elevationProfile/>
+        <lateralProfile/>
+        <lanes>
+            <laneSection s="0.0">
+                <center>
+                    <lane id="0" type="none" level="false"/>
+                </center>
+                <right>
+                        <lane id="-1" type="driving" level="false">
+                            <link>
+                                <predecessor id="-1"/>
+                                <successor id="-2"/>
+                            </link>
+                            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/>
+                            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.12"/>
+                        </lane>
+                </right>
+            </laneSection>
+        </lanes>
+    </road>
+    <road name="" length="10.0" id="12" junction="100">
+        <link>
+            <predecessor elementType="road" elementId="1" contactPoint="end"/>
+            <successor elementType="road" elementId="2" contactPoint="start"/>
+        </link>
+        <planView>
+            <geometry s="0.0" x="100.0" y="0.0" hdg="0.0" length="10.0">
+                <line/>
+            </geometry>
+        </planView>
+        <elevationProfile/>
+        <lateralProfile/>
+        <lanes>
+            <laneSection s="0.0">
+                <center>
+                    <lane id="0" type="none" level="false"/>
+                </center>
+                <right>
+                        <lane id="-1" type="driving" level="false">
+                            <link>
+                                <predecessor id="-1"/>
+                                <successor id="-3"/>
+                            </link>
+                            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/>
+                            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.12"/>
+                        </lane>
+                </right>
+            </laneSection>
+        </lanes>
+    </road>
+    <junction id="100" name="">
+        <connection id="0" incomingRoad="1" connectingRoad="10" contactPoint="start">
+            <laneLink from="-1" to="-1"/>
+        </connection>
+        <connection id="1" incomingRoad="1" connectingRoad="11" contactPoint="start">
+            <laneLink from="-1" to="-1"/>
+        </connection>
+        <connection id="2" incomingRoad="1" connectingRoad="12" contactPoint="start">
+            <laneLink from="-1" to="-1"/>
+        </connection>
+    </junction>
+</OpenDRIVE>

@@ -723,11 +723,11 @@ namespace scenarioengine
             {
                 role_ = Object::Role::POLICE;
             }
-            else if (role == "public_transport")
+            else if (role == "publicTransport" || role == "public_transport")
             {
                 role_ = Object::Role::PUBLIC_TRANSPORT;
             }
-            else if (role == "road_assistance")
+            else if (role == "roadAssistance" || role == "road_assistance")
             {
                 role_ = Object::Role::ROAD_ASSISTANCE;
             }

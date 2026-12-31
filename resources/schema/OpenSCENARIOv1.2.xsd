@@ -75,6 +75,28 @@ See www.asam.net/license.html for further details.
 			</xsd:simpleType>
 		</xsd:union>
 	</xsd:simpleType>
+	<xsd:simpleType name="ColorType">
+		<xsd:union>
+			<xsd:simpleType>
+				<xsd:restriction base="xsd:string">
+					<xsd:enumeration value="other"/>
+					<xsd:enumeration value="red"/>
+					<xsd:enumeration value="yellow"/>
+					<xsd:enumeration value="green"/>
+					<xsd:enumeration value="blue"/>
+					<xsd:enumeration value="violet"/>
+					<xsd:enumeration value="orange"/>
+					<xsd:enumeration value="brown"/>
+					<xsd:enumeration value="black"/>
+					<xsd:enumeration value="grey"/>
+					<xsd:enumeration value="white"/>
+				</xsd:restriction>
+			</xsd:simpleType>
+			<xsd:simpleType>
+				<xsd:restriction base="parameter"/>
+			</xsd:simpleType>
+		</xsd:union>
+	</xsd:simpleType>
 	<xsd:simpleType name="ConditionEdge">
 		<xsd:union>
 			<xsd:simpleType>
@@ -280,7 +302,6 @@ See www.asam.net/license.html for further details.
 					<xsd:enumeration value="pedestrian"/>
 					<xsd:enumeration value="vehicle"/>
 					<xsd:enumeration value="external"/>
-					<xsd:enumeration value="sensor"/>
 				</xsd:restriction>
 			</xsd:simpleType>
 			<xsd:simpleType>
@@ -431,6 +452,25 @@ See www.asam.net/license.html for further details.
 			</xsd:simpleType>
 		</xsd:union>
 	</xsd:simpleType>
+	<xsd:simpleType name="Role">
+		<xsd:union>
+			<xsd:simpleType>
+				<xsd:restriction base="xsd:string">
+					<xsd:enumeration value="none"/>
+					<xsd:enumeration value="ambulance"/>
+					<xsd:enumeration value="civil"/>
+					<xsd:enumeration value="fire"/>
+					<xsd:enumeration value="military"/>
+					<xsd:enumeration value="police"/>
+					<xsd:enumeration value="publicTransport"/>
+					<xsd:enumeration value="roadAssistance"/>
+				</xsd:restriction>
+			</xsd:simpleType>
+			<xsd:simpleType>
+				<xsd:restriction base="parameter"/>
+			</xsd:simpleType>
+		</xsd:union>
+	</xsd:simpleType>
 	<xsd:simpleType name="RouteStrategy">
 		<xsd:union>
 			<xsd:simpleType>
@@ -472,21 +512,6 @@ See www.asam.net/license.html for further details.
 					<xsd:enumeration value="greaterOrEqual"/>
 					<xsd:enumeration value="lessOrEqual"/>
 					<xsd:enumeration value="notEqualTo"/>
-				</xsd:restriction>
-			</xsd:simpleType>
-			<xsd:simpleType>
-				<xsd:restriction base="parameter"/>
-			</xsd:simpleType>
-		</xsd:union>
-	</xsd:simpleType>
-	<xsd:simpleType name="SensorCategory">
-		<xsd:union>
-			<xsd:simpleType>
-				<xsd:restriction base="xsd:string">
-					<xsd:enumeration value="camera"/>
-					<xsd:enumeration value="lidar"/>
-					<xsd:enumeration value="radar"/>
-					<xsd:enumeration value="ultrasonic"/>
 				</xsd:restriction>
 			</xsd:simpleType>
 			<xsd:simpleType>
@@ -624,25 +649,6 @@ See www.asam.net/license.html for further details.
 			</xsd:simpleType>
 		</xsd:union>
 	</xsd:simpleType>
-	<xsd:simpleType name="VehicleRole">
-		<xsd:union>
-			<xsd:simpleType>
-				<xsd:restriction base="xsd:string">
-					<xsd:enumeration value="none"/>
-					<xsd:enumeration value="ambulance"/>
-					<xsd:enumeration value="civil"/>
-					<xsd:enumeration value="fire"/>
-					<xsd:enumeration value="military"/>
-					<xsd:enumeration value="police"/>
-					<xsd:enumeration value="publicTransport"/>
-					<xsd:enumeration value="roadAssistance"/>
-				</xsd:restriction>
-			</xsd:simpleType>
-			<xsd:simpleType>
-				<xsd:restriction base="parameter"/>
-			</xsd:simpleType>
-		</xsd:union>
-	</xsd:simpleType>
 	<xsd:simpleType name="Wetness">
 		<xsd:union>
 			<xsd:simpleType>
@@ -723,7 +729,6 @@ See www.asam.net/license.html for further details.
 			<xsd:element name="AnimationType" type="AnimationType"/>
 			<xsd:element name="AnimationState" type="AnimationState" minOccurs="0"/>
 		</xsd:sequence>
-		<xsd:attribute name="name" type="String" use="required"/>
 		<xsd:attribute name="loop" type="Boolean"/>
 		<xsd:attribute name="animationDuration" type="Double"/>
 	</xsd:complexType>
@@ -747,14 +752,8 @@ See www.asam.net/license.html for further details.
 	<xsd:complexType name="AppearanceAction">
 		<xsd:sequence>
 			<xsd:element name="LightStateAction" type="LightStateAction"/>
-			<xsd:element name="AnimationStateAction" type="AnimationAction"/>
+			<xsd:element name="AnimationAction" type="AnimationAction"/>
 		</xsd:sequence>
-	</xsd:complexType>
-	<xsd:complexType name="AreaDistribution">
-		<xsd:attribute name="front" type="Double" use="required"/>
-		<xsd:attribute name="rear" type="Double" use="required"/>
-		<xsd:attribute name="left" type="Double" use="required"/>
-		<xsd:attribute name="right" type="Double" use="required"/>
 	</xsd:complexType>
 	<xsd:complexType name="AssignControllerAction">
 		<xsd:choice>
@@ -839,7 +838,6 @@ See www.asam.net/license.html for further details.
 			<xsd:element name="Maneuver" type="Maneuver" minOccurs="0" maxOccurs="unbounded"/>
 			<xsd:element name="Trajectory" type="Trajectory" minOccurs="0" maxOccurs="unbounded"/>
 			<xsd:element name="Route" type="Route" minOccurs="0" maxOccurs="unbounded"/>
-			<xsd:element name="Sensor" type="Sensor" minOccurs="0" maxOccurs="unbounded"/>
 		</xsd:sequence>
 		<xsd:attribute name="name" type="String"/>
 	</xsd:complexType>
@@ -858,7 +856,6 @@ See www.asam.net/license.html for further details.
 			<xsd:element name="ManeuverCatalog" type="ManeuverCatalogLocation" minOccurs="0"/>
 			<xsd:element name="TrajectoryCatalog" type="TrajectoryCatalogLocation" minOccurs="0"/>
 			<xsd:element name="RouteCatalog" type="RouteCatalogLocation" minOccurs="0"/>
-			<xsd:element name="SensorCatalog" type="SensorCatalogLocation" minOccurs="0"/>
 		</xsd:all>
 	</xsd:complexType>
 	<xsd:complexType name="CatalogReference">
@@ -896,10 +893,22 @@ See www.asam.net/license.html for further details.
 		</xsd:choice>
 	</xsd:complexType>
 	<xsd:complexType name="Color">
-		<xsd:attribute name="name" type="String" use="required"/>
-		<xsd:attribute name="red" type="Double"/>
-		<xsd:attribute name="green" type="Double"/>
-		<xsd:attribute name="blue" type="Double"/>
+		<xsd:choice>
+			<xsd:element name="ColorRgb" type="ColorRgb"/>
+			<xsd:element name="ColorCmyk" type="ColorCmyk"/>
+		</xsd:choice>
+		<xsd:attribute name="colorType" type="ColorType" use="required"/>
+	</xsd:complexType>
+	<xsd:complexType name="ColorCmyk">
+		<xsd:attribute name="cyan" type="Double" use="required"/>
+		<xsd:attribute name="magenta" type="Double" use="required"/>
+		<xsd:attribute name="yellow" type="Double" use="required"/>
+		<xsd:attribute name="key" type="Double" use="required"/>
+	</xsd:complexType>
+	<xsd:complexType name="ColorRgb">
+		<xsd:attribute name="red" type="Double" use="required"/>
+		<xsd:attribute name="green" type="Double" use="required"/>
+		<xsd:attribute name="blue" type="Double" use="required"/>
 	</xsd:complexType>
 	<xsd:complexType name="ComponentAnimation">
 		<xsd:sequence>
@@ -1111,7 +1120,6 @@ See www.asam.net/license.html for further details.
 			<xsd:element name="Pedestrian" type="Pedestrian" minOccurs="0"/>
 			<xsd:element name="MiscObject" type="MiscObject" minOccurs="0"/>
 			<xsd:element name="ExternalObjectReference" type="ExternalObjectReference" minOccurs="0"/>
-			<xsd:element name="Sensor" type="Sensor" minOccurs="0"/>
 		</xsd:choice>
 	</xsd:group>
 	<xsd:complexType name="EntityRef">
@@ -1338,8 +1346,8 @@ See www.asam.net/license.html for further details.
 		<xsd:sequence>
 			<xsd:element name="Color" type="Color" minOccurs="0"/>
 		</xsd:sequence>
-		<xsd:attribute name="state" type="LightMode" use="required"/>
-		<xsd:attribute name="intensity" type="Double"/>
+		<xsd:attribute name="mode" type="LightMode" use="required"/>
+		<xsd:attribute name="luminousIntensity" type="Double"/>
 		<xsd:attribute name="flashingOnDuration" type="Double"/>
 		<xsd:attribute name="flashingOffDuration" type="Double"/>
 	</xsd:complexType>
@@ -1348,7 +1356,6 @@ See www.asam.net/license.html for further details.
 			<xsd:element name="LightType" type="LightType"/>
 			<xsd:element name="LightState" type="LightState"/>
 		</xsd:sequence>
-		<xsd:attribute name="name" type="String" use="required"/>
 		<xsd:attribute name="transitionTime" type="Double"/>
 	</xsd:complexType>
 	<xsd:complexType name="LightType">
@@ -1607,6 +1614,7 @@ See www.asam.net/license.html for further details.
 		<xsd:attribute name="name" type="String" use="required"/>
 		<xsd:attribute name="pedestrianCategory" type="PedestrianCategory" use="required"/>
 		<xsd:attribute name="model3d" type="String"/>
+		<xsd:attribute name="role" type="Role"/>
 	</xsd:complexType>
 	<xsd:complexType name="PedestrianAnimation">
 		<xsd:sequence>
@@ -1700,6 +1708,7 @@ See www.asam.net/license.html for further details.
 			<xsd:element name="ControllerAction" type="ControllerAction" minOccurs="0"/>
 			<xsd:element name="TeleportAction" type="TeleportAction" minOccurs="0"/>
 			<xsd:element name="RoutingAction" type="RoutingAction" minOccurs="0"/>
+			<xsd:element name="AppearanceAction" type="AppearanceAction" minOccurs="0"/>
 		</xsd:choice>
 	</xsd:complexType>
 	<xsd:complexType name="ProbabilityDistributionSet">
@@ -1898,32 +1907,6 @@ See www.asam.net/license.html for further details.
 			<xsd:element name="ByType" type="ByType" minOccurs="0" maxOccurs="unbounded"/>
 		</xsd:choice>
 	</xsd:complexType>
-	<xsd:complexType name="Sensor">
-		<xsd:sequence>
-			<xsd:element name="ParameterDeclarations" type="ParameterDeclarations" minOccurs="0"/>
-			<xsd:element name="Properties" type="Properties"/>
-		</xsd:sequence>
-		<xsd:attribute name="sensorCategory" type="SensorCategory" use="required"/>
-		<xsd:attribute name="name" type="String" use="required"/>
-		<xsd:attribute name="horizontalFOV" type="Double" use="required"/>
-		<xsd:attribute name="verticalFOV" type="Double" use="required"/>
-	</xsd:complexType>
-	<xsd:complexType name="SensorAttachment">
-		<xsd:sequence>
-			<xsd:element name="MountingPosition" type="RelativeObjectPosition"/>
-		</xsd:sequence>
-		<xsd:attribute name="sensorRef" type="String" use="required"/>
-	</xsd:complexType>
-		<xsd:complexType name="SensorAttachments">
-			<xsd:sequence>
-				<xsd:element name="SensorAttachment" type="SensorAttachment" minOccurs="0" maxOccurs="unbounded"/>
-			</xsd:sequence>
-		</xsd:complexType>
-	<xsd:complexType name="SensorCatalogLocation">
-		<xsd:all>
-			<xsd:element name="Directory" type="Directory"/>
-		</xsd:all>
-	</xsd:complexType>
 	<xsd:complexType name="SensorReference">
 		<xsd:attribute name="name" type="String" use="required"/>
 	</xsd:complexType>
@@ -1963,9 +1946,9 @@ See www.asam.net/license.html for further details.
 	<xsd:complexType name="SpeedProfileAction">
 		<xsd:sequence>
 			<xsd:element name="DynamicConstraints" type="DynamicConstraints" minOccurs="0"/>
-			<xsd:element name="EntityRef" type="EntityRef" minOccurs="0"/>
 			<xsd:element name="SpeedProfileEntry" type="SpeedProfileEntry" maxOccurs="unbounded"/>
 		</xsd:sequence>
+		<xsd:attribute name="entityRef" type="String"/>
 		<xsd:attribute name="followingMode" type="FollowingMode" use="required"/>
 	</xsd:complexType>
 	<xsd:complexType name="SpeedProfileEntry">
@@ -2026,7 +2009,10 @@ See www.asam.net/license.html for further details.
 	<xsd:complexType name="Sun">
 		<xsd:attribute name="azimuth" type="Double" use="required"/>
 		<xsd:attribute name="elevation" type="Double" use="required"/>
-		<xsd:attribute name="intensity" type="Double" use="required"/>
+		<xsd:attribute name="intensity" type="Double">
+			<xsd:annotation><xsd:appinfo>deprecated</xsd:appinfo></xsd:annotation>
+		</xsd:attribute>
+		<xsd:attribute name="illuminance" type="Double"/>
 	</xsd:complexType>
 	<xsd:complexType name="SynchronizeAction">
 		<xsd:all>
@@ -2185,8 +2171,7 @@ See www.asam.net/license.html for further details.
 		<xsd:all>
 			<xsd:element name="CentralObject" type="CentralSwarmObject"/>
 			<xsd:element name="TrafficDefinition" type="TrafficDefinition"/>
-			<xsd:element name="SpeedRange" type="Range" minOccurs="0"/>
-			<xsd:element name="AreaDistribution" type="AreaDistribution" minOccurs="0"/>
+			<xsd:element name="InitialSpeedRange" type="Range" minOccurs="0"/>
 			<xsd:element name="DirectionOfTravelDistribution" type="DirectionOfTravelDistribution" minOccurs="0"/>
 		</xsd:all>
 		<xsd:attribute name="innerRadius" type="Double" use="required"/>
@@ -2347,11 +2332,10 @@ See www.asam.net/license.html for further details.
 			<xsd:element name="Performance" type="Performance"/>
 			<xsd:element name="Axles" type="Axles"/>
 			<xsd:element name="Properties" type="Properties"/>
-			<xsd:element name="SensorAttachments" type="SensorAttachments" minOccurs="0"/>
 		</xsd:all>
 		<xsd:attribute name="name" type="String" use="required"/>
 		<xsd:attribute name="vehicleCategory" type="VehicleCategory" use="required"/>
-		<xsd:attribute name="vehicleRole" type="VehicleRole"/>
+		<xsd:attribute name="role" type="Role"/>
 		<xsd:attribute name="mass" type="Double"/>
 		<xsd:attribute name="model3d" type="String"/>
 	</xsd:complexType>
@@ -2381,7 +2365,7 @@ See www.asam.net/license.html for further details.
 		</xsd:sequence>
 	</xsd:complexType>
 	<xsd:complexType name="VehicleRoleDistributionEntry">
-		<xsd:attribute name="role" type="VehicleRole" use="required"/>
+		<xsd:attribute name="role" type="Role" use="required"/>
 		<xsd:attribute name="weight" type="Double" use="required"/>
 	</xsd:complexType>
 	<xsd:complexType name="Vertex">

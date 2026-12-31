@@ -8516,6 +8516,79 @@ TEST(LaneLayer, TestLaneTempLayerWithAction)
     delete se;
 }
 
+TEST(RoleTest, AcceptStandardRoleNames)
+{
+    Vehicle vehicle;
+
+    vehicle.SetRole("publicTransport");
+    EXPECT_EQ(vehicle.role_, Object::Role::PUBLIC_TRANSPORT);
+    vehicle.SetRole("roadAssistance");
+    EXPECT_EQ(vehicle.role_, Object::Role::ROAD_ASSISTANCE);
+
+    // former esmini spelling still accepted
+    vehicle.SetRole("public_transport");
+    EXPECT_EQ(vehicle.role_, Object::Role::PUBLIC_TRANSPORT);
+    vehicle.SetRole("road_assistance");
+    EXPECT_EQ(vehicle.role_, Object::Role::ROAD_ASSISTANCE);
+}
+
+TEST(BooleanTest, AcceptNumericBooleans)
+{
+    // xsd:boolean allows "1" and "0" as well as "true" and "false"
+    Entities       entities;
+    Catalogs       catalogs;
+    ScenarioReader reader(&entities, &catalogs, nullptr);
+
+    for (const auto& [value, expected] : {std::pair{"true", true}, {"1", true}, {"false", false}, {"0", false}})
+    {
+        pugi::xml_document doc;
+        ASSERT_TRUE(doc.load_string(R"(
+            <Root>
+                <Trajectory name="t"><Shape><Polyline>
+                    <Vertex time="0"><Position><WorldPosition x="0" y="0"/></Position></Vertex>
+                    <Vertex time="1"><Position><WorldPosition x="1" y="0"/></Position></Vertex>
+                </Polyline></Shape></Trajectory>
+                <ActivateControllerAction/>
+            </Root>)"));
+
+        pugi::xml_node trajectory_node             = doc.child("Root").child("Trajectory");
+        trajectory_node.append_attribute("closed") = value;
+        std::unique_ptr<roadmanager::RMTrajectory> trajectory(reader.parseTrajectory(trajectory_node));
+        ASSERT_NE(trajectory, nullptr);
+        EXPECT_EQ(trajectory->closed_, expected) << value;
+
+        pugi::xml_node action_node                   = doc.child("Root").child("ActivateControllerAction");
+        action_node.append_attribute("lateral")      = value;
+        action_node.append_attribute("longitudinal") = value;
+        std::unique_ptr<ActivateControllerAction> action(reader.parseActivateControllerAction(action_node, nullptr));
+        const auto                                mode = expected ? ControlActivationMode::ON : ControlActivationMode::OFF;
+        EXPECT_EQ(action->activation_mode_[static_cast<unsigned int>(ControlDomains::DOMAIN_LAT)], mode) << value;
+        EXPECT_EQ(action->activation_mode_[static_cast<unsigned int>(ControlDomains::DOMAIN_LONG)], mode) << value;
+    }
+
+    pugi::xml_document doc;
+    ASSERT_TRUE(doc.load_string("<Root><ActivateControllerAction/></Root>"));
+    pugi::xml_node                            action_node = doc.child("Root").child("ActivateControllerAction");
+    std::unique_ptr<ActivateControllerAction> action(reader.parseActivateControllerAction(action_node, nullptr));
+    EXPECT_EQ(action->activation_mode_[static_cast<unsigned int>(ControlDomains::DOMAIN_LAT)], ControlActivationMode::UNDEFINED);
+}
+
+TEST(BooleanTest, VisibilityActionUsesXsdBooleanValues)
+{
+    Entities           entities;
+    Catalogs           catalogs;
+    ScenarioReader     reader(&entities, &catalogs, nullptr);
+    pugi::xml_document doc;
+    ASSERT_TRUE(doc.load_string(R"(<PrivateAction><VisibilityAction graphics="False" traffic="false" sensors="0"/></PrivateAction>)"));
+
+    std::unique_ptr<OSCPrivateAction> action(reader.parseOSCPrivateAction(doc.child("PrivateAction"), nullptr, nullptr));
+    auto*                             visibility_action = dynamic_cast<VisibilityAction*>(action.get());
+    ASSERT_NE(visibility_action, nullptr);
+    EXPECT_TRUE(visibility_action->graphics_);
+    EXPECT_FALSE(visibility_action->traffic_);
+    EXPECT_FALSE(visibility_action->sensors_);
+}
+
 namespace
 {
     namespace skel = scenarioengine::pedestrian_skeleton;

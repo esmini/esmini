@@ -3,7 +3,6 @@
 :root {
     --bg: #cadcee;
     --panel: rgba(28, 29, 26, 0.88);
-    --panel-soft: rgba(42, 44, 38, 0.72);
     --line: rgba(244, 236, 214, 0.18);
     --text: #f3ecd8;
     --muted: #c4bca7;
@@ -110,6 +109,7 @@ body {
     width: max-content;
     max-width: min(296px, calc(100vw - 36px));
     max-height: calc(100vh - 36px);
+    font-size: 13px;
     display: flex;
     flex-direction: column;
     padding: 18px;
@@ -119,13 +119,39 @@ body {
 
 .title-block {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
+}
+
+.menu-toggle,
+.hud-toggle {
+    flex: none;
+}
+
+.menu-toggle[aria-expanded="false"],
+.hud-toggle[aria-expanded="false"] {
+    width: 44px;
+    height: 44px;
+}
+
+[aria-expanded="true"] > .panel-toggle-open,
+[aria-expanded="false"] > .panel-toggle-close {
+    display: none;
+}
+
+.sidebar:has(.menu-toggle[aria-expanded="false"]) {
+    padding: 0;
+    border-radius: 12px;
+}
+
+.title-block:has(.menu-toggle[aria-expanded="false"]) > .eyebrow,
+.sidebar:has(.menu-toggle[aria-expanded="false"]) > :is(.toolbar, .stats) {
+    display: none;
 }
 
 .eyebrow {
     display: inline-flex;
-    align-self: flex-start;
     padding: 6px 10px;
     border-radius: 999px;
     background: rgba(239, 185, 95, 0.14);
@@ -172,6 +198,27 @@ body {
     align-items: stretch;
 }
 
+.follow-row {
+    flex-wrap: nowrap;
+}
+
+.follow-row .toggle-control {
+    flex: none;
+    width: auto;
+    gap: 6px;
+    padding-inline: 8px;
+    white-space: nowrap;
+}
+
+.follow-row select {
+    appearance: auto;
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    padding-inline: 8px;
+    text-overflow: ellipsis;
+}
+
 .toolbar-stack > * {
     width: 100%;
     max-width: 100%;
@@ -179,9 +226,16 @@ body {
 }
 
 .playback-row > button {
+    display: grid;
+    place-items: center;
     flex: 1 1 0;
-    min-width: 0;
-    padding-inline: 18px;
+    min-width: 34px;
+    padding-inline: 0;
+}
+
+#playPauseButton[aria-label="Play"] .pause-icon,
+#playPauseButton[aria-label="Pause"] .play-icon {
+    display: none;
 }
 
 .playback-row > select {
@@ -293,34 +347,6 @@ button.ghost {
     background: rgba(255, 255, 255, 0.04);
 }
 
-.stat-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-}
-
-.stat-card {
-    padding: 12px;
-    border-radius: 18px;
-    background: var(--panel-soft);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.stat-label {
-    display: block;
-    color: var(--muted);
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-}
-
-.stat-value {
-    display: block;
-    margin-top: 4px;
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 16px;
-}
-
 .legend-item,
 .status-row {
     display: flex;
@@ -364,9 +390,20 @@ button.ghost {
     top: 18px;
     right: 18px;
     z-index: 2;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
     min-width: 280px;
     max-width: min(380px, calc(100vw - 48px));
     padding: 14px 16px;
+}
+
+.hud:has(.hud-toggle[aria-expanded="false"]) {
+    left: auto;
+    min-width: 0;
+    padding: 0;
+    border-radius: 12px;
 }
 
 .hud pre {
@@ -374,6 +411,7 @@ button.ghost {
     color: var(--muted);
     font: 13px/1.55 "IBM Plex Mono", monospace;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 .info-panel {
@@ -435,8 +473,11 @@ button.ghost {
 }
 
 .console-close {
-    min-width: 40px;
-    padding-inline: 0;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
     font-size: 20px;
     line-height: 1;
 }
@@ -490,8 +531,8 @@ button.ghost {
 
     .sidebar {
         width: fit-content;
-        max-width: min(100vw - 24px, 320px);
-        max-height: calc(100vh - 24px);
+        max-width: min(100vw - 80px, 320px);
+        max-height: calc(100dvh - 24px);
         padding: 16px;
     }
 

@@ -9,11 +9,38 @@ cmake_minimum_required(
 
 # ############################# Project generate options ###########################################################
 
+if(EXISTS
+   "${CMAKE_BINARY_DIR}/CMakeCache.txt"
+   AND NOT
+       ESMINI_INSTALL_PREFIX_INITIALIZED)
+    message(
+        WARNING "Install prefix marker missing (typically from a pre-v3.14.0 build). "
+                "Resetting the prefix to ${CMAKE_CURRENT_SOURCE_DIR}. "
+                "To use a different prefix, set CMAKE_INSTALL_PREFIX again.")
+    set(CMAKE_INSTALL_PREFIX
+        "${CMAKE_CURRENT_SOURCE_DIR}"
+        CACHE PATH
+              "Install path prefix"
+              FORCE)
+endif()
+
 project(
     esmini
     DESCRIPTION "esmini"
     LANGUAGES C
               CXX)
+
+if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
+    set(CMAKE_INSTALL_PREFIX
+        "${CMAKE_CURRENT_SOURCE_DIR}"
+        CACHE PATH
+              "Install path prefix"
+              FORCE)
+endif()
+set(ESMINI_INSTALL_PREFIX_INITIALIZED
+    TRUE
+    CACHE INTERNAL
+          "esmini has initialized the install prefix")
 
 set(ENABLE_COLORED_DIAGNOSTICS
     OFF
@@ -49,6 +76,11 @@ set(DOWNLOAD_EXTERNALS
     ON
     CACHE BOOL
           "Download external packages")
+
+set(PRUNE_EXTERNALS
+    OFF
+    CACHE BOOL
+          "Remove external dependency versions other than the defaults")
 
 set(USE_OSG
     ON
@@ -158,6 +190,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/support/cmake/common/flags.cmake)
 set_tags_from_version()
 set_project_internal_paths()
 set_project_external_paths()
+
 set_project_os_specific_paths()
 set_project_includes()
 set_project_library_paths()
@@ -168,6 +201,24 @@ set_special_build_flags()
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/support/cmake/utils/get_subdirectories.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/support/cmake/utils/set_folder.cmake)
+include(${CMAKE_CURRENT_SOURCE_DIR}/support/cmake/utils/prune_externals.cmake)
+
+# ############################### Deleting any external package not matching a default tag ############################
+
+if(PRUNE_EXTERNALS)
+    prune_external_versions(
+        osi
+        "${DEFAULT_OSI_VERSION}")
+    prune_external_versions(
+        implot
+        "${DEFAULT_IMPLOT_VERSION}")
+    prune_external_versions(
+        proj
+        "${DEFAULT_PROJ_VERSION}")
+    prune_external_versions(
+        sumo
+        "${DEFAULT_SUMO_VERSION}")
+endif()
 
 # ############################### Downloading cloud packages #########################################################
 if(DOWNLOAD_EXTERNALS)

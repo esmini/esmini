@@ -3,6 +3,7 @@ macro(set_default_dependency_libs_versions)
     set(DEFAULT_IMPLOT_VERSION "0.16_1")
     set(DEFAULT_PROJ_VERSION "9.8.1_1")
     set(DEFAULT_SUMO_VERSION "1.28.0_1")
+    set(DEFAULT_GTEST_VERSION "1.18.0_1")
 
     set(OSI_VERSION
         "${DEFAULT_OSI_VERSION}"
@@ -23,6 +24,12 @@ macro(set_default_dependency_libs_versions)
         "${DEFAULT_SUMO_VERSION}"
         CACHE STRING
             "sumo version")
+
+    set(GTEST_VERSION
+        "${DEFAULT_GTEST_VERSION}"
+        CACHE STRING
+            "gtest version")
+
 endmacro()
 
 function(set_tags_from_version)
@@ -30,6 +37,7 @@ function(set_tags_from_version)
     string(REGEX REPLACE "_.*$" "" _default_implot_base_version "${DEFAULT_IMPLOT_VERSION}")
     string(REGEX REPLACE "_.*$" "" _default_proj_base_version "${DEFAULT_PROJ_VERSION}")
     string(REGEX REPLACE "_.*$" "" _default_sumo_base_version "${DEFAULT_SUMO_VERSION}")
+    string(REGEX REPLACE "_.*$" "" _default_gtest_base_version "${DEFAULT_GTEST_VERSION}")
 
     _map_version_to_release_tag(
         "osi"
@@ -65,6 +73,14 @@ function(set_tags_from_version)
         "${_default_sumo_base_version}"
         "v${DEFAULT_SUMO_VERSION}")
 
+    _map_version_to_release_tag(
+        "gtest"
+        "${GTEST_VERSION}"
+        GTEST_RELEASE_TAG
+        GTEST_TAG_URL
+        "${_default_gtest_base_version}"
+        "v${DEFAULT_GTEST_VERSION}")
+
     # Propagate normal variables up to the parent scope
     set(OSI_RELEASE_TAG "${OSI_RELEASE_TAG}" PARENT_SCOPE)
     set(OSI_TAG_URL "${OSI_TAG_URL}" PARENT_SCOPE)
@@ -74,6 +90,8 @@ function(set_tags_from_version)
     set(PROJ_TAG_URL "${PROJ_TAG_URL}" PARENT_SCOPE)
     set(SUMO_RELEASE_TAG "${SUMO_RELEASE_TAG}" PARENT_SCOPE)
     set(SUMO_TAG_URL "${SUMO_TAG_URL}" PARENT_SCOPE)
+    set(GTEST_RELEASE_TAG "${GTEST_RELEASE_TAG}" PARENT_SCOPE)
+    set(GTEST_TAG_URL "${GTEST_TAG_URL}" PARENT_SCOPE)
 
     # Set if tests should run or not based on version and external lib usage flags
     _calculate_test_flag_default(_run_osi_tests "USE_OSI;USE_PROJ" "v${DEFAULT_OSI_VERSION}" "${OSI_RELEASE_TAG}") # OSI file sizes in tests relies on PROJ data being sent, only test if OSI and PROJ used

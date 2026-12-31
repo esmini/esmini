@@ -16,7 +16,7 @@ const DEFAULT_GROUND_HEIGHT = -0.05;
 const GROUND_CLEARANCE_METERS = 1.0;
 const MAX_CONSOLE_LINES = 400;
 const MODEL_UP_AXIS_ROTATION_X = Math.PI / 2;
-const SCENARIO_FILE_PATTERN = /\.(xosc|xodr|gltf|glb|osgb|png|jpg|jpeg|bin)$/i;
+const SCENARIO_FILE_PATTERN = /\.(xosc|xodr|gltf|glb|png|jpg|jpeg|bin)$/i;
 const VECTOR_OVERLAY_Z_OFFSET = 0.12;
 
 const VECTOR_OVERLAY_COLORS = {
@@ -48,15 +48,9 @@ const LANE_TYPE = {
     MEDIAN: 1 << 10,
 };
 
-  const BUTTON_LABELS = {
-    play: "▶",
-    pause: "⏸",
-    step: "⏭",
-    stop: "⏹",
-  };
-
 const ui = {
     viewport: document.getElementById("viewport"),
+  menuToggleButton: document.getElementById("menuToggleButton"),
   consoleToggleButton: document.getElementById("consoleToggleButton"),
   consolePanel: document.getElementById("consolePanel"),
   consoleOutput: document.getElementById("consoleOutput"),
@@ -71,23 +65,20 @@ const ui = {
     playPauseButton: document.getElementById("playPauseButton"),
     stepButton: document.getElementById("stepButton"),
     resetButton: document.getElementById("resetButton"),
-  followEgoToggle: document.getElementById("followEgoToggle"),
+  followEntityToggle: document.getElementById("followEntityToggle"),
+  followEntitySelect: document.getElementById("followEntitySelect"),
   vectorOverlayToggle: document.getElementById("vectorOverlayToggle"),
     scenarioOverlayToggle: document.getElementById("scenarioOverlayToggle"),
     speedSelect: document.getElementById("speedSelect"),
     hudText: document.getElementById("hudText"),
     statusPill: document.getElementById("statusPill"),
-    objectCountStat: document.getElementById("objectCountStat"),
-    laneCountStat: document.getElementById("laneCountStat"),
-    markCountStat: document.getElementById("markCountStat"),
 };
 
   const CAMERA_NEAR_METERS = 0.1;
   const CAMERA_FAR_METERS = 30000;
   const FOG_NEAR_METERS = 8000;
   const FOG_FAR_METERS = 20000;
-    const SKY_COLOR = "#cadcee";
-    const FOG_COLOR = "#d4e1ef";
+    const SKY_COLOR = "#9dc9ec";
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", logarithmicDepthBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -97,7 +88,7 @@ ui.viewport.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
   scene.background = new THREE.Color(SKY_COLOR);
-    scene.fog = new THREE.Fog(FOG_COLOR, FOG_NEAR_METERS, FOG_FAR_METERS);
+    scene.fog = new THREE.Fog(SKY_COLOR, FOG_NEAR_METERS, FOG_FAR_METERS);
 
   const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, CAMERA_NEAR_METERS, CAMERA_FAR_METERS);
 camera.up.set(0, 0, 1);
@@ -107,14 +98,14 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
   controls.target.set(40, 0, 0);
 
-const ambientLight = new THREE.HemisphereLight(0xe7f1ff, 0x8a846f, 1.35);
-const keyLight = new THREE.DirectionalLight(0xfff4da, 1.6);
+const ambientLight = new THREE.HemisphereLight(0xe8f2ff, 0x918d7a, 1.25);
+const keyLight = new THREE.DirectionalLight(0xfff8ec, 1.5);
 keyLight.position.set(120, -80, 150);
 scene.add(ambientLight, keyLight);
 
 const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(40000, 40000),
-    new THREE.MeshStandardMaterial({ color: "#c8c0aa", roughness: 1.0, metalness: 0.0 })
+    new THREE.MeshStandardMaterial({ color: "#5e7449", roughness: 1.0, metalness: 0.0 })
 );
 ground.position.z = DEFAULT_GROUND_HEIGHT;
 scene.add(ground);
@@ -160,11 +151,10 @@ function setScenarioOverlayVisibility(visible) {
 let esminiModule = null;
 let scenario = null;
 let isPlaying = false;
-let followEgo = ui.followEgoToggle.checked;
 let playbackSpeed = 1.0;
 let accumulator = 0;
 const fixedStep = 1 / 60;
-const esminiRuntimeUrl = "./esmini.js?v=road-geometry-api-5";
+const esminiRuntimeUrl = "./esmini.js?v=initial-entity-state-1";
 let previousTimestamp = 0;
 const entityMeshes = new Map();
 let isInfoPanelOpen = false;
@@ -196,9 +186,9 @@ function setStatus(label, kind = "ok") {
 }
 
 function syncPlaybackUi(updateStatus = true) {
-  ui.playPauseButton.textContent = isPlaying ? BUTTON_LABELS.pause : BUTTON_LABELS.play;
-  ui.playPauseButton.title = isPlaying ? "Pause" : "Play";
-  ui.playPauseButton.setAttribute("aria-label", isPlaying ? "Pause" : "Play");
+  const label = isPlaying ? "Pause" : "Play";
+  ui.playPauseButton.title = label;
+  ui.playPauseButton.setAttribute("aria-label", label);
 
   if (!updateStatus || !scenario) {
     return;
@@ -391,30 +381,6 @@ function findExistingScenarioAssetPath(candidates) {
   return "";
 }
 
-function locateScenarioAsset(filePath, scenarioPath, additionalSearchPaths = []) {
-  const normalizedFilePath = normalizeScenarioAssetPath(filePath);
-  const filename = fileName(filePath);
-  const candidates = [normalizedFilePath];
-
-  if (filename !== normalizedFilePath) {
-    candidates.push(filename);
-  }
-
-  for (const searchPath of additionalSearchPaths) {
-    candidates.push(resolveScenarioAssetPath(searchPath, normalizedFilePath));
-    if (filename !== normalizedFilePath) {
-      candidates.push(resolveScenarioAssetPath(searchPath, filename));
-    }
-  }
-
-  candidates.push(resolveScenarioAssetPath(scenarioPath, normalizedFilePath));
-  if (filename !== normalizedFilePath) {
-    candidates.push(resolveScenarioAssetPath(scenarioPath, filename));
-  }
-
-  return findExistingScenarioAssetPath(candidates);
-}
-
 function getScenarioAssetUrl(path) {
   const normalizedPath = normalizeScenarioAssetPath(path);
   if (scenarioAssetUrls.has(normalizedPath)) {
@@ -484,6 +450,20 @@ function getPropertiesFilepath(node) {
   return getFirstChildElement(propertiesNode, "File")?.getAttribute("filepath") || "";
 }
 
+function locateEntityModel(node, scenarioPath, catalogPath) {
+  const modelPath = node.getAttribute("model3d")?.trim() || getPropertiesFilepath(node).trim();
+  if (!/\.(glb|gltf)$/i.test(modelPath)) {
+    return "";
+  }
+
+  return findExistingScenarioAssetPath([
+    resolveScenarioAssetPath(scenarioPath, modelPath),
+    ...(catalogPath ? [resolveScenarioAssetPath(catalogPath, modelPath)] : []),
+    modelPath,
+    fileName(modelPath),
+  ]);
+}
+
 function collectCatalogLocationMap(scenarioDocument) {
   const catalogLocations = new Map();
   const catalogLocationsNode = scenarioDocument.querySelector("CatalogLocations");
@@ -503,7 +483,7 @@ function collectCatalogLocationMap(scenarioDocument) {
   return catalogLocations;
 }
 
-function findCatalogEntryModelPath(catalogDocument, entryName, scenarioPath) {
+function findCatalogEntryModelPath(catalogDocument, entryName, scenarioPath, catalogPath) {
   const catalogNode = catalogDocument.querySelector("Catalog");
   if (!catalogNode) {
     return "";
@@ -514,8 +494,7 @@ function findCatalogEntryModelPath(catalogDocument, entryName, scenarioPath) {
       continue;
     }
 
-    const filepath = getPropertiesFilepath(entryNode);
-    return filepath ? locateScenarioAsset(filepath, scenarioPath) : "";
+    return locateEntityModel(entryNode, scenarioPath, catalogPath);
   }
 
   return "";
@@ -527,9 +506,9 @@ function findDirectScenarioObjectModelPath(scenarioObjectNode, scenarioPath) {
       continue;
     }
 
-    const filepath = getPropertiesFilepath(childNode);
-    if (filepath) {
-      return resolveScenarioAssetPath(scenarioPath, filepath);
+    const modelPath = locateEntityModel(childNode, scenarioPath);
+    if (modelPath) {
+      return modelPath;
     }
   }
 
@@ -572,26 +551,33 @@ function collectScenarioModelReferences(scenarioPath) {
 
     const catalogName = catalogReferenceNode.getAttribute("catalogName") || "";
     const entryName = catalogReferenceNode.getAttribute("entryName") || "";
-    const directoryPath = catalogLocations.get(catalogName);
-    if (!catalogName || !entryName || !directoryPath) {
+    if (!catalogName || !entryName) {
       continue;
     }
 
-    const catalogPath = resolveScenarioAssetPath(scenarioPath, `${directoryPath}/${catalogName}.xosc`);
-    let catalogDocument = catalogDocuments.get(catalogPath);
-    if (!catalogDocument) {
-      const catalogText = getLoadedScenarioText(catalogPath);
-      if (!catalogText) {
+    const directories = new Set([catalogLocations.get(catalogName), ...catalogLocations.values()]);
+    for (const directoryPath of directories) {
+      if (!directoryPath) {
         continue;
       }
 
-      catalogDocument = createXmlDocument(catalogText, catalogPath);
-      catalogDocuments.set(catalogPath, catalogDocument);
-    }
+      const catalogPath = resolveScenarioAssetPath(scenarioPath, `${directoryPath}/${catalogName}.xosc`);
+      let catalogDocument = catalogDocuments.get(catalogPath);
+      if (!catalogDocument) {
+        const catalogText = getLoadedScenarioText(catalogPath);
+        if (!catalogText) {
+          continue;
+        }
 
-    const catalogModelPath = findCatalogEntryModelPath(catalogDocument, entryName, scenarioPath);
-    if (catalogModelPath) {
-      entityModels.set(entityName, catalogModelPath);
+        catalogDocument = createXmlDocument(catalogText, catalogPath);
+        catalogDocuments.set(catalogPath, catalogDocument);
+      }
+
+      const catalogModelPath = findCatalogEntryModelPath(catalogDocument, entryName, scenarioPath, catalogPath);
+      if (catalogModelPath) {
+        entityModels.set(entityName, catalogModelPath);
+        break;
+      }
     }
   }
 
@@ -839,8 +825,6 @@ function clearAllEntities() {
   for (const [id, group] of entityMeshes) {
     removeEntityGroup(id, group);
   }
-
-  ui.objectCountStat.textContent = "0";
 }
 
 async function syncScenarioVisualAssets(scenarioPath) {
@@ -1096,6 +1080,7 @@ function createScenarioConfig() {
 function openScenario(module, scenarioPath) {
   disposeScenario();
   clearAllEntities();
+  ui.followEntitySelect.value = "";
 
   const { staticScenePath, staticSceneReplacesProceduralRoads } = resolveScenarioVisualConfig(scenarioPath);
   setProceduralRoadMode(!staticSceneReplacesProceduralRoads);
@@ -1164,22 +1149,22 @@ async function selectScenarioDirectory() {
 
 function laneMaterialColor(laneType) {
   if (laneType & LANE_TYPE.DRIVING || laneType & LANE_TYPE.STOP || laneType & LANE_TYPE.BORDER) {
-        return "#3c4248";
+        return "#414342";
     }
 
   if (laneType & LANE_TYPE.SHOULDER || laneType & LANE_TYPE.PARKING) {
-        return "#707780";
+        return "#686963";
     }
 
     if (laneType & LANE_TYPE.SIDEWALK || laneType & LANE_TYPE.BIKING) {
-        return "#8a8f87";
+        return "#9a9990";
     }
 
     if (laneType & LANE_TYPE.MEDIAN) {
-        return "#6d6d58";
+        return "#748757";
     }
 
-    return "#59616a";
+    return "#5d6059";
 }
 
 function roadMarkColor(color) {
@@ -1190,7 +1175,7 @@ function roadMarkColor(color) {
     if (normalized.includes("red")) {
         return "#d15d47";
     }
-    return "#f5e9c8";
+    return "#f2f0e7";
 }
 
 function laneSurfaceKey(roadId, laneSectionIndex, laneId) {
@@ -2049,23 +2034,23 @@ function applyOrientation(target, state) {
     target.quaternion.copy(yaw).multiply(pitch).multiply(roll);
 }
 
-function egoFocusPoint(state) {
+function entityFocusPoint(state) {
   return new THREE.Vector3(state.x, state.y, state.z + 1.6);
 }
 
-function egoFollowOffset(state) {
+function entityFollowOffset(state) {
   return new THREE.Vector3(-18, 0, 8).applyAxisAngle(new THREE.Vector3(0, 0, 1), state.h);
 }
 
-function alignCameraBehindEgo(state) {
-  const focusPoint = egoFocusPoint(state);
-  camera.position.copy(focusPoint).add(egoFollowOffset(state));
+function alignCameraBehindEntity(state) {
+  const focusPoint = entityFocusPoint(state);
+  camera.position.copy(focusPoint).add(entityFollowOffset(state));
   controls.target.copy(focusPoint);
   controls.update();
 }
 
-function trackEgo(state) {
-  const focusPoint = egoFocusPoint(state);
+function trackEntity(state) {
+  const focusPoint = entityFocusPoint(state);
   const orbitOffset = camera.position.clone().sub(controls.target);
 
   controls.target.copy(focusPoint);
@@ -2077,12 +2062,32 @@ function findEgoState(objectStates) {
   return objectStates.find((state) => state.name === "Ego") || objectStates[0] || null;
 }
 
-function applyCameraMode(egoState, resetCamera = false, snapToFollowPose = false) {
-  if (followEgo && egoState) {
+function syncFollowEntityOptions(objectStates) {
+  const select = ui.followEntitySelect;
+  const previousId = select.value;
+  const target = objectStates.find((state) => String(state.id) === previousId) ?? findEgoState(objectStates);
+
+  if (select.options.length !== objectStates.length || objectStates.some((state, index) => {
+    const option = select.options[index];
+    return option.value !== String(state.id) || option.text !== state.name;
+  })) {
+    select.replaceChildren(...objectStates.map((state) => new Option(state.name, String(state.id))));
+    if (!target) {
+      select.add(new Option("No entities", ""));
+    }
+  }
+
+  select.disabled = !target;
+  select.value = target ? String(target.id) : "";
+  return target;
+}
+
+function applyCameraMode(target, resetCamera = false, snapToFollowPose = false) {
+  if (ui.followEntityToggle.checked && target) {
     if (resetCamera || snapToFollowPose) {
-      alignCameraBehindEgo(egoState);
+      alignCameraBehindEntity(target);
     } else {
-      trackEgo(egoState);
+      trackEntity(target);
     }
     return;
   }
@@ -2094,8 +2099,11 @@ function applyCameraMode(egoState, resetCamera = false, snapToFollowPose = false
 
 function refreshScenarioView(objectStates, simulationTime, resetCamera = false, snapToFollowPose = false) {
   const normalizedStates = Array.isArray(objectStates) ? objectStates : vectorToArray(objectStates);
-  updateEntitiesFromStates(normalizedStates, simulationTime);
-  applyCameraMode(findEgoState(normalizedStates), resetCamera, snapToFollowPose);
+  updateEntitiesFromStates(normalizedStates);
+  const previousId = ui.followEntitySelect.value;
+  const target = syncFollowEntityOptions(normalizedStates);
+  updateTelemetry(target, simulationTime);
+  applyCameraMode(target, resetCamera, snapToFollowPose || previousId !== ui.followEntitySelect.value);
 }
 
 function initializeScenarioState() {
@@ -2167,8 +2175,6 @@ function buildRoadScene(roadGeometry, renderProceduralRoads = true) {
     });
 
     if (!renderProceduralRoads) {
-      ui.laneCountStat.textContent = String(laneSurfaces.length);
-      ui.markCountStat.textContent = String(roadMarks.length);
       return;
     }
 
@@ -2238,8 +2244,6 @@ function buildRoadScene(roadGeometry, renderProceduralRoads = true) {
       }
     }
 
-    ui.laneCountStat.textContent = String(laneSurfaces.length);
-    ui.markCountStat.textContent = String(roadMarks.length);
 }
 
 function entityColor(state) {
@@ -2288,7 +2292,7 @@ function updateEntities(frame) {
   refreshScenarioView(frame.object_states, frame.simulation_time);
 }
 
-function updateEntitiesFromStates(objectStates, simulationTime) {
+function updateEntitiesFromStates(objectStates) {
     const seenIds = new Set();
 
     for (const state of objectStates) {
@@ -2337,18 +2341,18 @@ function updateEntitiesFromStates(objectStates, simulationTime) {
       }
     }
 
-    ui.objectCountStat.textContent = String(objectStates.length);
+}
 
-    const egoState = findEgoState(objectStates);
-
-    ui.hudText.textContent = egoState
-        ? [
-              `Elapsed time: ${scenario.get_simulation_time().toFixed(2)} s`,
-              `Ego road/lane: ${egoState.road_id} / ${egoState.lane_id}`,
-              `Ego position: (${egoState.x.toFixed(2)}, ${egoState.y.toFixed(2)}, ${egoState.z.toFixed(2)})`,
-              `Ego speed: ${(egoState.speed * 3.6).toFixed(1)} km/h`
-          ].join("\n")
-        : "No active entities in the current frame.";
+function updateTelemetry(state, simulationTime) {
+  ui.hudText.textContent = state
+    ? [
+        `Elapsed time: ${simulationTime.toFixed(2)} s`,
+        `Entity: ${state.name || state.id}`,
+        `Road/lane: ${state.road_id} / ${state.lane_id}`,
+        `Position: (${state.x.toFixed(2)}, ${state.y.toFixed(2)}, ${state.z.toFixed(2)})`,
+        `Speed: ${(state.speed * 3.6).toFixed(1)} km/h`,
+      ].join("\n")
+    : "No active entities in the current frame.";
 }
 
 function stepSimulation(stepDt = fixedStep) {
@@ -2392,6 +2396,29 @@ async function loadBundledSample() {
         logMessage(`Failed to load bundled sample: ${error.message}`, "error");
     }
 }
+
+function bindPanelToggle(button, { openLabel, closeLabel }, onToggle) {
+  const setOpen = (open) => {
+    const label = open ? closeLabel : openLabel;
+    button.setAttribute("aria-expanded", String(open));
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    onToggle?.(open);
+  };
+
+  button.addEventListener("click", () => {
+    setOpen(button.getAttribute("aria-expanded") !== "true");
+  });
+  return setOpen;
+}
+
+bindPanelToggle(ui.menuToggleButton, { openLabel: "Expand main menu", closeLabel: "Collapse main menu" });
+const setHudOpen = bindPanelToggle(
+  document.getElementById("hudToggleButton"),
+  { openLabel: "Show telemetry", closeLabel: "Hide telemetry" },
+  (open) => { ui.hudText.hidden = !open; }
+);
+setHudOpen(!window.matchMedia("(max-width: 980px)").matches);
 
 ui.consoleToggleButton.addEventListener("click", () => {
     setConsoleOpen(!isConsoleOpen);
@@ -2457,15 +2484,12 @@ ui.resetButton.addEventListener("click", () => {
     syncPlaybackUi(false);
 });
 
-ui.followEgoToggle.addEventListener("change", () => {
-  followEgo = ui.followEgoToggle.checked;
+ui.followEntityToggle.addEventListener("change", () => {
+  syncCurrentState(ui.followEntityToggle.checked);
+});
 
-  if (!scenario) {
-    ui.hudText.textContent = `Follow ego: ${followEgo ? "on" : "off"}`;
-    return;
-  }
-
-  syncCurrentState(followEgo);
+ui.followEntitySelect.addEventListener("change", () => {
+  syncCurrentState(true);
 });
 
 ui.vectorOverlayToggle.addEventListener("change", () => {

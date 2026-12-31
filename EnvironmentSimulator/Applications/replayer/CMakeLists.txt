@@ -107,7 +107,7 @@ if(BUILD_REPLAYER)
 
     install(
         TARGETS ${TARGET1}
-        DESTINATION "${INSTALL_PATH}")
+        DESTINATION "${INSTALL_BIN_DIR}")
 
 endif(BUILD_REPLAYER)
 
@@ -155,7 +155,7 @@ disable_iwyu(${TARGET2})
 
 install(
     TARGETS ${TARGET2}
-    DESTINATION "${INSTALL_PATH}")
+    DESTINATION "${INSTALL_BIN_DIR}")
 
 # ############################### Creating executable for target3 (osireceiver) ######################################
 
@@ -183,6 +183,6 @@ if(USE_OSI)
 
     install(
         TARGETS ${TARGET3}
-        DESTINATION "${INSTALL_PATH}")
+        DESTINATION "${INSTALL_BIN_DIR}")
 
 endif()

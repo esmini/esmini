@@ -5,7 +5,7 @@ include_guard()
 macro(set_project_internal_paths)
 
     set(CODE_EXAMPLES_BIN_PATH
-        ${CMAKE_SOURCE_DIR}/code-examples-bin)
+        code-examples-bin)
     set(ENVIRONMENT_SIMULATOR_PATH
         ${CMAKE_SOURCE_DIR}/EnvironmentSimulator)
     set(RESOURCES_PATH
@@ -14,8 +14,11 @@ macro(set_project_internal_paths)
         ${CMAKE_SOURCE_DIR}/run)
     set(SUPPORT_PATH
         ${CMAKE_SOURCE_DIR}/support)
+    set(INSTALL_BIN_DIR
+        bin)
+    # Use the configured absolute path in the runtime library search path.
     set(INSTALL_PATH
-        ${CMAKE_SOURCE_DIR}/bin)
+        "${CMAKE_INSTALL_PREFIX}/${INSTALL_BIN_DIR}")
 
     set(APPLICATIONS_PATH
         ${ENVIRONMENT_SIMULATOR_PATH}/Applications)
@@ -60,7 +63,7 @@ macro(set_project_external_paths)
     set(EXTERNALS_EXPR_PATH
         ${EXTERNALS_PATH}/expr)
     set(EXTERNALS_GOOGLETEST_PATH
-        ${EXTERNALS_PATH}/googletest)
+        ${EXTERNALS_PATH}/googletest/${GTEST_RELEASE_TAG})
     set(EXTERNALS_OSG_PATH
         ${EXTERNALS_PATH}/osg)
     set(EXTERNALS_OSI_PATH
@@ -183,7 +186,6 @@ macro(set_project_includes)
         ${EXTERNALS_YAML_PATH})
     set(EXTERNALS_FMT_INCLUDES
         ${EXTERNALS_FMT_PATH}/include)
-
 
 endmacro()
 

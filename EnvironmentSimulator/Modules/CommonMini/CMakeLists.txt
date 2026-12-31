@@ -58,7 +58,7 @@ endif(
 
 install(
     TARGETS ${TARGET}
-    DESTINATION "${INSTALL_PATH}")
+    DESTINATION "${INSTALL_BIN_DIR}")
 
 disable_iwyu(${TARGET})
 enable_fpic(${TARGET})

@@ -1,5 +1,12 @@
 ## esmini release notes
 
+### Unreleased
+
+Improvements and fixes:
+- Honor CMAKE_INSTALL_PREFIX allowing custom install path ([PR 869](https://github.com/esmini/esmini/pull/869))
+  - reset old cached CMAKE_INSTALL_PREFIX to avoid system install
+  - see [User guide - Install path](https://esmini.github.io/build-guide.html#_install_path)
+
 ### 2026-12-21 Version 3.13.0
 
 New features:

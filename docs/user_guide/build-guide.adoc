@@ -45,7 +45,6 @@ Provided 3rd party libs only available for x64 builds. If you need to build full
 Another possibility for Win32 is to build a slim esmini with a minimum of dependencies. See <<Slim esmini - customize configration>>.
 ====
 
-
 Of course, building with a specific toolset requires it to be installed. Use https://docs.microsoft.com/en-us/visualstudio/install/install-visual-studio?view=vs-2019[Visual Studio Installer]. Steps:
 
 - choose "Modify"
@@ -54,13 +53,34 @@ Of course, building with a specific toolset requires it to be installed. Use htt
 - scroll down to "Compilers, build tools, and runtimes"
 - check the MSVC versions you need, e.g. "MSVC v140 - VS 2015 C\++ build tools (v14.00)" and "MSVC v141 - VS 2017 C++ x64/x86 build tools (v14.16)"
 
-All configurations defines an "Install" build target that compiles (if needed) and copies relevant binaries into a common "esmini/bin" folder recognized by the example scripts under the "esmini/run" folder.
-
 *Note:*
 
 - For automatic downloading of external dependencies (OSG binaries) and 3D models, CMake version 3.11.4 or above is required (FetchContent_MakeAvailable was introduced). +
 
 - In Windows, if you get an error like "the c compiler identification is unknown", then please make sure to install "Windows Universal CRT SDK" from the Visual Studio Installer tool.
+
+=== Install path
+All configurations define an "Install" target that builds the binaries and copies them into the `bin` directory of the install prefix. By default, the install prefix is the esmini source directory, so the binaries are copied to `esmini/bin`, which the scripts in `esmini/run` use.
+
+Set `-DCMAKE_INSTALL_PREFIX=<directory>` during configuration to select a different install destination. For example:
+
+[source,bash]
+----
+cmake -S . -B build -DCMAKE_INSTALL_PREFIX=/my/new/path
+cmake --build build --target install
+----
+
+This installs the binaries into `/my/new/path/bin` and enabled code examples into `/my/new/path/code-examples-bin`. `CMAKE_INSTALL_PREFIX` is cached in the build directory, in `build/CMakeCache.txt`. Later CMake commands will continue to use that cached value; to change it, specify `-DCMAKE_INSTALL_PREFIX=<directory>` again. To remove the cached value and return to the default source-directory prefix, reconfigure with `-UCMAKE_INSTALL_PREFIX`:
+
+[source,bash]
+----
+cmake -S . -B build -UCMAKE_INSTALL_PREFIX
+cmake --build build --target install
+----
+
+*Note:*
+
+- When reusing a build directory configured before v3.14.0, the first configuration (including automatic regeneration during a build) resets its install prefix to the source directory. This is to avoid accidental installation to system folders. To use a custom prefix, set `CMAKE_INSTALL_PREFIX` again afterward.
 
 === External dependencies
 
