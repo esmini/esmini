@@ -278,6 +278,23 @@ The first gray pyramid illustrates when condition C2 evaluates true. The gray do
 
 Hopefully the above example gives some idea how condition delay works and how it can be utilized.
 
+=== Combining time to collision with lateral distance
+
+Two vehicles can pass in adjacent lanes while their longitudinal separation drops to zero. With `coordinateSystem="road"` and `relativeDistanceType="longitudinal"`, a `TimeToCollisionCondition` uses the separation and closing speed along the road. It can therefore trigger even when the vehicles stay in separate lanes.
+
+To require lateral proximity as well, put both conditions in the same `ConditionGroup`. Use the same triggering entity and target for both. Set `conditionEdge="none"` and `delay="0"` on each condition so the group checks both values at the same simulation step.
+
+The OpenSCENARIO 1.2 example https://github.com/esmini/esmini/blob/dev/EnvironmentSimulator/Unittest/xosc/ttc_condition.xosc[ttc_condition.xosc] uses two oncoming cars. It combines these conditions:
+
+* A longitudinal `TimeToCollisionCondition` with `freespace="false"` checks whether the time to close the gap between the reference points is less than 2.5 s.
+* A `RelativeDistanceCondition` with `coordinateSystem="road"`, `relativeDistanceType="lateral"` and `freespace="true"` checks whether the lateral gap between the bounding boxes is less than `$LateralDist`.
+
+Try the two values of `LateralDist` from https://github.com/esmini/esmini/blob/dev/EnvironmentSimulator/Unittest/ScenarioEngine_test.cpp[ConditionTest.TestTTCAndLateralDist]. With 0.2 m, Ego keeps its speed of 10 m/s. With 5.0 m, the event reduces Ego's speed to 1 m/s. Choose the threshold for your vehicle widths and lane geometry.
+
+In OpenSCENARIO 1.0, `TimeToCollisionCondition` requires `alongRoute` and has no `coordinateSystem` or `relativeDistanceType` attribute. When the distance type is omitted, esmini uses Euclidean distance for this condition. You can still add a `RelativeDistanceCondition` with `relativeDistanceType="lateral"` to the same group. Omit `coordinateSystem` on this condition too. In that case esmini measures lateral distance in the triggering entity's frame.
+
+If two vehicles have the same longitudinal velocity, there is no longitudinal closing speed. A lateral distance condition alone can also match vehicles far apart along the road. To check current proximity during a lane change, combine a lateral and a longitudinal `RelativeDistanceCondition` in one group. Choose a maximum gap in each direction.
+
 === Road signs
 (framework updated in esmini v2.25.0)
 
